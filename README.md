@@ -5,14 +5,17 @@ de moteurs (marque Porsche) : devis → réception → démontage/diagnostic
 → contrôle qualité → sablage → rectification → fabrication/assemblage
 → contrôle final → livraison → garantie.
 
-## Architecture
+## Aperçu
+
+_Captures d'écran à venir._
+
+## Ce que fait le module
 
 Le module a **abandonné `mrp` (Fabrication) et `repair`** au profit
 d'un sous-système propriétaire (`engine.refurbish.*`, `engine.bom`,
 `engine.workcenter`) qui réimplémente à la main ce dont l'atelier a
 besoin, tout en gardant `stock`/`stock_barcode` natifs pour les
-mouvements physiques. Le manifest documente en détail cette migration
-progressive.
+mouvements physiques.
 
 **Modèles principaux :**
 
@@ -58,7 +61,16 @@ isolées. Le flux **GARANTIE** peut être rattaché à une réclamation RMA.
 barres/QR (tablette `stock_barcode` ou popup backend) vers l'étape
 configurée correspondante (`engine.scan.step`, éditable en UI).
 
-## Prérequis techniques
+## Impact sur l'instance
+
+Application métier complète (`application: True`) : redéfinit
+entièrement le flux de fabrication (abandon de `mrp`/`repair`),
+consomme et produit des mouvements de stock natifs, et active le
+groupe `stock.group_tracking_lot` sur tous les utilisateurs internes à
+l'installation. Non conçu pour cohabiter avec une utilisation standard
+de `mrp` sur la même instance.
+
+## Plateforme et prérequis d'installation
 
 Ce module nécessite **Odoo Enterprise** pour fonctionner, du fait des
 dépendances suivantes : `documents`, `planning`, `timer`, `web_map`.
@@ -92,9 +104,8 @@ Autres dépendances (Community) : `base`, `mail`, `resource`, `hr`,
   été retirées (elles référençaient des external IDs CRM inexistants
   hors dépendance déclarée).
 - `qrcode` (utilisé pour les QR de réception) n'est pas déclaré dans
-  `external_dependencies.python` — à corriger avant publication, sinon
-  le module peut échouer silencieusement sur un serveur où `qrcode`
-  n'est pas installé.
+  `external_dependencies.python` — le module peut échouer silencieusement
+  sur un serveur où `qrcode` n'est pas installé.
 - Aucun mode multi-marque réellement opérationnel dans les données
   malgré une architecture conçue pour l'accueillir.
 - Tests présents (`tests/`, une dizaine de fichiers : acceptance,
