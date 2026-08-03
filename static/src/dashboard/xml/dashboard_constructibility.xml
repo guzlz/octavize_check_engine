@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardConstructibility">
+    <div class="grev-dash-constructibility">
+        <div class="grev-dash-constructibility-title">
+            <i class="fa fa-cubes" title="" aria-label=""/>
+            <span>Constructibilité moteur</span>
+            <span class="grev-dash-constructibility-summary">
+                <t t-esc="summary.assemblable"/> assemblables /
+                <t t-esc="summary.totalSeries"/> séries —
+                <t t-esc="summary.totalUnits"/> unités possibles
+            </span>
+        </div>
+
+        <!--
+            Sprint 14.85 (Augustin 2026-05-06) : barre de chips filtre par
+            sous-catégorie de "Moteurs" (ME / M9 / MA / M4 / G9). Chip
+            "Toutes" = pas de filtre. Single-select avec toggle.
+        -->
+        <div class="grev-dash-constructibility-filters" t-if="state.categories.length">
+            <button
+                class="grev-dash-constructibility-chip"
+                t-att-class="{'active': !state.activeCategoryId}"
+                t-on-click="() => this.selectCategory(null)"
+                title="Afficher toutes les catégories"
+                aria-label="Toutes catégories">
+                <span>Toutes</span>
+                <span class="grev-dash-constructibility-chip-count" t-esc="props.items ? props.items.length : 0"/>
+            </button>
+            <t t-foreach="state.categories" t-as="cat" t-key="cat.id">
+                <button
+                    class="grev-dash-constructibility-chip"
+                    t-att-class="{'active': isCategoryActive(cat.id)}"
+                    t-on-click="() => this.selectCategory(cat.id)"
+                    t-att-title="'Filtrer ' + cat.name"
+                    t-att-aria-label="'Filtrer ' + cat.name">
+                    <span t-esc="cat.name"/>
+                    <span class="grev-dash-constructibility-chip-count" t-esc="cat.count"/>
+                </button>
+            </t>
+        </div>
+
+        <t t-if="state.thresholdsPopupOpen and state.thresholdsPopupMotor">
+            <DashboardThresholdsPopup
+                motorTemplate="state.thresholdsPopupMotor"
+                onSave="() => this.onThresholdsSaved()"
+                onClose="() => this.onThresholdsClose()"/>
+        </t>
+
+        <div class="grev-dash-constructibility-grid">
+            <t t-foreach="filteredItems" t-as="item" t-key="item.id">
+                <div t-attf-class="grev-dash-constructibility-card color-{{ item.color }} {{ item.is_constructible ? 'constructible' : 'blocked' }}">
+                    <div class="grev-dash-constructibility-card-head">
+                        <span class="grev-dash-constructibility-name" t-esc="item.name"/>
+                        <t t-if="item.is_bestseller">
+                            <i class="fa fa-star" title="Best-seller" aria-label="Best-seller"/>
+                        </t>
+                    </div>
+                    <div class="grev-dash-constructibility-card-body">
+                        <div class="grev-dash-constructibility-stat">
+                            <span class="label">Stock</span>
+                            <span class="value"><t t-esc="item.qty_available"/></span>
+                        </div>
+                        <div class="grev-dash-constructibility-stat">
+                            <span class="label">Mini/Maxi</span>
+                            <span class="value"><t t-esc="item.stock_min"/> / <t t-esc="item.stock_max"/></span>
+                        </div>
+                        <div class="grev-dash-constructibility-stat">
+                            <span class="label">Assemblables</span>
+                            <span class="value"><t t-esc="item.constructible_units"/></span>
+                        </div>
+                    </div>
+                    <div class="grev-dash-constructibility-card-actions">
+                        <button class="grev-dash-btn-mini"
+                                t-on-click="() => this.editThresholds(item)"
+                                title="Modifier les seuils"
+                                aria-label="Modifier les seuils">
+                            <i class="fa fa-pencil" title="" aria-label=""/>
+                            <span>Seuils</span>
+                        </button>
+                        <button class="grev-dash-btn-mini primary"
+                                t-att-disabled="!item.is_constructible"
+                                t-on-click="() => this.launchReconstruction(item)"
+                                title="Lancer reconstruction"
+                                aria-label="Lancer reconstruction">
+                            <i class="fa fa-play" title="" aria-label=""/>
+                            <span>MO</span>
+                        </button>
+                    </div>
+                </div>
+            </t>
+        </div>
+    </div>
+</t>
+
+</templates>

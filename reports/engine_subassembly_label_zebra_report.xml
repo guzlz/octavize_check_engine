@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--
+            v19.0.38.281.0 (Augustin) — VRAI ZPL natif (^XA…^XZ), étiquette
+            sous-ensemble 50×30 mm @203 dpi (≈ 400×240 dots), imprimée EN DIRECT
+            sur la Zebra via Zebra Browser Print (cf static/.../zebra_browser_print.js
+            + action_print_lot_labels).
+
+            Parcours de décision : ZPL (v38.275) → Browser Print (v38.276) →
+            tentative PDF/driver Windows (v38.280, ABANDONNÉE : le driver sortait
+            des A4 minuscules, format Zebra non respecté) → retour ZPL + Browser
+            Print (v38.281) une fois Browser Print installé et JOIGNABLE sur le
+            poste (https://127.0.0.1:9101/default?type=printer répond le JSON de
+            l'imprimante). Le ZPL respecte exactement le format 50×30.
+
+            R3 : on réutilise le moteur ZPL natif Odoo 19 (report_type=qweb-text,
+            cf stock `Lot/Serial Number (ZPL)` / stock.label_lot_template_view).
+
+            Contenu validé : nom client en gros + code-barre Code128 du S/N + S/N
+            en clair + nom variante pièce lisible (product.name, sans default_code).
+            Template qweb-text = TOUT le texte sort → balises collées sans blancs
+            avant ^XA (sinon parasites entre étiquettes).
+        -->
+
+        <record id="action_subassembly_label_zebra" model="ir.actions.report">
+            <field name="name">Étiquette sous-ensemble — Zebra ZPL 50×30</field>
+            <field name="model">stock.lot</field>
+            <field name="report_type">qweb-text</field>
+            <field name="report_name">octavize_check_engine.subassembly_label_zebra</field>
+            <field name="report_file">octavize_check_engine.subassembly_label_zebra</field>
+            <field name="print_report_name">'Etiquette-SE-%s' % (object.name or object.id)</field>
+            <field name="binding_model_id" ref="stock.model_stock_lot"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <!--
+            Corps ZPL. 50×30 mm @203 dpi → largeur ~400 dots, hauteur ~240 dots.
+            ^CI28 = UTF-8 (accents). Une étiquette ^XA…^XZ par lot, concaténées.
+            Layout (origine 0,0 en haut-gauche), v281.1 (anti-débordement) :
+              y=12   : nom client (^A0N,36)
+              y=58   : code-barre Code128 du S/N — ^BY2 (module étroit, tient en
+                       largeur même pour un S/N long) ^BCN,70 (70 dots de haut)
+              y=135  : n° série en clair (^A0N,26)
+              y=170  : nom variante pièce (^A0N,22, ^FB sur 2 LIGNES, non tronqué)
+        -->
+        <template id="subassembly_label_zebra"
+            ><t t-foreach="docs" t-as="lot"
+                ><t t-translation="off"
+                ><t t-set="dossier" t-value="lot.engine_dossier_id"
+                /><t t-set="client_name" t-value="(dossier.partner_id.name if dossier and dossier.partner_id else (lot.client_id.name if lot.client_id else '')) or ''"
+                /><t t-set="variant_name" t-value="(lot.product_id.name or '') if lot.product_id else ''"
+                />^XA^CI28
+^PW400
+^LL240
+^LH0,0
+^FO15,12^A0N,36,36^FB380,1,0,L,0^FD<t t-out="client_name[:26]"/>^FS
+^FO15,58^BY2^BCN,70,N,N,N
+^FD<t t-out="lot.name or ''"/>^FS
+^FO15,135^A0N,26,26^FB380,1,0,L,0^FDS/N: <t t-out="lot.name or ''"/>^FS
+^FO15,170^A0N,22,22^FB380,2,2,L,0^FD<t t-out="variant_name[:60]"/>^FS
+^XZ
+</t></t></template>
+    </data>
+</odoo>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardTabs">
+    <div class="grev-dash-tabs">
+        <t t-foreach="props.tabs" t-as="tab" t-key="tab.id">
+            <button t-attf-class="grev-dash-tab variant-{{ tab.variant }} {{ props.activeTab === tab.id ? 'active' : '' }}"
+                    t-on-click="() => this.select(tab.id)">
+                <span class="grev-dash-tab-label" t-esc="tab.label"/>
+                <span class="grev-dash-tab-count" t-esc="this.countOf(tab.id)"/>
+                <span t-if="notificationOf(tab.id).unread"
+                      class="grev-notif-badge grev-notif-badge-tab"
+                      title="Contenu non lu"
+                      t-esc="notificationOf(tab.id).item_count || notificationOf(tab.id).count"/>
+            </button>
+        </t>
+    </div>
+</t>
+
+</templates>

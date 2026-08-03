@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DossierPlanification">
+    <div class="grev-dossier-planif grev-dossier-planif-wrap">
+        <div class="grev-dossier-planif-toolbar">
+            <button class="btn btn-light me-2" t-on-click="onBack">
+                <i class="fa fa-arrow-left me-1"/>Retour
+            </button>
+            <span class="grev-dossier-planif-toolbar-title">
+                <i class="fa fa-calendar-check-o me-2"/>
+                Planification du dossier
+            </span>
+            <button class="btn btn-primary ms-auto"
+                    t-on-click="onValidate"
+                    t-att-disabled="state.saving">
+                <i class="fa fa-check-circle me-1" t-if="!state.saving"/>
+                <i class="fa fa-spinner fa-spin me-1" t-if="state.saving"/>
+                Valider la planification
+            </button>
+        </div>
+        <div class="grev-dossier-planif-gantt-host">
+            <t t-if="ganttProps">
+                <View t-props="ganttProps" t-key="'dossier-planif-gantt'"/>
+            </t>
+        </div>
+    </div>
+</t>
+
+</templates>

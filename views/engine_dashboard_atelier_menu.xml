@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Plan 05 Job 1 — Menu Dashboard Atelier (entree principale).
+             Place en sequence 1 (au-dessus de "Dossiers Atelier" sequence 3)
+             pour devenir le point d'entree par defaut. -->
+        <menuitem id="menu_engine_dashboard_atelier"
+                  name="Tableau de bord"
+                  parent="menu_engine_root"
+                  action="action_engine_dashboard_atelier"
+                  sequence="1"/>
+    </data>
+</odoo>

@@ -1,0 +1,426 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        v38.137 (2026-06-08) : 6 rapports CQ dédiés (1 par engine.control.type)
+        rendus « façon widget de saisie ».
+
+        Plutôt que de réinventer une mise en page, on reproduit la présentation
+        du widget OWL EngineControlSessionStructure : par section, un tableau
+        dense où chaque ligne = 1 CRITÈRE (template_line) et la cellule SAISIE
+        contient N sous-cellules côte à côte (1 par PIÈCE en « Contrôle par
+        pièce », sinon 1 par POSITION de mesure). Le regroupement est fait
+        côté Python (engine.control.session._report_render_model) pour éliminer
+        les lignes redondantes (ex. une bielle répétée 6×).
+
+        6 points d'entrée report (1:1 par type) ; 3 enrobages de corps :
+          - Diagnostic à verdict (valorisation) = compteurs + sections widget
+            + catch-all en TABLEAU DE SYNTHÈSE (quantités, pas de noms).
+          - Rectification (culasse/bloc/vilo) = sections widget.
+          - Conformité (post-sablage/cq final) = bannière + sections widget.
+
+        CHARTE CHECK ENGINE uniforme : orange #E67E22 · noir #333/#222 ·
+        gris clair #f5f5f5 · blanc. Ramp verdict monochrome+orange :
+        keep #777 · repair #E67E22 · replace #222 (gras).
+    -->
+
+    <!-- ================================================================
+         MACRO — En-tête commun (bande orange + titre + bloc dossier)
+         Attend : session
+         ================================================================ -->
+    <template id="engine_cq_report_header">
+        <div style="height:6px; border-radius:3px; margin-bottom:6px; background:#E67E22;"/>
+        <h2 style="text-align:center; color:#E67E22; margin:0 0 6px 0; font-size:18px;">
+            <t t-out="session.control_type_id.name or 'RAPPORT DE CONTRÔLE'"/>
+        </h2>
+        <table style="width:100%; border-collapse:collapse; margin-bottom:8px; font-size:10px;">
+            <tr>
+                <td style="width:14%; font-weight:bold; padding:3px 6px;">Client :</td>
+                <td style="padding:3px 6px;"><t t-out="session.dossier_id.partner_id.name or '—'"/></td>
+                <td style="width:14%; font-weight:bold; padding:3px 6px;">N° Moteur :</td>
+                <td style="padding:3px 6px;"><t t-out="session.motor_lot_id.name or '—'"/></td>
+                <td style="width:11%; font-weight:bold; padding:3px 6px;">Type :</td>
+                <td style="padding:3px 6px;"><t t-out="session.motor_lot_id.motor_model_id.name or '—'"/></td>
+            </tr>
+            <tr>
+                <td style="font-weight:bold; padding:3px 6px;">OF :</td>
+                <td style="padding:3px 6px;"><t t-out="session.dossier_id.name or '—'"/></td>
+                <td style="font-weight:bold; padding:3px 6px;">Technicien :</td>
+                <td style="padding:3px 6px;"><t t-out="session.validator_id.name or '—'"/></td>
+                <td style="font-weight:bold; padding:3px 6px;">Date :</td>
+                <td style="padding:3px 6px;">
+                    <t t-if="session.validation_date"><t t-out="session.validation_date.strftime('%d/%m/%Y')"/></t>
+                    <t t-else="">—</t>
+                </td>
+            </tr>
+        </table>
+    </template>
+
+    <!-- ================================================================
+         MACRO — Cellule SAISIE (1 sous-cellule = 1 pièce ou 1 position)
+         Attend : cell (dict), vcolor (map verdict→couleur)
+         ================================================================ -->
+    <template id="engine_cq_cell">
+        <t t-set="col" t-value="vcolor.get(cell['verdict'], '#333')"/>
+        <t t-set="fw" t-value="'bold' if cell['verdict'] == 'replace' else 'normal'"/>
+        <div style="display:inline-block; vertical-align:top; text-align:center; padding:1px 6px; min-width:46px;">
+            <t t-if="cell['label']">
+                <div style="font-size:8px; color:#555; line-height:1.1;"><t t-out="cell['label']"/></div>
+            </t>
+            <t t-if="cell['kind'] == 'boolean'">
+                <t t-if="cell['bool_state'] == True"><span style="color:#555; font-weight:bold;">✓ GO</span></t>
+                <t t-elif="cell['bool_state'] == False"><span style="color:#222; font-weight:bold;">✗ NO-GO</span></t>
+                <t t-else=""><span style="color:#888;">—</span></t>
+            </t>
+            <t t-else="">
+                <span t-att-style="'color:%s; font-weight:%s;' % (col, fw)">
+                    <t t-out="cell['value']"/><t t-if="cell['unit']"> <t t-out="cell['unit']"/></t>
+                </span>
+                <t t-if="cell['norm']">
+                    <div style="font-size:8px; color:#666; line-height:1.1;"><t t-out="cell['norm']"/></div>
+                </t>
+            </t>
+        </div>
+    </template>
+
+    <!-- ================================================================
+         MACRO — Sections « façon widget »
+         Attend : model (dict de _report_render_model)
+         ================================================================ -->
+    <template id="engine_cq_widget_sections">
+        <t t-set="vol" t-value="model['verdict_on_lines']"/>
+        <t t-set="vcolor" t-value="{'keep':'#555','repair':'#E67E22','replace':'#222','none':'#555'}"/>
+        <t t-set="vlabel" t-value="{'keep':'Garder','repair':'Réparer','replace':'Remplacer','none':'—'}"/>
+        <t t-if="not model['sections']">
+            <p style="font-style:italic; color:#666; margin:16px 0;">Aucun contrôle à reporter.</p>
+        </t>
+        <t t-foreach="model['sections']" t-as="section">
+            <div style="margin:8px 0 4px 0; padding:4px 8px; background:#E67E22; color:white; font-size:11px; font-weight:bold; display:flex; justify-content:space-between;">
+                <span><t t-out="section['name']"/></span>
+                <span style="font-weight:normal; font-size:9px;"><t t-out="section['products']"/> pièce(s)</span>
+            </div>
+            <table style="width:100%; border-collapse:collapse; margin-bottom:8px; font-size:9px;">
+                <thead>
+                    <tr style="background:#f5f5f5;">
+                        <th t-if="vol" style="padding:3px 5px; border:1px solid #ddd; text-align:left; width:24%;">Pièce</th>
+                        <th t-att-style="'padding:3px 5px; border:1px solid #ddd; text-align:left; width:%s;' % ('22%' if vol else '30%')">Contrôle</th>
+                        <th t-att-style="'padding:3px 5px; border:1px solid #ddd; text-align:center; width:%s;' % ('42%' if vol else '70%')">Saisie</th>
+                        <th t-if="vol" style="padding:3px 5px; border:1px solid #ddd; text-align:center; width:12%;">Verdict</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <t t-foreach="section['groups']" t-as="grp">
+                        <t t-foreach="grp['rows']" t-as="row">
+                            <tr>
+                                <!-- Pièce : cellule fusionnée (rowspan) sur tout le groupe -->
+                                <td t-if="vol and row_index == 0" t-att-rowspan="len(grp['rows'])"
+                                    style="padding:2px 5px; border:1px solid #eee; vertical-align:top; background:#fafafa;">
+                                    <strong style="color:#222;"><t t-out="grp['product']"/></strong>
+                                    <t t-if="grp['qty'] &gt; 1"><span style="color:#555;"> ×<t t-out="grp['qty']"/></span></t>
+                                </td>
+                                <td style="padding:2px 5px; border:1px solid #eee; vertical-align:top; color:#222;"><t t-out="row['control']"/></td>
+                                <td style="padding:2px 5px; border:1px solid #eee; text-align:center; vertical-align:top;">
+                                    <t t-foreach="row['cells']" t-as="cell">
+                                        <t t-call="octavize_check_engine.engine_cq_cell"/>
+                                    </t>
+                                </td>
+                                <!-- Verdict : UNIFIÉ (produit) OU 1 par PIÈCE — rowspan groupe -->
+                                <td t-if="vol and row_index == 0" t-att-rowspan="len(grp['rows'])"
+                                    style="padding:2px 5px; border:1px solid #eee; text-align:center; vertical-align:middle;">
+                                    <t t-if="grp['separate'] and grp['piece_verdicts']">
+                                        <t t-foreach="grp['piece_verdicts']" t-as="pv">
+                                            <div style="white-space:nowrap; line-height:1.4;">
+                                                <span style="color:#555;">n°<t t-out="pv['idx']"/> </span>
+                                                <span t-att-style="'font-weight:bold; color:%s;' % vcolor.get(pv['verdict'], '#555')">
+                                                    <t t-out="vlabel.get(pv['verdict'], '—')"/>
+                                                </span>
+                                            </div>
+                                        </t>
+                                    </t>
+                                    <t t-else="">
+                                        <span t-att-style="'font-weight:bold; color:%s;' % vcolor.get(grp['verdict'], '#555')">
+                                            <t t-out="vlabel.get(grp['verdict'], '—')"/>
+                                        </span>
+                                    </t>
+                                </td>
+                            </tr>
+                        </t>
+                    </t>
+                </tbody>
+            </table>
+        </t>
+    </template>
+
+    <!-- ================================================================
+         MACRO — Catch-all synthèse (quantités, pas de noms) — RT diag
+         Attend : model
+         ================================================================ -->
+    <template id="engine_cq_catchall_synth">
+        <t t-if="model['catchall']">
+            <t t-set="ca" t-value="model['catchall']"/>
+            <div style="margin:10px 0 4px 0; padding:4px 8px; background:#888; color:white; font-size:10px; font-weight:bold;">
+                Autres pièces de la nomenclature (contrôle global)
+            </div>
+            <table style="width:55%; border-collapse:collapse; margin-bottom:8px; font-size:10px;">
+                <tr>
+                    <td style="padding:4px 8px; border:1px solid #ddd;">Pièces contrôlées</td>
+                    <td style="padding:4px 8px; border:1px solid #ddd; text-align:right; font-weight:bold;"><t t-out="ca['total']"/></td>
+                </tr>
+                <tr>
+                    <td style="padding:4px 8px; border:1px solid #ddd; color:#555;">Conservées</td>
+                    <td style="padding:4px 8px; border:1px solid #ddd; text-align:right; font-weight:bold; color:#555;"><t t-out="ca['keep']"/></td>
+                </tr>
+                <tr>
+                    <td style="padding:4px 8px; border:1px solid #ddd; color:#E67E22;">À réparer</td>
+                    <td style="padding:4px 8px; border:1px solid #ddd; text-align:right; font-weight:bold; color:#E67E22;"><t t-out="ca['repair']"/></td>
+                </tr>
+                <tr>
+                    <td style="padding:4px 8px; border:1px solid #ddd; color:#222;">À remplacer</td>
+                    <td style="padding:4px 8px; border:1px solid #ddd; text-align:right; font-weight:bold; color:#222;"><t t-out="ca['replace']"/></td>
+                </tr>
+            </table>
+        </t>
+    </template>
+
+    <!-- ================================================================
+         CORPS — Diagnostic à verdict (RT Diag / valorisation)
+         ================================================================ -->
+    <template id="engine_cq_body_valorisation">
+        <t t-set="c" t-value="model['counts']"/>
+        <table style="width:100%; border-collapse:collapse; margin-bottom:10px; font-size:11px;">
+            <tr>
+                <td style="width:25%; padding:6px; border:1px solid #ddd; text-align:center; background:#f5f5f5;">
+                    <strong style="color:#555;">CONTRÔLÉS</strong><br/>
+                    <span style="font-size:16px; font-weight:bold; color:#222;"><t t-out="c['total']"/></span>
+                </td>
+                <td style="width:25%; padding:6px; border:1px solid #ddd; text-align:center; background:#f5f5f5;">
+                    <strong style="color:#555;">À GARDER</strong><br/>
+                    <span style="font-size:16px; font-weight:bold; color:#555;"><t t-out="c['keep']"/></span>
+                </td>
+                <td style="width:25%; padding:6px; border:1px solid #ddd; text-align:center; background:#f5f5f5;">
+                    <strong style="color:#E67E22;">À RÉPARER</strong><br/>
+                    <span style="font-size:16px; font-weight:bold; color:#E67E22;"><t t-out="c['repair']"/></span>
+                </td>
+                <td style="width:25%; padding:6px; border:1px solid #ddd; text-align:center; background:#f5f5f5;">
+                    <strong style="color:#222;">À REMPLACER</strong><br/>
+                    <span style="font-size:16px; font-weight:bold; color:#222;"><t t-out="c['replace']"/></span>
+                </td>
+            </tr>
+        </table>
+        <t t-call="octavize_check_engine.engine_cq_widget_sections"/>
+        <t t-call="octavize_check_engine.engine_cq_catchall_synth"/>
+        <p style="margin-top:8px; font-size:9px; color:#888; border-top:1px solid #ddd; padding-top:6px;">
+            Légende : <span style="color:#555; font-weight:bold;">Garder</span> ·
+            <span style="color:#E67E22; font-weight:bold;">Réparer</span> ·
+            <span style="color:#222; font-weight:bold;">Remplacer</span>.
+            Détail nominatif des pièces du contrôle global disponible dans l'application.
+        </p>
+    </template>
+
+    <!-- ================================================================
+         CORPS — Rectification (culasse / bloc / vilebrequin)
+         ================================================================ -->
+    <template id="engine_cq_body_rectif">
+        <t t-call="octavize_check_engine.engine_cq_widget_sections"/>
+    </template>
+
+    <!-- ================================================================
+         CORPS — Conformité (post-sablage / cq final)
+         ================================================================ -->
+    <template id="engine_cq_body_conformite">
+        <!-- Bannière conformité globale = pire-cas des verdicts de toutes les
+             pièces contrôlées. Le verdict vit au niveau du GROUPE (produit) :
+             soit consolidé (grp['verdict']), soit par pièce
+             (grp['piece_verdicts']). Une pièce non conforme = verdict
+             repair/replace. -->
+        <t t-set="nok" t-value="0"/>
+        <t t-set="tot" t-value="0"/>
+        <t t-foreach="model['sections']" t-as="s">
+            <t t-foreach="s['groups']" t-as="grp">
+                <t t-if="grp['separate'] and grp['piece_verdicts']">
+                    <t t-foreach="grp['piece_verdicts']" t-as="pv">
+                        <t t-set="tot" t-value="tot + 1"/>
+                        <t t-if="pv['verdict'] in ('repair', 'replace')"><t t-set="nok" t-value="nok + 1"/></t>
+                    </t>
+                </t>
+                <t t-else="">
+                    <t t-set="tot" t-value="tot + 1"/>
+                    <t t-if="grp['verdict'] in ('repair', 'replace')"><t t-set="nok" t-value="nok + 1"/></t>
+                </t>
+            </t>
+        </t>
+        <t t-if="tot">
+            <t t-if="not nok">
+                <div style="padding:8px 12px; margin-bottom:10px; background:#f5f5f5; border:1px solid #ddd; border-left:5px solid #E67E22; border-radius:3px; color:#333; font-weight:bold; font-size:13px;">
+                    ✓ CONTRÔLE CONFORME — <t t-out="tot"/>/<t t-out="tot"/> points validés
+                </div>
+            </t>
+            <t t-else="">
+                <div style="padding:8px 12px; margin-bottom:10px; background:#222; border-radius:3px; color:#fff; font-weight:bold; font-size:13px;">
+                    ⛔ NON CONFORME — <t t-out="nok"/> point(s) en écart sur <t t-out="tot"/>
+                </div>
+            </t>
+        </t>
+        <t t-call="octavize_check_engine.engine_cq_widget_sections"/>
+    </template>
+
+    <!-- ================================================================
+         6 RAPPORTS 1:1 (templates + actions)
+         ================================================================ -->
+
+    <!-- 1. Valorisation / RT Diagnostic -->
+    <template id="engine_cq_report_valorisation">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="session"/>
+                    <t t-set="model" t-value="session._report_render_model()"/>
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                        <t t-call="octavize_check_engine.engine_cq_report_header"/>
+                        <t t-call="octavize_check_engine.engine_cq_body_valorisation"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="engine_cq_report_valorisation_action" model="ir.actions.report">
+        <field name="name">Rapport CQ Démontage / Valorisation</field>
+        <field name="model">engine.control.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_cq_report_valorisation</field>
+        <field name="report_file">octavize_check_engine.engine_cq_report_valorisation</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment_use" eval="True"/>
+        <field name="attachment">'CQ Valorisation - %s.pdf' % (object.dossier_id.name or '')</field>
+    </record>
+
+    <!-- 2. CQ Post-Sablage -->
+    <template id="engine_cq_report_post_sablage">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="session"/>
+                    <t t-set="model" t-value="session._report_render_model()"/>
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                        <t t-call="octavize_check_engine.engine_cq_report_header"/>
+                        <t t-call="octavize_check_engine.engine_cq_body_conformite"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="engine_cq_report_post_sablage_action" model="ir.actions.report">
+        <field name="name">Rapport CQ post sablage</field>
+        <field name="model">engine.control.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_cq_report_post_sablage</field>
+        <field name="report_file">octavize_check_engine.engine_cq_report_post_sablage</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment_use" eval="True"/>
+        <field name="attachment">'CQ Post-Sablage - %s.pdf' % (object.dossier_id.name or '')</field>
+    </record>
+
+    <!-- 3. CQ Final -->
+    <template id="engine_cq_report_cq_final">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="session"/>
+                    <t t-set="model" t-value="session._report_render_model()"/>
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                        <t t-call="octavize_check_engine.engine_cq_report_header"/>
+                        <t t-call="octavize_check_engine.engine_cq_body_conformite"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="engine_cq_report_cq_final_action" model="ir.actions.report">
+        <field name="name">Rapport CQ Final</field>
+        <field name="model">engine.control.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_cq_report_cq_final</field>
+        <field name="report_file">octavize_check_engine.engine_cq_report_cq_final</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment_use" eval="True"/>
+        <field name="attachment">'CQ Final - %s.pdf' % (object.dossier_id.name or '')</field>
+    </record>
+
+    <!-- 4. Rectif Culasse -->
+    <template id="engine_cq_report_rectif_culasse">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="session"/>
+                    <t t-set="model" t-value="session._report_render_model()"/>
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                        <t t-call="octavize_check_engine.engine_cq_report_header"/>
+                        <t t-call="octavize_check_engine.engine_cq_body_rectif"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="engine_cq_report_rectif_culasse_action" model="ir.actions.report">
+        <field name="name">Rapport Rectification Culasse</field>
+        <field name="model">engine.control.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_cq_report_rectif_culasse</field>
+        <field name="report_file">octavize_check_engine.engine_cq_report_rectif_culasse</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment_use" eval="True"/>
+        <field name="attachment">'Rectif Culasse - %s.pdf' % (object.dossier_id.name or '')</field>
+    </record>
+
+    <!-- 5. Rectif Bloc -->
+    <template id="engine_cq_report_rectif_bloc">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="session"/>
+                    <t t-set="model" t-value="session._report_render_model()"/>
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                        <t t-call="octavize_check_engine.engine_cq_report_header"/>
+                        <t t-call="octavize_check_engine.engine_cq_body_rectif"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="engine_cq_report_rectif_bloc_action" model="ir.actions.report">
+        <field name="name">Rapport Rectification Bloc</field>
+        <field name="model">engine.control.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_cq_report_rectif_bloc</field>
+        <field name="report_file">octavize_check_engine.engine_cq_report_rectif_bloc</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment_use" eval="True"/>
+        <field name="attachment">'Rectif Bloc - %s.pdf' % (object.dossier_id.name or '')</field>
+    </record>
+
+    <!-- 6. Rectif Vilebrequin -->
+    <template id="engine_cq_report_rectif_vilebrequin">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="session"/>
+                    <t t-set="model" t-value="session._report_render_model()"/>
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                        <t t-call="octavize_check_engine.engine_cq_report_header"/>
+                        <t t-call="octavize_check_engine.engine_cq_body_rectif"/>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+    <record id="engine_cq_report_rectif_vilebrequin_action" model="ir.actions.report">
+        <field name="name">Rapport Rectification Vilebrequin</field>
+        <field name="model">engine.control.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_cq_report_rectif_vilebrequin</field>
+        <field name="report_file">octavize_check_engine.engine_cq_report_rectif_vilebrequin</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment_use" eval="True"/>
+        <field name="attachment">'Rectif Vilebrequin - %s.pdf' % (object.dossier_id.name or '')</field>
+    </record>
+
+</odoo>

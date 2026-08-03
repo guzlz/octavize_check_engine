@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--
+            v19.0.38.232.0 (Augustin — scan opérationnel) — Outil : poser un
+            code-barre sur les produits qui n'en ont pas (= leur réf interne), pour
+            que le scan natif (inventaire / transferts, stock_barcode) ET l'impression
+            d'étiquettes produit reconnaissent la pièce. Apparaît dans le menu
+            « Action » de la liste des produits. Idempotent / rejouable (outil, pas
+            de données figées — conforme « produits = data »).
+        -->
+        <record id="action_server_generate_product_barcodes" model="ir.actions.server">
+            <field name="name">Générer les codes-barres manquants (= réf interne)</field>
+            <field name="model_id" ref="product.model_product_product"/>
+            <field name="binding_model_id" ref="product.model_product_product"/>
+            <field name="binding_view_types">list,form</field>
+            <field name="state">code</field>
+            <field name="code">posed = env['product.product']._engine_generate_barcodes_from_ref()
+action = {
+    'type': 'ir.actions.client',
+    'tag': 'display_notification',
+    'params': {
+        'title': 'Codes-barres produits',
+        'message': '%s code(s)-barres posé(s) depuis la réf interne.' % posed,
+        'type': 'success',
+        'sticky': False,
+    },
+}</field>
+        </record>
+    </data>
+</odoo>

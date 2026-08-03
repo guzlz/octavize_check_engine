@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- v19.0.38.234.0 — corps extrait en sous-template `engine_motor_reception_body`
+         (réutilisé dans le PDF condensé de réception). Le QR code est remplacé par un
+         CODE-BARRES Code128 (= VIN), et une LANGUETTE À DÉCOUPER est ajoutée en bas :
+         le réceptionnaire la coupe et la colle sur le moteur (identité scannable). -->
+    <template id="engine_motor_reception_body">
+        <t t-set="dossier" t-value="motor.dossier_ids[:1] or motor.reception_picking_ids.mapped('dossier_id')[:1]"/>
+        <t t-set="is_usinage" t-value="dossier and dossier[0].type_OF == 'USINAGE'"/>
+        <div class="page">
+            <h2 style="text-align:center; border-bottom:2px solid #333; padding-bottom:8px; margin-bottom:16px;">
+                Fiche de réception <t t-out="'pièce' if is_usinage else 'moteur'"/>
+            </h2>
+
+            <table style="width:100%; border-collapse:collapse; margin-bottom:16px;">
+                <!-- Ligne 1 : Numéro moteur (= VIN, lot.name) -->
+                <tr>
+                    <td style="width:20%; font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Numéro moteur</td>
+                    <td colspan="3" style="padding:5px 8px; border:1px solid #ddd;"><t t-out="motor.name or '—'"/></td>
+                </tr>
+                <!-- Ligne 2 : Type moteur + Modèle -->
+                <tr>
+                    <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Type moteur</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd;"><t t-out="motor.motor_serie_id.name or '—'"/></td>
+                    <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Modèle</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd;"><t t-out="motor.motor_model_id.name or '—'"/></td>
+                </tr>
+                <!-- Ligne 3 : Client + Date réception -->
+                <tr>
+                    <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Client</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd;"><t t-out="motor.client_id.name or '—'"/></td>
+                    <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Date de réception</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd;">
+                        <t t-set="done_pickings" t-value="motor.reception_picking_ids.filtered(lambda p: p.state == 'done').sorted(key=lambda p: p.date_done or p.create_date, reverse=True)"/>
+                        <t t-if="done_pickings">
+                            <t t-out="done_pickings[0].date_done.strftime('%d/%m/%Y %H:%M') if done_pickings[0].date_done else '—'"/>
+                        </t>
+                        <t t-else="">—</t>
+                    </td>
+                </tr>
+                <!-- Ligne 4 : Propriétaire moteur (owner_id du dossier) + Dossier -->
+                <tr>
+                    <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Propriétaire moteur</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd;">
+                        <t t-if="dossier and dossier[0].owner_id">
+                            <t t-out="dossier[0].owner_id.name"/>
+                            <t t-if="dossier[0].owner_different_from_partner">
+                                <span style="color:#999; font-style:italic; margin-left:8px;">(différent du contact)</span>
+                            </t>
+                        </t>
+                        <t t-else="">—</t>
+                    </td>
+                    <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Dossier</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd;">
+                        <t t-if="dossier"><t t-out="dossier[0].name"/></t>
+                        <t t-else="">—</t>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- État visuel + Accessoires côte à côte -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:16px;">
+                <tr>
+                    <td style="width:50%; vertical-align:top; padding:0 8px 0 0;">
+                        <h4 style="margin:0 0 6px 0; border-bottom:1px solid #999; padding-bottom:4px;">État visuel à la réception</h4>
+                        <p style="margin:0; padding:8px; border:1px solid #ddd; min-height:48px; background:#fafafa;">
+                            <t t-out="motor.reception_visual_state or 'Non renseigné'"/>
+                        </p>
+                    </td>
+                    <td style="width:50%; vertical-align:top; padding:0 0 0 8px;">
+                        <h4 style="margin:0 0 6px 0; border-bottom:1px solid #999; padding-bottom:4px;">Accessoires présents</h4>
+                        <p style="margin:0; padding:8px; border:1px solid #ddd; min-height:48px; background:#fafafa;">
+                            <t t-out="motor.reception_accessories or 'Aucun'"/>
+                        </p>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- Photos + Code-barres moteur (remplace l'ancien QR code) -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:16px;">
+                <tr>
+                    <td style="width:60%; vertical-align:top; padding-right:16px;">
+                        <h4 style="margin:0 0 6px 0; border-bottom:1px solid #999; padding-bottom:4px;">Photos à la réception</h4>
+                        <t t-if="motor.reception_photo">
+                            <img t-att-src="image_data_uri(motor.reception_photo)"
+                                 style="max-width:32%; max-height:180px; border:1px solid #ddd; margin-right:4px;"/>
+                        </t>
+                        <t t-if="motor.reception_photo_2">
+                            <img t-att-src="image_data_uri(motor.reception_photo_2)"
+                                 style="max-width:32%; max-height:180px; border:1px solid #ddd; margin-right:4px;"/>
+                        </t>
+                        <t t-if="motor.reception_photo_3">
+                            <img t-att-src="image_data_uri(motor.reception_photo_3)"
+                                 style="max-width:32%; max-height:180px; border:1px solid #ddd;"/>
+                        </t>
+                        <p t-if="not motor.reception_photo" style="color:#999; font-style:italic;">Aucune photo enregistrée</p>
+                    </td>
+                    <td style="width:40%; vertical-align:top; text-align:center;">
+                        <h4 style="margin:0 0 6px 0; border-bottom:1px solid #999; padding-bottom:4px; text-align:left;">Code-barres moteur</h4>
+                        <!-- v19.0.38.252.0 — widget QWeb barcode (data-URI) : l'URL
+                             /report/barcode n'est pas résolue par wkhtmltopdf. -->
+                        <span t-out="motor.name or ''"
+                              t-options="{'widget': 'barcode', 'symbology': 'Code128', 'width': 600, 'height': 160, 'img_style': 'width:100%; height:64px; border:1px solid #ddd; padding:6px; box-sizing:border-box;'}"/>
+                        <div style="font-family:'Courier New', monospace; font-size:18px; font-weight:700; margin-top:4px;"><t t-out="motor.name or '—'"/></div>
+                    </td>
+                </tr>
+            </table>
+
+            <!-- v19.0.38.234.0 — LANGUETTE À DÉCOUPER : code-barres (= VIN) à coller
+                 sur le moteur. Le réceptionnaire coupe le long du pointillé. -->
+            <div style="margin-top:24px; border-top:2px dashed #999; padding-top:4px;">
+                <div style="font-size:9px; color:#999; letter-spacing:2px; text-align:center; margin-bottom:6px;">
+                    ✂ — — — — — — — — — — À DÉCOUPER ET COLLER SUR LE MOTEUR — — — — — — — — — — ✂
+                </div>
+                <table style="width:100%; border:1px solid #333; border-radius:6px; border-collapse:separate; padding:0;">
+                    <tr>
+                        <td style="width:58%; text-align:center; vertical-align:middle; padding:14px 18px; border-right:1px solid #ccc;">
+                            <span t-out="motor.name or ''"
+                                  t-options="{'widget': 'barcode', 'symbology': 'Code128', 'width': 600, 'height': 120, 'img_style': 'width:96%; height:82px;'}"/>
+                            <div style="font-family:'Courier New', monospace; font-size:22px; font-weight:700; margin-top:4px; letter-spacing:1px;"><t t-out="motor.name or '—'"/></div>
+                        </td>
+                        <td style="width:42%; vertical-align:middle; padding:14px 18px; font-size:13px; line-height:1.6;">
+                            <div style="font-size:17px; font-weight:700; margin-bottom:4px;"><t t-out="motor.client_id.name or '—'"/></div>
+                            <div><strong>Modèle :</strong> <t t-out="motor.motor_model_id.name or motor.motor_serie_id.name or '—'"/></div>
+                            <div><strong>Dossier :</strong> <t t-out="dossier[0].name if dossier else '—'"/></div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </template>
+
+    <template id="engine_motor_reception_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="motor">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="motor"/>
+                    <t t-call="octavize_check_engine.engine_motor_reception_body"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_motor_reception" model="ir.actions.report">
+        <field name="name">Fiche de réception moteur</field>
+        <field name="model">stock.lot</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_motor_reception_report_template</field>
+        <field name="report_file">octavize_check_engine.engine_motor_reception_report_template</field>
+        <field name="binding_model_id" ref="stock.model_stock_lot"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <!-- v3.11.77 (2026-05-09) : drop `attachment_use=True`. Le cache
+             PDF natif posait des problèmes UX (PDF stale après modif
+             photos/état du moteur, force_regenerate custom contourné).
+             Sans attachment_use, chaque impression regénère un PDF frais
+             — comportement Odoo standard, prévisible pour un admin. -->
+        <field name="attachment">'Fiche réception — %s.pdf' % (object.name or '')</field>
+    </record>
+
+    <!-- v3.0 : binding stock.picking via wrapper template qui résout
+         picking → motor avant render. Le user peut imprimer la fiche
+         depuis le menu Imprimer du stock.picking ingoing. -->
+    <template id="engine_motor_reception_report_picking_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="picking">
+                <t t-set="motor" t-value="picking._get_motor_for_reception_report()"/>
+                <t t-if="motor">
+                    <t t-call="web.external_layout">
+                        <t t-set="o" t-value="motor"/>
+                        <t t-call="octavize_check_engine.engine_motor_reception_body"/>
+                    </t>
+                </t>
+                <t t-else="">
+                    <div class="page">
+                        <p>Aucun moteur lié à ce transfert.</p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_motor_reception_picking" model="ir.actions.report">
+        <field name="name">Fiche de réception moteur</field>
+        <field name="model">stock.picking</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_motor_reception_report_picking_template</field>
+        <field name="report_file">octavize_check_engine.engine_motor_reception_report_picking_template</field>
+        <field name="binding_model_id" ref="stock.model_stock_picking"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+    </record>
+
+</odoo>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- Plan 07 §2.3 — Niveaux de garantie M9 Porsche -->
+
+    <record id="warranty_tier_start" model="engine.warranty.tier">
+        <field name="name">Start</field>
+        <field name="code">START</field>
+        <field name="duration_months">6</field>
+        <field name="price_included" eval="True"/>
+        <field name="extra_price_incl_tax">0.0</field>
+        <field name="description">Garantie standard incluse pour tous les moteurs reconditionnés ISO 9001.</field>
+    </record>
+
+    <record id="warranty_tier_drive" model="engine.warranty.tier">
+        <field name="name">Drive</field>
+        <field name="code">DRIVE</field>
+        <field name="duration_months">18</field>
+        <field name="price_included" eval="False"/>
+        <field name="extra_price_incl_tax">890.0</field>
+        <field name="description">Extension 18 mois conditionnée à un passage banc moteur. Surcoût 890 € TTC.</field>
+    </record>
+
+    <record id="warranty_tier_power" model="engine.warranty.tier">
+        <field name="name">Power</field>
+        <field name="code">POWER</field>
+        <field name="duration_months">36</field>
+        <field name="price_included" eval="False"/>
+        <field name="extra_price_incl_tax">0.0</field>
+        <field name="description">Extension 36 mois pour les moteurs montés en centre agréé Flat Experts (dépose / repose incluse).</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Emplacements moteurs.
+             v19.0.38.23.0 : architecture emplacements CODIFIÉE + nettoyée. Les
+             zones atelier legacy (« Moteurs en cours de réparation » [view] +
+             Banc d'assemblage + Zone d'expédition + Banc démontage + Zone
+             sablage/rectif + Valo) sont SUPPRIMÉES (records DB + xmlid) :
+             superseded par la topologie postes ↔ zones sous Atelier
+             (res.company._ensure_engine_workcenter_zone → zones Diagnostique /
+             Sablage / Rectification / Fabrication, transferts induits par les
+             opérations). Purge DB FK-safe + repoint des PT legacy =
+             migrations/19.0.38.23.0/post-migrate.py. Ces records étaient en plus
+             seedés sur base.main_company (Flat Experts SAS, HORS scope CHKEN) —
+             bug multi-company historique corrigé par la même purge. -->
+
+        <!-- v3.1 : "Stock moteurs reconditionnés" devient parent view avec
+             3 sous-locations par flux (ES / Matching / Garantie). Permet de
+             visualiser le stock moteurs prêts à livrer par flux origine. -->
+        <record id="location_moteurs_reconditionnes" model="stock.location">
+            <field name="name">Stock moteurs reconditionnés</field>
+            <field name="usage">view</field>
+            <field name="location_id" ref="stock.stock_location_stock" />
+            <field name="active">True</field>
+        </record>
+
+        <!-- v19.0.38.23.0 : records DEPRECATED supprimés du seed (purgés DB +
+             xmlid par migrations/19.0.38.23.0) :
+               - location_moteurs_reconditionnes_livrables (DEPRECATED v3.1,
+                 archivé) → livraison via res.company.engine_location_ready_to_deliver_id ;
+               - location_chariot_fabrication (DEPRECATED 14.85, chariot mobile
+                 par colis, plus d'emplacement chariot dédié) ;
+               - location_engine_scrap (DEPRECATED v31.0.9, Scrap = natif Odoo
+                 usage='inventory' via engine_location_scrap_id).
+             Tous étaient archivés + seedés sur base.main_company (F-SAS). -->
+
+        <!-- v3.11.81 (2026-05-09) : picking_types alignés sur les locations
+             internal réelles de l'archi v3 native. Avant : pointaient vers
+             des locations 'view' ou 'archived' (location_moteurs_en_reparation
+             est une view, location_moteurs_reconditionnes_livrables est
+             archivée v3.1). Conséquence : pickings impossibles à valider. -->
+
+        <!-- Picking type for motor reception
+             v3.11.82 (2026-05-09) : src = Customers (le client apporte son
+             moteur cassé pour réparation, pas un fournisseur). -->
+        <record id="picking_type_reception_moteurs" model="stock.picking.type">
+            <field name="name">Réception moteur pour réparation</field>
+            <field name="code">incoming</field>
+            <field name="sequence_code">REC-MOT</field>
+            <field name="default_location_src_id" ref="stock.stock_location_customers" />
+            <!-- v19.0.38.23.0 : default_dest = Stock natif (la zone Valo legacy
+                 est supprimée). PT legacy de l'entrepôt principal ; les PT
+                 moteurs réels CHKEN sont créés runtime par société
+                 (_ensure_engine_picking_types_for_company), repoint/per-flux #8. -->
+            <field name="default_location_dest_id" ref="stock.stock_location_stock" />
+            <field name="warehouse_id" ref="stock.warehouse0" />
+            <field name="restrict_scan_tracking_number">mandatory</field>
+            <field name="auto_print_lot_labels">True</field>
+        </record>
+
+        <!--
+            v19.0.31.0.21 (2026-05-23) : 3 picking_types DROPPÉS :
+              - picking_type_diagnostic_moteur (PT 13, DIAG-MOT) : bascule
+                vers le PT 88 natif WH 'Fabrication' (renommé 'Cycle moteur',
+                sequence prefix 'OF/CHKN/'). Cf migration 19.0.31.0.21.
+              - picking_type_conditionnement_moteur (PT 59, COND-MOT) : 0 usage,
+                rôle couvert par PT 61 DLV-MOT.
+              - picking_type_es_refurbishing_moteur (PT 60, ESREF-MOT) : 0 usage,
+                _create_es_delivery_picking utilise PT 61 DLV-MOT.
+            La migration v21 hard-drop les records DB. Le seed XML est nettoyé
+            pour qu'une réinstallation depuis zéro ne les recrée pas.
+        -->
+
+        <!-- Picking type for refurbished motor delivery to customer
+             (zone expédition → Customers) -->
+        <record id="picking_type_refurbished_motor_delivery" model="stock.picking.type">
+            <field name="name">Livraison moteur reconditionné</field>
+            <field name="code">outgoing</field>
+            <field name="sequence_code">DLV-MOT</field>
+            <!-- v19.0.38.23.0 : src = Stock natif (Zone d'expédition legacy
+                 supprimée). PT legacy entrepôt principal (cf REC-MOT). -->
+            <field name="default_location_src_id" ref="stock.stock_location_stock" />
+            <field name="default_location_dest_id"
+                ref="stock.stock_location_customers" />
+            <field name="warehouse_id" ref="stock.warehouse0" />
+        </record>
+
+        <!--
+            v19.0.31.0.20 (2026-05-22) : route_refurbished_motor_delivery +
+            rule_refurbished_motor_delivery DROPPÉS. La rule pointait sur
+            location_moteurs_reconditionnes_livrables (id=91, F-SAS
+            inactive, DEPRECATED v3.1). La migration v19.0.31.0.20/
+            post-migrate.py hard-drop les 3 records (route + rule +
+            location 91). Aucun code Python ne référençait ces routes/rules.
+        -->
+
+        <!-- Picking type for manufacturing cart movements
+             v19.0.38.23.0 : dest = Stock natif (location_chariot_fabrication
+             legacy supprimée ; chariot mobile par colis entier via
+             engine.stock.flow.transfer_chariot, plus d'emplacement chariot
+             dédié). PT legacy entrepôt principal. -->
+        <record id="picking_type_chariot_moteur" model="stock.picking.type">
+            <field name="name">Mouvement chariot fabrication</field>
+            <field name="code">internal</field>
+            <field name="sequence_code">CHAR-MOT</field>
+            <field name="default_location_src_id" ref="stock.stock_location_stock" />
+            <field name="default_location_dest_id" ref="stock.stock_location_stock" />
+            <field name="warehouse_id" ref="stock.warehouse0" />
+        </record>
+    </data>
+</odoo>

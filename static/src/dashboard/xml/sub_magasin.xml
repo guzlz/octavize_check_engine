@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardMagasin">
+    <div class="grev-dash-sub grev-dash-sub-magasin">
+
+        <header class="grev-dash-sub-header">
+            <div class="grev-dash-sub-header-title">
+                <i class="fa fa-archive" aria-hidden="true"/>
+                <h2>Magasin</h2>
+            </div>
+            <p class="grev-dash-sub-header-subtitle text-muted">
+                Ranger les pièces reçues, voir le stock des étagères, anticiper les besoins des OF, gérer les achats.
+            </p>
+        </header>
+
+        <!-- Inc 5 (2026-06-09) — barre d'onglets des worklists magasinier.
+             v19.0.38.177.0 — SmartFilterBar (chips) comme les autres
+             sous-dashboards, au lieu de DashboardTabs (style boutons gris). -->
+        <SmartFilterBar
+            chips="filterChips"
+            activeChip="state.activeTab"
+            onChipChange.bind="onTabChange"/>
+
+        <t t-if="state.loading and !state.data">
+            <div class="grev-dash-loading text-muted py-4 text-center">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                <span class="ms-2">Chargement…</span>
+            </div>
+        </t>
+
+        <t t-if="!state.loading and state.error">
+            <div class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"/>
+                <span t-esc="state.error"/>
+            </div>
+        </t>
+
+        <!-- ==================== RÉCEPTION FOURNISSEURS ==================== -->
+        <!-- v19.0.38.282.0 (Augustin) — réception des PIÈCES ACHETÉES, rapatriée du
+             dashboard Logistique. Le magasinier ouvre le picking d'achat, contrôle
+             les quantités reçues, valide. (Le réceptionnaire ne gère que les
+             moteurs clients.) -->
+        <t t-if="state.activeTab === 'reception_fournisseurs' and state.data">
+            <SectionHeader title="'Réception fournisseurs (pièces achetées)'"
+                           icon="'fa-download'"
+                           count="receptionFournisseurs.length"
+                           subtitle="'Pièces commandées qui arrivent au magasin. Ouvre la réception, contrôle/scanne les quantités reçues, puis valide.'"/>
+
+            <t t-if="!receptionFournisseurs.length">
+                <EmptyState icon="'fa-check-circle'"
+                            title="'Rien à réceptionner'"
+                            message="'Aucune réception de pièces fournisseurs en attente.'"/>
+            </t>
+
+            <ul t-if="receptionFournisseurs.length" class="grev-wo-list list-unstyled">
+                <li t-foreach="receptionFournisseurs" t-as="rcard" t-key="rcard.picking_id"
+                    class="grev-wo-row state-ready">
+                    <div class="grev-wo-row-info" style="cursor: pointer;"
+                         t-on-click="() => this.openPicking(rcard.picking_id)"
+                         title="Ouvrir la réception">
+                        <div class="grev-wo-row-head">
+                            <strong class="grev-wo-row-dossier" t-esc="rcard.picking_name"/>
+                            <span t-if="rcard.purchase_name" class="grev-statut-badge tone-secondary">
+                                <t t-esc="rcard.purchase_name"/>
+                            </span>
+                        </div>
+                        <div t-if="rcard.partner_name" class="grev-wo-row-dossier-small">
+                            <i class="fa fa-truck me-1" aria-hidden="true"/>
+                            <t t-esc="rcard.partner_name"/>
+                        </div>
+                        <div class="grev-wo-row-dossier-small">
+                            <i class="fa fa-arrow-right me-1" aria-hidden="true"/>
+                            <t t-esc="rcard.dest_name"/>
+                            <span class="text-muted">
+                                (<t t-esc="rcard.n_lines"/> ligne(s))
+                            </span>
+                        </div>
+                    </div>
+                    <div class="grev-wo-row-actions">
+                        <ActionPill label="'Scanner'" icon="'fa-barcode'"
+                                    variant="'primary'" size="'sm'"
+                                    onClick="() => this.openPickingScan(rcard.picking_id)"/>
+                        <ActionPill label="'Ouvrir'" icon="'fa-external-link'"
+                                    variant="'primary'" size="'sm'"
+                                    onClick="() => this.openPicking(rcard.picking_id)"/>
+                    </div>
+                </li>
+            </ul>
+        </t>
+
+        <!-- =========================== MON STOCK ========================== -->
+        <!-- v19.0.38.202.0 (Augustin) — VUE NATIVE stock.quant encastrée (comme
+             Achats) : recherche + filtres + regroupements Odoo (Emplacement /
+             Produit / Propriétaire / Lot), chrome adaptatif au thème. Remplace le
+             tableau custom (interminable + texte illisible en dark mode). Le
+             propriétaire CHECK ENGINE (stock entreprise) vs un client en cycle se
+             lit dans la colonne « Propriétaire » et via le regroupement. -->
+        <t t-if="state.activeTab === 'mon_stock' and state.data">
+            <SectionHeader title="'Mon stock'"
+                           icon="'fa-th-large'"
+                           count="kpis.mon_stock || 0"
+                           subtitle="'Tout le stock interne CHECK ENGINE, où qu\'il soit (magasin, atelier, fabrication), regroupé par détenteur : stock entreprise vs pièces d\'un client en cycle. Filtre ou regroupe par produit ou emplacement. Hors rebut.'"/>
+
+            <div class="grev-magasin-achats-widget grev-magasin-mon-stock-widget">
+                <t t-if="monStockViewProps">
+                    <View t-props="monStockViewProps" t-key="'mon-stock-native-stable'"/>
+                </t>
+                <EmptyState t-if="!monStockViewProps"
+                            icon="'fa-archive'"
+                            title="'Magasin non configuré'"
+                            message="'Aucun emplacement Magasin défini pour la société.'"/>
+            </div>
+        </t>
+
+
+        <!-- =================== TRANSFERTS ENTRANTS ====================== -->
+        <!-- v19.0.38.226.0 (Augustin) — pièces qui ARRIVENT au magasin : réception
+             après sablage, rangement étagère, rangement moteur reconditionné, ES
+             non-sablable. Le magasinier OUVRE le transfert, saisit/scanne les
+             quantités reçues, puis valide DANS le picking (flux Odoo natif). -->
+        <t t-if="state.activeTab === 'transferts_entrants' and state.data">
+            <SectionHeader title="'Transferts entrants (à réceptionner / ranger)'"
+                           icon="'fa-sign-in'"
+                           count="transfertsEntrants.length"
+                           subtitle="'Pièces qui arrivent au magasin. Ouvre le transfert, vérifie/scanne les quantités reçues, puis valide dans le transfert.'"/>
+
+            <div class="mb-3">
+                <ActionPill label="'Nouveau transfert entrant'" icon="'fa-plus'"
+                            variant="'secondary'" size="'sm'"
+                            onClick="() => this.newTransfer('entrant')"/>
+            </div>
+
+            <t t-if="!transfertsEntrants.length">
+                <EmptyState icon="'fa-check-circle'"
+                            title="'Rien à réceptionner'"
+                            message="'Aucune pièce n\'arrive au magasin pour le moment.'"/>
+            </t>
+
+            <ul t-if="transfertsEntrants.length" class="grev-wo-list list-unstyled">
+                <li t-foreach="transfertsEntrants" t-as="tcard" t-key="tcard.picking_id"
+                    t-attf-class="grev-wo-row state-ready flow-{{ tcard.flow }}">
+                    <div class="grev-wo-row-info" style="cursor: pointer;"
+                         t-on-click="() => this.openPicking(tcard.picking_id)"
+                         title="Ouvrir le transfert">
+                        <div class="grev-wo-row-head">
+                            <span class="grev-statut-badge tone-warning">
+                                <t t-esc="tcard.action_label"/>
+                            </span>
+                            <span t-if="tcard.type_OF" class="grev-statut-badge tone-secondary">
+                                <t t-esc="tcard.type_OF"/>
+                            </span>
+                        </div>
+                        <div t-if="tcard.dossier_ref" class="grev-wo-row-dossier-small">
+                            <i class="fa fa-folder-o me-1" aria-hidden="true"/>
+                            <t t-esc="tcard.dossier_ref"/>
+                        </div>
+                        <div class="grev-wo-row-dossier-small">
+                            <i class="fa fa-arrow-right me-1" aria-hidden="true"/>
+                            <t t-esc="tcard.src_name"/> → <t t-esc="tcard.dest_name"/>
+                            <span class="text-muted">
+                                (<t t-esc="tcard.n_lines"/> ligne(s))
+                            </span>
+                        </div>
+                    </div>
+                    <div class="grev-wo-row-actions">
+                        <ActionPill label="'Scanner'" icon="'fa-barcode'"
+                                    variant="'primary'" size="'sm'"
+                                    onClick="() => this.openPickingScan(tcard.picking_id)"/>
+                        <ActionPill label="'Ouvrir'" icon="'fa-external-link'"
+                                    variant="'primary'" size="'sm'"
+                                    onClick="() => this.openPicking(tcard.picking_id)"/>
+                    </div>
+                </li>
+            </ul>
+        </t>
+
+        <!-- =================== TRANSFERTS SORTANTS ====================== -->
+        <!-- v19.0.38.226.0 (Augustin) — pièces qui SORTENT du magasin vers l'atelier
+             (fourniture d'une zone de travail, créée automatiquement dès le besoin)
+             ou vers le rebut. Même geste : ouvrir, sortir/scanner les pièces (les
+             emplacements source indiquent où les chercher), valider. -->
+        <t t-if="state.activeTab === 'transferts_sortants' and state.data">
+            <SectionHeader title="'Transferts sortants (à fournir à l\'atelier)'"
+                           icon="'fa-sign-out'"
+                           count="transfertsSortants.length"
+                           subtitle="'Pièces à sortir du magasin vers l\'atelier. Ouvre le transfert, prends les pièces (l\'emplacement source indique où les chercher), scanne/saisis les quantités, puis valide. L\'étape de l\'atelier se débloque.'"/>
+
+            <div class="mb-3">
+                <ActionPill label="'Nouveau transfert sortant'" icon="'fa-plus'"
+                            variant="'secondary'" size="'sm'"
+                            onClick="() => this.newTransfer('sortant')"/>
+            </div>
+
+            <t t-if="!transfertsSortants.length">
+                <EmptyState icon="'fa-check-circle'"
+                            title="'Rien à fournir'"
+                            message="'Aucune zone de l\'atelier n\'attend de pièce du magasin.'"/>
+            </t>
+
+            <ul t-if="transfertsSortants.length" class="grev-wo-list list-unstyled">
+                <li t-foreach="transfertsSortants" t-as="tcard" t-key="tcard.picking_id"
+                    t-attf-class="grev-wo-row state-ready flow-{{ tcard.flow }}">
+                    <div class="grev-wo-row-info" style="cursor: pointer;"
+                         t-on-click="() => this.openPicking(tcard.picking_id)"
+                         title="Ouvrir le transfert">
+                        <div class="grev-wo-row-head">
+                            <span class="grev-statut-badge tone-warning">
+                                <t t-esc="tcard.action_label"/>
+                            </span>
+                            <span t-if="tcard.type_OF" class="grev-statut-badge tone-secondary">
+                                <t t-esc="tcard.type_OF"/>
+                            </span>
+                        </div>
+                        <div t-if="tcard.dossier_ref" class="grev-wo-row-dossier-small">
+                            <i class="fa fa-folder-o me-1" aria-hidden="true"/>
+                            <t t-esc="tcard.dossier_ref"/>
+                        </div>
+                        <div class="grev-wo-row-dossier-small">
+                            <i class="fa fa-arrow-right me-1" aria-hidden="true"/>
+                            <t t-esc="tcard.src_name"/> → <t t-esc="tcard.dest_name"/>
+                            <span class="text-muted">
+                                (<t t-esc="tcard.n_lines"/> ligne(s))
+                            </span>
+                        </div>
+                    </div>
+                    <div class="grev-wo-row-actions">
+                        <ActionPill label="'Scanner'" icon="'fa-barcode'"
+                                    variant="'primary'" size="'sm'"
+                                    onClick="() => this.openPickingScan(tcard.picking_id)"/>
+                        <ActionPill label="'Ouvrir'" icon="'fa-external-link'"
+                                    variant="'primary'" size="'sm'"
+                                    onClick="() => this.openPicking(tcard.picking_id)"/>
+                    </div>
+                </li>
+            </ul>
+        </t>
+
+        <!-- ============================ ACHATS =========================== -->
+        <t t-if="state.activeTab === 'achats'">
+            <!-- v19.0.38.252.0 (Augustin) — cartes OWL RETIRÉES (« Sans
+                 fournisseur » / « Demandes de prix à valider » / « Commandes à
+                 recevoir ») : elles DOUBLONNAIENT le dashboard natif achats
+                 encastré juste en dessous (bannière KPI + liste + activités).
+                 Règle : dans l'onglet Achats, le dashboard NATIF fait tout ;
+                 la pastille de l'onglet reste alimentée par le scope
+                 notification (magasin.approvisionnement). -->
+            <!-- v19.0.38.177.0 — VUE NATIVE « Demandes de prix » encastrée comme
+                 widget, telle quelle (control panel complet avec Nouveau,
+                 bannière KPI, liste). Hauteur naturelle = rendu identique au
+                 plein écran (aucune tuile tronquée). -->
+            <div class="grev-magasin-achats-widget">
+                <t t-if="rfqViewProps">
+                    <View t-props="rfqViewProps" t-key="'rfq-native-stable'"/>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v3.11.78 (2026-05-09) : ajoute le toggle "Imprimer la fiche
+             de réception moteur" dans la section 'Imprimer sur validation'
+             du formulaire stock.picking.type, juste après 'Étiquettes de
+             lot/NS'. Visible uniquement pour les types incoming. -->
+        <record id="stock_picking_type_form_engine_inherit" model="ir.ui.view">
+            <field name="name">stock.picking.type.form.engine.inherit</field>
+            <field name="model">stock.picking.type</field>
+            <field name="inherit_id" ref="stock.view_picking_type_form"/>
+            <field name="arch" type="xml">
+                <!-- v3.11.79 (2026-05-09) : ancré APRÈS auto_print_reception_report
+                     pour avoir une ligne dédiée. position=after sur
+                     auto_print_lot_labels mettait le field inline avec le
+                     widget lot_label_format (cf retour user). -->
+                <xpath expr="//field[@name='auto_print_reception_report']" position="after">
+                    <field name="auto_print_motor_reception_report"
+                           string="Fiche de réception moteur"
+                           invisible="code != 'incoming'"/>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- v19.0.33.0.2 (refonte) — DROP de la page "Workflow Moteur" sur
+             form stock.picking.type. Les 3 fields engine_workflow_code,
+             engine_default_bom_id, engine_default_routing_workcenter_ids
+             ont été droppés du modèle (stock_picking_type_engine.py supprimé).
+             Le dispatch v33 utilise désormais dossier.type_OF, pas le PT. -->
+    </data>
+</odoo>

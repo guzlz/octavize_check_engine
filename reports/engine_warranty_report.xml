@@ -1,0 +1,197 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="engine_warranty_report_action" model="ir.actions.report">
+            <field name="name">Certificat de garantie</field>
+            <field name="model">stock.lot</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">octavize_check_engine.engine_warranty_report</field>
+            <field name="print_report_name">'Certificat de garantie - %s' % (object.name)</field>
+        </record>
+
+        <template id="engine_warranty_report">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" style="font-family: Arial, sans-serif; font-size: 11pt;">
+                            <t t-set="md" t-value="motor_data[doc.id]"/>
+                            <t t-set="amo" t-value="md['assembly_mo']"/>
+
+                            <!-- Title -->
+                            <div style="text-align: center; margin-top: 20px; margin-bottom: 30px;">
+                                <h2 style="border: 2px solid #000; display: inline-block; padding: 8px 30px; font-weight: bold;">
+                                    CERTIFICAT DE GARANTIE
+                                </h2>
+                            </div>
+
+                            <!-- Motor info box -->
+                            <div style="border: 1px solid #000; padding: 15px; margin-bottom: 20px;">
+                                <table style="width: 100%; border-collapse: collapse;">
+                                    <tr>
+                                        <td style="padding: 6px 0;">
+                                            <strong>Moteur :</strong>
+                                        </td>
+                                        <td style="padding: 6px 0;">
+                                            <!-- v38.273 : cases durée cochées depuis le wizard
+                                                 (avant : 36 mois codé en dur, faux pour Start/Power) -->
+                                            <t t-set="wd" t-value="warranty_duration_months or 0"/>
+                                            <t t-foreach="[6, 18, 24, 36]" t-as="months">
+                                                <t t-out="'☑' if wd == months else '☐'"/>
+                                                <t t-esc="months"/> mois
+                                                <t t-if="not months_last">&#160;&#160;&#160;</t>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                    <tr t-if="warranty_tier_name or warranty_start_date_fmt">
+                                        <td colspan="2" style="padding: 6px 0;">
+                                            Garantie
+                                            <strong><t t-esc="warranty_tier_name"/></strong>
+                                            <t t-if="warranty_start_date_fmt">
+                                                &#8212; d&#233;but de garantie le
+                                                <strong><t t-esc="warranty_start_date_fmt"/></strong>
+                                            </t>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="2" style="padding: 6px 0;">
+                                            Le carter moteur porte le num&#233;ro :
+                                            <strong><t t-esc="md['bloc_numbers'] or doc.ref or doc.name or ''"/></strong>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="2" style="padding: 6px 0;">
+                                            Culasse n&#176;
+                                            <strong><t t-esc="md['culasse_numbers'] or ''"/></strong>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="2" style="padding: 6px 0;">
+                                            <!-- v38.273 : « Chemisé en fonte » n'est plus codé en dur —
+                                                 coché si des chemises (pièces optionnelles) ont été posées
+                                                 sur les OF du moteur, sinon le bloc garde son traitement
+                                                 lokasil / silicium d'origine. -->
+                                            Le bloc est un bloc aluminium :
+                                            &#160;&#160;
+                                            <t t-out="'☐' if md['has_liners'] else '☑'"/>
+                                            traitement lokasil / silicium
+                                            &#160;&#160;
+                                            <t t-out="'☑' if md['has_liners'] else '☐'"/>
+                                            Chemis&#233; en fonte
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td colspan="2" style="padding: 6px 0;">
+                                            Le roulement arbre interm&#233;diaire en c&#233;ramique porte le num&#233;ro :
+                                            <strong><t t-esc="md['ims_numbers'] or ''"/></strong>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <!-- Article 1 -->
+                            <div style="margin-bottom: 15px;">
+                                <p style="margin-bottom: 4px;">
+                                    <strong>Article 1 - le moteur &#233;change standard ou matching</strong>
+                                </p>
+                                <p style="text-align: justify; line-height: 1.5;">
+                                    Le moteur qui vous est livr&#233; est un moteur reconditionn&#233; au sein de nos &#233;tablissements,
+                                    ce dernier a &#233;t&#233; int&#233;gralement mis &#224; nu, puis sabl&#233;.
+                                    Les &#233;l&#233;ments internes suivants ont &#233;t&#233; remplac&#233;s par des pi&#232;ces neuves :
+                                    coussinets de bielle et de palier, vis de bielle, tendeurs de cha&#238;nes,
+                                    patins de cha&#238;nes, cha&#238;nes de distribution, segmentation, vis de culasse,
+                                    joints de culasse &amp; joints de queue de soupapes, bougies, filtre &#224; huile,
+                                    pompe &#224; eau. Les &#233;l&#233;ments suivants ont &#233;t&#233; reconditionn&#233;s : les bielles,
+                                    culasses, variocams, pompes &#224; huile et pompes &#224; vide. Les &#233;l&#233;ments
+                                    suivants ont &#233;t&#233; r&#233;employ&#233;s : le vilebrequin apr&#232;s passage &#224; la
+                                    magn&#233;toscopie &amp; m&#233;trologie, les poussoirs hydrauliques et les arbres &#224; cames
+                                    apr&#232;s contr&#244;le.
+                                </p>
+                            </div>
+
+                            <!-- Article 2 -->
+                            <div style="margin-bottom: 15px;">
+                                <p style="margin-bottom: 4px;">
+                                    <strong>Article 2 - Les diff&#233;rentes garanties</strong>
+                                </p>
+                                <p style="margin-bottom: 6px; line-height: 1.5;">
+                                    <strong>Garantie Start : 6 mois</strong><br/>
+                                    Dans le cadre de notre certification ISO 9001, nous assurons un taux de retour inf&#233;rieur &#224; 2%.
+                                    Nous prenons en charge le retour moteur et la fourniture d'un nouveau moteur,
+                                    sans prise en charge de la d&#233;pose / repose moteur.
+                                </p>
+                                <p style="line-height: 1.5;">
+                                    <strong>Garantie Power : 24 mois</strong><br/>
+                                    Mont&#233; dans un centre agr&#233;&#233;, la garantie maximale est offerte.
+                                    En cas de d&#233;faillance av&#233;r&#233;e du moteur, la d&#233;pose/repose du moteur sera
+                                    int&#233;gralement prise en charge par nos &#233;tablissements, ainsi que tous les fluides
+                                    n&#233;cessaires au remontage. Les frais de transport seront pris en charge par <t t-esc="env.company.name"/>
+                                    si l'avarie survient dans un d&#233;lai de 1 mois, au-del&#224; ils resteront &#224; la charge du client.
+                                </p>
+                            </div>
+
+                            <!-- Article 3 -->
+                            <div style="margin-bottom: 15px;">
+                                <p style="text-align: justify; line-height: 1.5;">
+                                    <strong>Article 3 - Accord de la garantie</strong>
+                                    La garantie porte sur le bloc moteur et tous ses organes internes, ainsi que sur son
+                                    &#233;tanch&#233;it&#233; au niveau du bloc et des culasses uniquement. Dans le cadre de la garantie Power,
+                                    la garantie est &#233;tendue &#224; l'ensemble des joints externes (commandes de variocam, capteurs divers,
+                                    joint spi, etc...). Le d&#233;but de la garantie d&#233;marre &#224; la livraison du v&#233;hicule ou 30 jours
+                                    au plus tard apr&#232;s livraison du moteur. Les engagements de l'installateur sont les suivants :
+                                    passage endoscope dans les catalyseurs, remplacement du filtre &#224; air, bougies BOSCH, filtre &#224; huile,
+                                    huile 5W40 (norme A40). Tout ceci doit figurer sur la facture, et doit &#234;tre justifi&#233; et retourn&#233;.
+                                    Toute avarie caus&#233;e par la d&#233;gradation d'un p&#233;riph&#233;rique du moteur (catalyseur, silencieux
+                                    d'&#233;chappement, s&#233;parateur d'huile&#8230;) entra&#238;nera la nullit&#233; de la garantie.
+                                    Cette garantie n'est pas cessible, sauf extension payante propos&#233;e par le fabricant.
+                                    Un entretien annuel chez un professionnel est une condition essentielle de la poursuite de la garantie.
+                                </p>
+                            </div>
+
+                            <!-- Article 4 -->
+                            <div style="margin-bottom: 30px;">
+                                <p style="text-align: justify; line-height: 1.5;">
+                                    <strong>Article 4 - Le rodage.</strong>
+                                    Un rodage de 3000 kilom&#232;tres est imp&#233;ratif. Pendant les 1000 premiers kilom&#232;tres,
+                                    ne pas d&#233;passer les 3000 t/min, il en va de la dur&#233;e de vie de votre nouveau moteur.
+                                    Apr&#232;s cela, faire proc&#233;der au remplacement de l'huile (Huile 5W40 norme A40) et du filtre &#224; huile.
+                                    Pendant les 1000 kilom&#232;tres suivants, ne pas d&#233;passer les 4000 t/min.
+                                    Pendant les 1000 kilom&#232;tres suivants, ne pas d&#233;passer les 5000 t/min.
+                                    Ensuite vous pourrez rouler selon votre d&#233;sir, tout en veillant r&#233;guli&#232;rement &#224; contr&#244;ler
+                                    son niveau d'huile le matin &#224; froid avant d&#233;marrage, et en respectant un temps de chauffe suffisant
+                                    avant de monter dans les tours.
+                                </p>
+                            </div>
+
+                            <!-- v38.273 : note complémentaire du wizard, enfin imprimée
+                                 (le placeholder promettait « à inscrire sur le certificat ») -->
+                            <div t-if="warranty_additional_note" style="margin-bottom: 15px;">
+                                <p style="text-align: justify; line-height: 1.5;">
+                                    <strong>Note compl&#233;mentaire :</strong>
+                                    <t t-esc="warranty_additional_note"/>
+                                </p>
+                            </div>
+
+                            <!-- Closing -->
+                            <p style="margin-bottom: 40px;">Bonne route.</p>
+
+                            <!-- Signature block -->
+                            <table style="width: 100%; border-collapse: collapse;">
+                                <tr>
+                                    <td style="width: 50%; vertical-align: top;">
+                                        <p>Signature du client &#171; lu et approuv&#233; &#187;</p>
+                                    </td>
+                                    <td style="width: 50%; text-align: right; vertical-align: top;">
+                                        <p>
+                                            <t t-esc="env.company.name"/>
+                                        </p>
+                                    </td>
+                                </tr>
+                            </table>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+    </data>
+</odoo>

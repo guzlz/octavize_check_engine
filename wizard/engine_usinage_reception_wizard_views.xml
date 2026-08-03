@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_usinage_reception_wizard_form" model="ir.ui.view">
+        <field name="name">engine.usinage.reception.wizard.form</field>
+        <field name="model">engine.usinage.reception.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Réceptionner les pièces (logistique)">
+                <sheet>
+                    <group>
+                        <field name="picking_id" readonly="1"
+                               options="{'no_create': True}"/>
+                        <field name="dossier_id" readonly="1"/>
+                        <field name="motor_model_id" readonly="1"/>
+                    </group>
+                    <field name="bom_component_ids" invisible="1"/>
+                    <div class="alert alert-info" role="alert">
+                        Photo obligatoire pour chaque pièce. SN auto-généré.
+                        Au validate : les étiquettes PDF s'impriment.
+                    </div>
+                    <field name="line_ids">
+                        <list editable="bottom">
+                            <field name="move_id" column_invisible="1"/>
+                            <field name="product_id"
+                                   options="{'no_create': True, 'no_quick_create': True}"/>
+                            <field name="qty"/>
+                            <field name="reception_photo_filename"
+                                   column_invisible="1"/>
+                            <field name="reception_photo"
+                                   widget="image"
+                                   options="{'size': [200, 200]}"
+                                   filename="reception_photo_filename"/>
+                        </list>
+                        <form>
+                            <sheet>
+                                <group>
+                                    <field name="product_id" readonly="1"/>
+                                    <field name="qty"/>
+                                    <field name="reception_photo_filename" invisible="1"/>
+                                </group>
+                                <field name="reception_photo"
+                                       widget="image"
+                                       options="{'size': [600, 600]}"
+                                       filename="reception_photo_filename"/>
+                            </sheet>
+                        </form>
+                    </field>
+                    <group>
+                        <field name="notes" placeholder="Notes réception…"
+                               nolabel="1"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_validate"
+                            string="Valider la réception"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Annuler"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_usinage_reception_wizard" model="ir.actions.act_window">
+        <field name="name">Réceptionner les pièces (logistique)</field>
+        <field name="res_model">engine.usinage.reception.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- =====================================================================
+             Catégories produits CHECK ENGINE — arbre par TYPE DE PRODUIT,
+             familles = SOUS-SYSTÈMES PHYSIQUES du moteur (vision mécanicien).
+             (refonte 2026-06-07, Augustin ; v38.83).
+
+             ⚠ Principe : organisé par TYPE (Moteurs · Boîtes · Pièces · Kits),
+             PAS par marque. La MARQUE est portée par product.template.marque_
+             moteur_id (→ engine.brand) + le nom — jamais une catégorie ni un
+             attribut. Le TYPE pilote les catalogues via `engine_role` (hérité).
+
+             Les familles de « Pièces » suivent les sous-systèmes RÉELS d'un
+             flat-6 (bas-moteur, culasses, distribution, pompes/circuits, joints,
+             visserie) — pas une étiquette « usure » : la distribution est
+             mécanique, pas un consommable. Les KITS (bundles de pièces, souvent
+             des consommables : kit joints, kit visserie…) sont un type à part car
+             un mécano les commande comme un seul article traversant les familles.
+
+             ⚠ NE PAS supprimer (garde-fou unlink + cascade parent). xmlids des 5
+             cœurs (block/head/crankshaft/piston/ims) + motor + services +
+             components_kit = LOAD-BEARING (code-barres, chariot matching,
+             détection composant). Réorganisables, pas supprimables.
+             ===================================================================== -->
+
+        <!-- 1) MOTEURS (complets) — catalogue moteurs (Type/Modèle moteur). -->
+        <record id="category_engine_motor" model="product.category">
+            <field name="name">Moteurs</field>
+            <field name="parent_id" ref="product.product_category_goods"/>
+            <field name="engine_role">moteur</field>
+        </record>
+
+        <!-- 2) BOÎTES DE VITESSE (complètes) — 2ᵉ activité, prête. -->
+        <record id="category_engine_gearbox" model="product.category">
+            <field name="name">Boîtes de vitesse</field>
+            <field name="parent_id" ref="product.product_category_goods"/>
+            <field name="engine_role">boite</field>
+        </record>
+
+        <!-- 3) PIÈCES — sous-systèmes physiques du moteur. -->
+        <record id="category_engine_parts" model="product.category">
+            <field name="name">Pièces</field>
+            <field name="parent_id" ref="product.product_category_goods"/>
+            <field name="engine_role">piece</field>
+        </record>
+
+        <!-- Bloc / bas-moteur (cœur matching + code-barres) + ce qu'il contient
+             physiquement : vilebrequin, pistons/bielles, IMS. -->
+        <record id="category_engine_block" model="product.category">
+            <field name="name">Bloc &amp; bas-moteur</field>
+            <field name="parent_id" ref="category_engine_parts"/>
+        </record>
+        <record id="category_engine_crankshaft" model="product.category">
+            <field name="name">Vilebrequin</field>
+            <field name="parent_id" ref="category_engine_block"/>
+        </record>
+        <record id="category_engine_piston" model="product.category">
+            <field name="name">Pistons &amp; bielles</field>
+            <field name="parent_id" ref="category_engine_block"/>
+        </record>
+        <record id="category_engine_ims" model="product.category">
+            <field name="name">IMS / Carter palier</field>
+            <field name="parent_id" ref="category_engine_block"/>
+        </record>
+
+        <!-- Culasses (cœur matching + code-barres) -->
+        <record id="category_engine_head" model="product.category">
+            <field name="name">Culasses</field>
+            <field name="parent_id" ref="category_engine_parts"/>
+        </record>
+
+        <!-- Distribution (sous-système mécanique : chaînes, tendeurs, patins,
+             pignons) — PAS un consommable. -->
+        <record id="category_engine_distribution" model="product.category">
+            <field name="name">Distribution</field>
+            <field name="parent_id" ref="category_engine_parts"/>
+        </record>
+
+        <!-- Pompes &amp; circuits (eau / huile / vide, crépine, filtre) -->
+        <record id="category_engine_pumps" model="product.category">
+            <field name="name">Pompes &amp; circuits</field>
+            <field name="parent_id" ref="category_engine_parts"/>
+        </record>
+
+        <!-- Joints &amp; étanchéité -->
+        <record id="category_engine_seals" model="product.category">
+            <field name="name">Joints &amp; étanchéité</field>
+            <field name="parent_id" ref="category_engine_parts"/>
+        </record>
+
+        <!-- Visserie -->
+        <record id="category_engine_hardware" model="product.category">
+            <field name="name">Visserie</field>
+            <field name="parent_id" ref="category_engine_parts"/>
+        </record>
+
+        <!-- Accessoires / périphériques -->
+        <record id="category_engine_accessories" model="product.category">
+            <field name="name">Accessoires</field>
+            <field name="parent_id" ref="category_engine_parts"/>
+        </record>
+
+        <!-- 4) KITS (bundles de pièces — souvent des consommables, mais commandés
+             comme un article unique : kit joints, kit distribution, boîte de vis…). -->
+        <record id="category_engine_components_kit" model="product.category">
+            <field name="name">Kits</field>
+            <field name="parent_id" ref="product.product_category_goods"/>
+            <field name="engine_role">kit</field>
+        </record>
+
+        <!-- 5) SERVICES ATELIER (vrais services facturables). -->
+        <record id="category_engine_services" model="product.category">
+            <field name="name">Services atelier</field>
+            <field name="parent_id" ref="product.product_category_services"/>
+        </record>
+        <!-- Livraison / transport : réutilise la catégorie native
+             (renommée + reparentée sous Services). -->
+        <record id="delivery.product_category_deliveries" model="product.category">
+            <field name="name">Livraison</field>
+            <field name="parent_id" ref="product.product_category_services"/>
+        </record>
+    </data>
+</odoo>

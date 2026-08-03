@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="product_service_demontage" model="product.product">
+            <field name="name">Disassembly</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="octavize_check_engine.category_engine_services" />
+            <field name="sale_ok">True</field>
+            <field name="purchase_ok">False</field>
+            <field name="invoice_policy">order</field>
+        </record>
+
+        <record id="product_service_usinage_culasse" model="product.product">
+            <field name="name">Cylinder Head Machining</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="octavize_check_engine.category_engine_services" />
+            <field name="sale_ok">True</field>
+            <field name="purchase_ok">False</field>
+            <field name="invoice_policy">order</field>
+        </record>
+
+        <!-- v19.0.33.0.88 (Augustin 2026-05-25) — pivot : devient le produit
+             pivot de la MO USINAGE (récupéré via xmlid dans
+             engine.dossier._ensure_usinage_production). Renommé du nom
+             historique "Engine Block Machining" vers le nom métier global
+             "Usinage Pièces Check Engine". Type = consu (Odoo 19 force
+             type='consu' sur mrp.production.product_id, drop des services).
+             is_storable=False : pas de stock réel, juste un produit pivot
+             pour porter le MO. -->
+        <record id="product_service_usinage_bloc" model="product.product">
+            <field name="name">Usinage Pièces Check Engine</field>
+            <field name="type">consu</field>
+            <field name="is_storable">False</field>
+            <field name="categ_id" ref="octavize_check_engine.category_engine_services" />
+            <field name="sale_ok">True</field>
+            <field name="purchase_ok">False</field>
+            <field name="invoice_policy">order</field>
+        </record>
+
+        <record id="product_service_rectification_vilebrequin" model="product.product">
+            <field name="name">Crankshaft Rectification</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="octavize_check_engine.category_engine_services" />
+            <field name="sale_ok">True</field>
+            <field name="purchase_ok">False</field>
+            <field name="invoice_policy">order</field>
+        </record>
+
+        <record id="product_service_reconditionnement" model="product.product">
+            <field name="name">Reconditioning</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="octavize_check_engine.category_engine_services" />
+            <field name="sale_ok">True</field>
+            <field name="purchase_ok">False</field>
+            <field name="invoice_policy">order</field>
+        </record>
+
+        <!-- v19.0.33.0.99 (Augustin 2026-05-25) : renommé "Old Motor
+             Trade-in" → "Forfait Échange Standard". Le produit reste
+             utilisé comme ligne fixe sur les devis ES (cf
+             engine_quotation_default_data.xml). -->
+        <record id="product_service_reprise_moteur" model="product.product">
+            <field name="name">Forfait Échange Standard</field>
+            <field name="type">service</field>
+            <field name="categ_id" ref="octavize_check_engine.category_engine_services" />
+            <field name="sale_ok">True</field>
+            <field name="purchase_ok">False</field>
+            <field name="invoice_policy">order</field>
+            <field name="list_price">0.0</field>
+        </record>
+
+        <!-- v19.0.33.0.88 — DROP product_service_usinage_prestation (créé
+             en v33.0.87, doublon de product_service_usinage_bloc qui sert
+             désormais de pivot MO USINAGE). Migration delete des records
+             existants : voir migrations/19.0.33.0.88/post-migrate.py. -->
+    </data>
+</odoo>

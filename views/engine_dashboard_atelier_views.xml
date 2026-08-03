@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- Plan 05 Job 1 — Dashboard CHECK ENGINE (client action OWL).
+             Le composant est enregistre cote front sous le tag
+             octavize_check_engine.dashboard_atelier dans
+             static/src/dashboard/js/dashboard_shell.js (DashboardShell). -->
+        <record id="action_engine_dashboard_atelier" model="ir.actions.client">
+            <field name="name">CHECK ENGINE — Dashboard</field>
+            <field name="tag">octavize_check_engine.dashboard_atelier</field>
+        </record>
+    </data>
+</odoo>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_send_to_rectification_wizard_form" model="ir.ui.view">
+        <field name="name">engine.send.to.rectification.wizard.form</field>
+        <field name="model">engine.send.to.rectification.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Envoyer en rectification">
+                <sheet>
+                    <!-- v19.0.38.160.0 (Lot 3b drop chariots) — wizard POOL-ONLY :
+                         champs chariot_id / dossier_id retirés (plus de chariot
+                         logiciel). is_pool_rectif gardé invisible (toujours True). -->
+                    <field name="is_pool_rectif" invisible="1"/>
+                    <group>
+                        <group>
+                            <field name="rectifier_partner_id"
+                                   options="{'no_create': True}"/>
+                            <field name="expected_return_date"
+                                   widget="date"
+                                   placeholder="Date prevue retour..."/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info p-2" role="alert">
+                        <i class="fa fa-info-circle me-1"/>
+                        Mode <strong>Rectif pool</strong> : selectionnez les
+                        lots du pool magasin a envoyer en rectification
+                        (preparation stock proactive, sans dossier client).
+                    </div>
+                    <group string="Lots à envoyer en rectification">
+                        <field name="available_lot_ids" invisible="1"/>
+                        <field name="lot_ids"
+                               nolabel="1"
+                               widget="many2many_tags"
+                               domain="[('id', 'in', available_lot_ids)]"
+                               options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <field name="note" nolabel="1" placeholder="Note pour le rectifieur..."/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_create_picking"
+                            type="object"
+                            string="Créer le picking Rectification"
+                            class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_send_to_rectification_wizard" model="ir.actions.act_window">
+        <field name="name">Envoyer en rectification</field>
+        <field name="res_model">engine.send.to.rectification.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_engine_send_to_rectification_wizard_form"/>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

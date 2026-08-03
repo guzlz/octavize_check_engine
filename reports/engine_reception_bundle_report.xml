@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- v19.0.38.234.0 (Augustin) — PDF CONDENSÉ DE RÉCEPTION (tous flux).
+         Un seul document groupé que le réceptionnaire imprime :
+           1) la fiche de réception moteur/pièce (avec languette code-barres à
+              découper et coller sur le moteur) ;
+           2) la fiche OF (identification du chariot, code-barre = réf OF).
+         Anchored sur stock.lot (le moteur/la pièce reçue). L'OF carrier est résolu
+         depuis le dossier — généralise MATCHING / ES / GARANTIE / USINAGE. -->
+    <template id="engine_reception_bundle_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="motor">
+                <!-- 1) Fiche de réception (corps partagé, avec languette code-barres) -->
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="motor"/>
+                    <t t-call="octavize_check_engine.engine_motor_reception_body"/>
+                </t>
+                <!-- 2) Fiche OF carrier : avec BOM (matching/ES/garantie) sinon n'importe
+                     quel OF non annulé (usinage = pas de BOM). -->
+                <t t-set="bundle_dossier" t-value="motor.dossier_ids[:1] or motor.reception_picking_ids.mapped('dossier_id')[:1]"/>
+                <t t-set="bundle_ofs" t-value="bundle_dossier.refurbish_order_ids.filtered(lambda o: o.state != 'cancel') if bundle_dossier else motor.env['engine.refurbish.order']"/>
+                <t t-set="carrier" t-value="bundle_ofs.filtered(lambda o: o.bom_id)[:1] or bundle_ofs[:1]"/>
+                <t t-if="carrier">
+                    <t t-set="order" t-value="carrier"/>
+                    <t t-call="octavize_check_engine.engine_of_fiche_body"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_engine_reception_bundle" model="ir.actions.report">
+        <field name="name">Réception — fiche + code-barres + OF</field>
+        <field name="model">stock.lot</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_reception_bundle_template</field>
+        <field name="report_file">octavize_check_engine.engine_reception_bundle_template</field>
+        <field name="print_report_name">'Reception_%s' % (object.name or object.id)</field>
+        <field name="binding_model_id" ref="stock.model_stock_lot"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+    </record>
+
+</odoo>

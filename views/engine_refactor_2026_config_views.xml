@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v19.0.36.0.0 (2026-05-29) — Vues + menus Réglages pour les modèles
+         config du refactor Phase 3 (Sprint 0) : Plans de process, Politique
+         tracking produits, Politique dispatch ES, Réassort moteurs.
+         Menus sous menu_engine_configuration (Réglages). -->
+
+    <!-- engine.brand + engine.category droppés v19.0.36.62.0
+         (référentiels inertes, jamais lus — natif > custom). -->
+
+    <!-- ============ engine.process.template — DROPPÉ v19.0.37.17.0 ============ -->
+    <!-- Modèle engine.process.template/.step SUPPRIMÉ (cluster refonte) : la
+         génération des WO est 100% NATIVE depuis le routing de la BOM. Le routing
+         est seedé par une spec self-contained (mrp.bom._ENGINE_ROUTING_SPEC),
+         plus par un plan de process. Vues/action/menu supprimés. Les vues DB
+         stale sont supprimées par migrations/19.0.37.17.0/pre-migrate.py. -->
+
+    <!-- engine.product.tracking.policy droppé v19.0.36.62.0 : doublon de
+         product.template.tracking natif (déjà peuplé v43), 0 lecteur runtime. -->
+
+    <!-- engine.es.dispatch.policy droppé v19.0.36.62.0 : doublon de
+         stock.putaway.rule natif (catégorie pièce → étagère magasin).
+         engine.motor.replenishment droppé v19.0.36.62.0 : doublon de
+         stock.warehouse.orderpoint natif (seuil de réassort par produit). -->
+
+    <!-- v19.0.38.17.0 (drop mrp — étape E) : wizard engine.bom.seed.wizard
+         (dupliquait des mrp.bom prototype) + son action + son menu SUPPRIMÉS.
+         La duplication de recette se fera sur engine.bom en F. -->
+</odoo>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        v38.135 (2026-06-08) : ce rapport n'est plus le QWeb générique unique.
+        Les 6 documents CQ ont désormais chacun leur rapport dédié dans
+        reports/engine_cq_reports.xml (1:1 par engine.control.type), avec 3
+        natures de corps (diagnostic à verdict / rectification / conformité).
+
+        Ce template-ci devient un DISPATCHER : il sert uniquement au bouton
+        « Imprimer » manuel sur le formulaire engine.control.session, et
+        réutilise les MÊMES corps que les rapports dédiés en branchant sur
+        control_type_code. Ainsi l'impression manuelle rend le même layout
+        que la génération automatique.
+
+        Historique (périmé) : ancien layout générique « Formulaire 21-1 »,
+        2-3 pages, sans catchall ni tolérances (purgé v38.135).
+    -->
+
+    <template id="engine_cq_session_report">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="session">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="session"/>
+                    <t t-set="model" t-value="session._report_render_model()"/>
+                    <div class="page" style="font-family: Arial, sans-serif; font-size: 10px;">
+                        <t t-call="octavize_check_engine.engine_cq_report_header"/>
+                        <t t-if="session.control_type_code == 'valorisation'">
+                            <t t-call="octavize_check_engine.engine_cq_body_valorisation"/>
+                        </t>
+                        <t t-elif="session.control_type_code in ('rectif_culasse', 'rectif_bloc', 'rectif_vilebrequin')">
+                            <t t-call="octavize_check_engine.engine_cq_body_rectif"/>
+                        </t>
+                        <t t-else="">
+                            <t t-call="octavize_check_engine.engine_cq_body_conformite"/>
+                        </t>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="engine_control_session_report_action" model="ir.actions.report">
+        <field name="name">Rapport contrôle qualité</field>
+        <field name="model">engine.control.session</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_cq_session_report</field>
+        <field name="report_file">octavize_check_engine.engine_cq_session_report</field>
+        <field name="binding_model_id" ref="model_engine_control_session"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment_use" eval="True"/>
+        <field name="attachment">'CQ %s - %s.pdf' % ((object.control_type_id.name or 'Controle'), (object.dossier_id.name or ''))</field>
+    </record>
+
+</odoo>

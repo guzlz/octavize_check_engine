@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ====================================================================
+             v3.23 (2026-05-13) — Vues engine.control.session refactorées.
+             Drop category_id, tolerance_id (modèles supprimés). Ajout
+             section_id/subsection_id (related store) pour grouper la list
+             des lignes.
+             ==================================================================== -->
+
+        <record id="view_engine_control_session_list" model="ir.ui.view">
+            <field name="name">engine.control.session.list</field>
+            <field name="model">engine.control.session</field>
+            <field name="arch" type="xml">
+                <list string="Sessions de contrôle"
+                      decoration-info="state == 'draft'"
+                      decoration-warning="state == 'in_progress'"
+                      decoration-success="state == 'validated'"
+                      decoration-muted="state == 'cancelled'">
+                    <field name="name"/>
+                    <field name="template_id"/>
+                    <field name="dossier_id"/>
+                    <field name="motor_lot_id"/>
+                    <field name="control_type_id"/>
+                    <field name="progress" widget="progressbar"/>
+                    <field name="line_count_keep" string="Garder" optional="show"/>
+                    <field name="line_count_repair" string="Réparer" optional="show"/>
+                    <field name="line_count_replace" string="Remplacer" optional="show"/>
+                    <field name="state" widget="badge"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_engine_control_session_form" model="ir.ui.view">
+            <field name="name">engine.control.session.form</field>
+            <field name="model">engine.control.session</field>
+            <field name="arch" type="xml">
+                <form>
+                    <header>
+                        <button name="action_start" string="Démarrer"
+                                type="object" class="btn-primary"
+                                invisible="state != 'draft' or is_preview"/>
+                        <button name="action_mark_complete" string="Marquer comme complète"
+                                type="object"
+                                invisible="state not in ['draft', 'in_progress'] or is_preview"/>
+                        <!-- v19.0.31.0.62 : DROP du bouton statusbar "Valider la session".
+                             Il appelait action_validate directement côté backend, ce qui
+                             bypassait le pré-check JS + scroll/cycle vers les lignes
+                             incomplètes du widget OWL. Le bouton "Valider le contrôle" du
+                             widget (sticky toolbar) reste seul point d'entrée et fait
+                             tout : pré-check, highlight rouge, scroll cyclique. -->
+                        <!-- v19.0.37.33.0 : groups= retiré. group_engine_manager
+                             n'est assigné à AUCUN user (même admin) → l'action
+                             corrective de remise en brouillon était invisible
+                             pour tout le monde sur le chemin critique CQ. -->
+                        <button name="action_reset_to_draft" string="Remettre en brouillon"
+                                type="object"
+                                invisible="state == 'draft' or is_preview"
+                                confirm="Cette action remet la session en brouillon."/>
+                        <button name="action_cancel" string="Annuler"
+                                type="object"
+                                invisible="state in ['validated', 'cancelled'] or is_preview"/>
+                        <button name="action_delete_preview"
+                                string="Supprimer cet aperçu"
+                                type="object" class="btn-warning"
+                                invisible="not is_preview"
+                                confirm="Supprimer cet aperçu ?"/>
+                        <field name="state" widget="statusbar"
+                               statusbar_visible="draft,in_progress,complete,validated"
+                               invisible="is_preview"/>
+                        <field name="is_preview" invisible="1"/>
+                    </header>
+                    <sheet>
+                        <div class="alert alert-info mb-3" role="alert"
+                             invisible="not is_preview">
+                            <strong>Aperçu du modèle de contrôle.</strong>
+                            Session éphémère pour visualiser la matrice de saisie.
+                        </div>
+                        <div class="oe_title">
+                            <h1><field name="name" readonly="1"/></h1>
+                        </div>
+                        <group>
+                            <group string="Contexte">
+                                <field name="template_id" options="{'no_create': True}"
+                                       readonly="state != 'draft'"/>
+                                <field name="dossier_id" options="{'no_create': True}"
+                                       readonly="state != 'draft'"/>
+                                <field name="motor_lot_id" options="{'no_create': True}"
+                                       readonly="state != 'draft'"/>
+                                <field name="control_type_id" readonly="1"/>
+                            </group>
+                            <group string="Lien Ordre de fabrication / Transfert">
+                                <field name="production_id" readonly="state != 'draft'"/>
+                                <field name="workorder_id" readonly="state != 'draft'"/>
+                                <!-- v3.23-t (2026-05-14) : repair_order_id retiré
+                                     de la vue (field deprecated, conservé en DB
+                                     pour back-compat data uniquement). -->
+                                <field name="picking_id" readonly="state != 'draft'"/>
+                                <field name="bom_id" readonly="state != 'draft'"/>
+                            </group>
+                            <group string="Avancement contrôle">
+                                <field name="progress" widget="progressbar"/>
+                                <label for="line_complete_count" string="Lignes saisies"/>
+                                <div>
+                                    <field name="line_complete_count" class="oe_inline"/>
+                                    <span> / </span>
+                                    <field name="line_count" class="oe_inline"/>
+                                </div>
+                                <!-- v3.24-r (2026-05-15) : bloc "Décisions"
+                                     visible uniquement si le type de contrôle
+                                     produit des verdicts par ligne (diagnostic).
+                                     Pour CQ final / RT rectif / garantie, pas
+                                     de keep/repair/replace donc bloc masqué. -->
+                                <field name="control_type_verdict_on_lines" invisible="1"/>
+                                <label for="line_count_keep" string="Décisions"
+                                       invisible="not control_type_verdict_on_lines"/>
+                                <div invisible="not control_type_verdict_on_lines">
+                                    <span class="badge text-bg-success me-1">
+                                        <i class="fa fa-check me-1"/>
+                                        <field name="line_count_keep" class="oe_inline"/> à garder
+                                    </span>
+                                    <span class="badge text-bg-warning me-1">
+                                        <i class="fa fa-wrench me-1"/>
+                                        <field name="line_count_repair" class="oe_inline"/> à réparer
+                                    </span>
+                                    <span class="badge text-bg-danger me-1">
+                                        <i class="fa fa-times me-1"/>
+                                        <field name="line_count_replace" class="oe_inline"/> à remplacer
+                                    </span>
+                                    <span class="badge text-bg-light text-dark">
+                                        <field name="line_count_pending" class="oe_inline"/> à saisir
+                                    </span>
+                                </div>
+                            </group>
+                            <group string="Validation">
+                                <field name="validator_id" readonly="1"/>
+                                <field name="validation_date" readonly="1"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Lignes" name="lines">
+                                <!-- v3.23-j : widget OWL custom rendu cards
+                                     nested visuellement (sections / sous-tableaux
+                                     / table multi-positions). Saisie inline
+                                     measure/verdict via RPC ORM.
+                                     Cf static/src/components/engine_control_session_structure. -->
+                                <widget name="engine_control_session_structure"/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- v19.0.36.102.0 (Augustin 2026-05-31) — Vue formulaire MODALE pour le
+             CQ vilebrequin « 1ère partie ». Ouverte en POPUP (target=new) à la
+             validation du CQ Valo (cf engine_control_session._engine_vilo_first_
+             part_dialog_action). Saisie libre auto-enregistrée par le widget OWL ;
+             validation au poste rectif. « Fermer » = special cancel (le widget a
+             déjà tout enregistré via RPC, rien à valider ici). -->
+        <record id="view_engine_control_session_vilo_first_part_dialog" model="ir.ui.view">
+            <field name="name">engine.control.session.vilo.first.part.dialog</field>
+            <field name="model">engine.control.session</field>
+            <field name="arch" type="xml">
+                <form>
+                    <div class="alert alert-info mb-2" role="status">
+                        <i class="fa fa-info-circle me-1"/>
+                        <strong>Vilebrequin — 1ère partie (valorisation).</strong>
+                        Saisis les mesures pré-rectif. La saisie est
+                        <strong>auto-enregistrée</strong> ; la validation se fera
+                        au poste de rectification. Tu peux fermer cette fenêtre à
+                        tout moment, même partiellement remplie.
+                    </div>
+                    <widget name="engine_control_session_structure"/>
+                    <footer>
+                        <button string="Fermer" special="cancel" class="btn-primary"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_engine_control_session_search" model="ir.ui.view">
+            <field name="name">engine.control.session.search</field>
+            <field name="model">engine.control.session</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="name"/>
+                    <field name="template_id"/>
+                    <field name="dossier_id"/>
+                    <field name="motor_lot_id"/>
+                    <field name="workorder_id"/>
+                    <filter string="Brouillon" name="draft" domain="[('state', '=', 'draft')]"/>
+                    <filter string="En cours" name="in_progress" domain="[('state', '=', 'in_progress')]"/>
+                    <filter string="Validée" name="validated" domain="[('state', '=', 'validated')]"/>
+                    <group>
+                        <filter string="Type de contrôle" name="group_control_type"
+                                context="{'group_by': 'control_type_id'}"/>
+                        <filter string="État" name="group_state" context="{'group_by': 'state'}"/>
+                        <filter string="Dossier" name="group_dossier" context="{'group_by': 'dossier_id'}"/>
+                        <filter string="Modèle de contrôle" name="group_template" context="{'group_by': 'template_id'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_engine_control_session" model="ir.actions.act_window">
+            <field name="name">Contrôles qualité</field>
+            <field name="res_model">engine.control.session</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_engine_control_session_search"/>
+            <field name="context">{'search_default_group_phase': 1}</field>
+        </record>
+
+        <record id="action_engine_control_session_active" model="ir.actions.act_window">
+            <field name="name">Contrôles en cours</field>
+            <field name="res_model">engine.control.session</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_engine_control_session_search"/>
+            <field name="domain">[('state', 'in', ['draft', 'in_progress', 'complete']), ('is_preview', '=', False)]</field>
+            <field name="context">{'search_default_group_phase': 1, 'create': False}</field>
+        </record>
+
+        <record id="action_engine_control_session_history" model="ir.actions.act_window">
+            <field name="name">Historique des contrôles</field>
+            <field name="res_model">engine.control.session</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_engine_control_session_search"/>
+            <field name="domain">[('state', 'in', ['validated', 'cancelled']), ('is_preview', '=', False)]</field>
+            <field name="context">{'create': False}</field>
+        </record>
+    </data>
+</odoo>

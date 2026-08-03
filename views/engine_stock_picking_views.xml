@@ -1,0 +1,316 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Vue form pour stock.picking avec champs moteurs -->
+    <record id="view_stock_picking_form_motor" model="ir.ui.view">
+        <field name="name">stock.picking.form.motor</field>
+        <field name="model">stock.picking</field>
+        <field name="inherit_id" ref="stock.view_picking_form" />
+        <field name="arch" type="xml">
+            <!-- Afficher les champs moteurs uniquement pour le type "Réception moteurs à réparer" -->
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="is_motor_reception" invisible="1" />
+                <field name="is_motor_related" invisible="1" />
+                <field name="needs_motor_association" invisible="1" />
+
+                <field name="lot_id"
+                    invisible="not is_motor_related or not type_OF"
+                    options="{'no_create': True}" readonly="1" force_save="1" />
+            </xpath>
+            <!-- D-OWNER acté 2026-05-06 soir : owner_id auto-rempli depuis
+                 le dossier moteur (saisie commerciale). Sur le picking, le
+                 champ reste readonly (pas modifiable ici). Pour changer le
+                 propriétaire, modifier le dossier moteur lié.
+                 Helptext métier : propriétaire du moteur et de toutes ses
+                 pièces tout au long du process Matching. Cas particulier ES :
+                 la propriété s'arrête à l'accord client. -->
+            <xpath expr="//field[@name='owner_id']" position="attributes">
+                <attribute name="readonly">is_motor_reception or type_OF == 'USINAGE'</attribute>
+                <attribute name="help">Propriétaire du moteur reçu et de toutes les pièces extraites lors du démontage. Auto-rempli depuis le dossier moteur (champ saisi par le commercial). Conservé pour MATCHING / USINAGE / GARANTIE jusqu'à livraison. Pour ÉCHANGE STANDARD : propriété transférée à Flat Experts à l'accord client.</attribute>
+            </xpath>
+            <!-- v19.0.32.0.10 — Picking de réception moteur : champs en
+                 readonly. Tout est auto-rempli depuis le dossier moteur ou
+                 le wizard plan_reception ; éditer manuellement ici n'a pas
+                 de sens (partenaire, type d'opération, dest, date, origine).
+                 Le seul champ saisi à la réception physique est le lot/série
+                 via le wizard "Réception unifiée du moteur". -->
+            <xpath expr="//field[@name='partner_id']" position="attributes">
+                <attribute name="readonly">is_motor_reception and dossier_id</attribute>
+            </xpath>
+            <xpath expr="//field[@name='picking_type_id']" position="attributes">
+                <attribute name="readonly">is_motor_reception and dossier_id</attribute>
+            </xpath>
+            <!-- location_id, location_dest_id, scheduled_date : conditions
+                 fusionnées plus bas (xpath unique combiné avec is_engine_inter_wo). -->
+            <xpath expr="//field[@name='origin']" position="attributes">
+                <attribute name="readonly">is_motor_reception and dossier_id</attribute>
+            </xpath>
+            <!-- Nouveau bouton "Réception unifiée" : ouvre wizard tout-en-un -->
+            <xpath expr="//button[@name='button_validate'][1]" position="before">
+                <button name="%(octavize_check_engine.action_engine_unified_reception_wizard)d"
+                    string="Réception unifiée du moteur"
+                    type="action" class="oe_highlight" icon="fa-barcode"
+                    context="{'default_picking_id': id}"
+                    invisible="not needs_motor_association" />
+                <!-- v19.0.33.0.69 — Réception USINAGE : wizard logistique
+                     (scan SN obligatoire + ajout/suppression possible si
+                     reçu ≠ prévu). Visible si le dossier lié est USINAGE
+                     et le picking est encore en cours. -->
+                <field name="type_OF" invisible="1"/>
+                <button name="%(octavize_check_engine.action_engine_usinage_reception_wizard)d"
+                    string="Réceptionner les pièces (scan SN)"
+                    type="action" class="oe_highlight" icon="fa-barcode"
+                    context="{'active_id': id, 'active_model': 'stock.picking'}"
+                    invisible="type_OF != 'USINAGE' or state not in ('draft', 'confirmed', 'assigned')" />
+            </xpath>
+            <!-- v19.0.33.0.80 — Cache le bouton natif "Valider" sur les
+                 pickings USINAGE en cours. Le seul chemin de validation
+                 est le wizard custom (scan SN + photo obligatoire +
+                 impression étiquettes). Idem pattern Matching avec
+                 needs_motor_association. -->
+            <xpath expr="//button[@name='button_validate'][1]" position="attributes">
+                <attribute name="invisible">state in ('draft', 'confirmed', 'done', 'cancel') or (type_OF == 'USINAGE' and state in ('confirmed', 'assigned'))</attribute>
+            </xpath>
+            <xpath expr="//button[@name='button_validate'][2]" position="attributes">
+                <attribute name="invisible">state in ('waiting', 'assigned', 'done', 'cancel') or (type_OF == 'USINAGE' and state in ('confirmed', 'assigned'))</attribute>
+            </xpath>
+            <!-- Smart button "Documents" : ouvre le folder Documents du
+                 dossier moteur (rapports atelier centralisés). -->
+            <xpath expr="//div[hasclass('oe_button_box')]" position="inside">
+                <field name="dossier_id" invisible="1"/>
+                <field name="dossier_documents_count" invisible="1"/>
+                <button name="action_view_documents" type="object"
+                        class="oe_stat_button" icon="fa-folder-open-o"
+                        invisible="not dossier_id or dossier_documents_count == 0">
+                    <div class="o_stat_info">
+                        <span class="o_stat_text">Documents</span>
+                    </div>
+                </button>
+            </xpath>
+            <!-- Alert d'aide en tete du picking de reception : guide
+                 l'utilisateur sur l'ordre des actions a faire. Visible quand
+                 picking en draft + reception moteur + pas encore de moteur. -->
+            <xpath expr="//sheet" position="inside">
+                <div class="alert alert-info" role="alert"
+                     invisible="not is_motor_reception or not dossier_id or lot_id or state != 'draft'">
+                    <strong>Réception physique du moteur.</strong>
+                    Cliquez sur <em>"Réception unifiée du moteur"</em> ci-dessus pour
+                    saisir en une seule étape : scan/création du moteur, état visuel,
+                    accessoires présents, et photo. Le moteur sera ensuite lié au
+                    picking automatiquement.
+                </div>
+                <!-- v19.0.37.31.0 — Réception moteur créée À LA MAIN (sans
+                     dossier) : déconseillée mais autorisée. On avertit
+                     l'utilisateur et on laisse les lignes éditables (cf
+                     conditions `is_motor_reception and dossier_id` ci-dessous). -->
+                <div class="alert alert-warning" role="alert"
+                     invisible="not is_motor_reception or dossier_id or state != 'draft'">
+                    <strong>Réception moteur manuelle — déconseillée.</strong>
+                    Le chemin recommandé est de créer un <em>dossier</em> (réception
+                    guidée : VIN, état visuel, photo, étiquettes). Vous pouvez tout
+                    de même réceptionner manuellement ici — ajoutez le produit moteur
+                    et son numéro de série, puis Valider — mais sans le workflow dossier.
+                </div>
+            </xpath>
+            <!-- Masquer les boutons validate quand un moteur doit être associé -->
+            <xpath expr="//button[@name='button_validate'][1]" position="attributes">
+                <attribute name="invisible" add="needs_motor_association" separator=" or " />
+            </xpath>
+            <xpath expr="//button[@name='button_validate'][2]" position="attributes">
+                <attribute name="invisible" add="needs_motor_association" separator=" or " />
+            </xpath>
+            <!-- Masquer le bouton Check Availability quand un moteur doit être associé -->
+            <xpath expr="//button[@name='action_assign']" position="attributes">
+                <attribute name="invisible" add="needs_motor_association" separator=" or " />
+            </xpath>
+            <!-- Cacher 'Marquer comme a faire' (action_confirm) sur les
+                 pickings de reception moteur : il est redondant avec
+                 'Reception unifiee du moteur' qui fait deja confirm + lie
+                 le moteur + valide en une etape. Le libelle 'Marquer comme
+                 a faire' est aussi tres trompeur (l'utilisateur pense que
+                 ca cree une activite a faire). On garde 'Annuler' pour
+                 permettre l'abandon du picking. -->
+            <xpath expr="//button[@name='action_confirm']" position="attributes">
+                <attribute name="invisible" add="(is_motor_reception and dossier_id)" separator=" or "/>
+            </xpath>
+            <xpath expr="//page[@name='operations']" position="before">
+                <page name="motor_reception" string="Motor Reception Information"
+                    invisible="not is_motor_reception or not type_OF">
+                    <group>
+                        <group>
+                            <field name="sale_id"
+                                string="Quotation"
+                                options="{'no_create': False}"
+                                help="Devis lié à cette réception moteur (détermine le flux et le modèle)." />
+                            <field name="type_OF" string="MO Type" readonly="dossier_id or state != 'draft'"/>
+                            <field name="dossier_id" string="Dossier Atelier"
+                                readonly="1" invisible="not dossier_id" />
+                        </group>
+                        <group>
+                            <!-- Readonly : ces 3 champs sont saisis exclusivement
+                                 via le wizard "Reception unifiee du moteur" qui
+                                 ouvre une UX guidee (preset + accessoires
+                                 cochables + photo capture). Editer directement
+                                 ici est trompeur et a ete bloque. -->
+                            <field name="visual_state" readonly="1"
+                                placeholder="Sera renseigne via le wizard de reception unifie."/>
+                            <field name="accessories" readonly="1"
+                                placeholder="Sera renseigne via le wizard de reception unifie."/>
+                        </group>
+                    </group>
+                </page>
+            </xpath>
+            <xpath expr="//field[@name='move_ids']" position="attributes">
+                <attribute name="readonly">(state == 'done' and is_locked) or (is_motor_reception and dossier_id)</attribute>
+                <attribute name="force_save">is_motor_related</attribute>
+            </xpath>
+
+            <!-- v19.0.33.0.0 — DROP section v19.0.31.0.55 (bannière "Transfert
+                 inter-WO système" + readonly chains sur is_engine_inter_wo).
+                 La cascade inter-WO est supprimée en v33 (transferts inline
+                 créés au button_start/finish via engine_has_picking_before/after
+                 sur l'op routing). Le field is_engine_inter_wo reste défini
+                 (compat, default False) mais n'est plus piloté par le code. -->
+            <xpath expr="//field[@name='location_id']" position="attributes">
+                <attribute name="readonly">(is_motor_reception and dossier_id) or (state != 'draft')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='location_dest_id']" position="attributes">
+                <attribute name="readonly">(is_motor_reception and dossier_id) or (state != 'draft')</attribute>
+            </xpath>
+            <xpath expr="//field[@name='scheduled_date']" position="attributes">
+                <attribute name="readonly">is_motor_reception and dossier_id</attribute>
+            </xpath>
+
+        </field>
+    </record>
+
+
+    <!-- Vue kanban pour stock.picking.type avec bouton Réceptionner -->
+    <record id="view_stock_picking_type_kanban_motor" model="ir.ui.view">
+        <field name="name">stock.picking.kanban.motor</field>
+        <field name="model">stock.picking.type</field>
+        <field name="inherit_id" ref="stock.stock_picking_type_kanban" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='show_picking_type']" position="after">
+                <field name="is_motor_reception" invisible="1" />
+                <field name="is_motor_related" invisible="1" />
+                <field name="count_mo_diagnostic" invisible="1" />
+                <field name="count_mo_accord_client" invisible="1" />
+                <field name="count_mo_accord_accorde" invisible="1" />
+                <field name="count_mo_a_rectifier" invisible="1" />
+                <field name="count_mo_rectifie" invisible="1" />
+                <field name="count_mo_montage_cours" invisible="1" />
+                <field name="count_mo_montage_fini" invisible="1" />
+                <field name="count_mo_control_qualite_cours" invisible="1" />
+                <field name="count_mo_cq_fini" invisible="1" />
+            </xpath>
+            <xpath expr="//button[@name='get_action_picking_tree_ready']" position="attributes">
+                <attribute name="t-if">record.count_picking_ready.raw_value &gt; 0 or
+                    record.is_motor_related.raw_value == False</attribute>
+            </xpath>
+            <xpath expr="//button[@name='get_action_picking_tree_ready']" position="after">
+                <t t-if="record.is_motor_reception.raw_value">
+                    <div class="row mt-2">
+                        <button class="btn btn-primary" name="action_open_reception_wizard"
+                            type="object" string="Receive">
+                            <i class="fa fa-barcode" /> Receive </button>
+                    </div>
+                </t>
+            </xpath>
+            <!-- v19.0.38.17.1 (drop mrp) : ancre re-pointée du div mrp
+                 count_mo_to_close (disparu à l'uninstall) vers le bouton natif
+                 get_action_picking_tree_ready. -->
+            <xpath expr="//button[@name='get_action_picking_tree_ready']" position="after">
+                <div t-if="record.count_mo_diagnostic.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_diagnostic': 1}">
+                        <div class="row">
+                            <span class="col-6">Disassembly</span>
+                            <field class="col-2 text-end" name="count_mo_diagnostic" />
+                        </div>
+                    </a>
+                </div>
+                <div t-if="record.count_mo_accord_client.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_accord_client': 1}">
+                        <div class="row">
+                            <span class="col-6">Awaiting C.A.</span>
+                            <field class="col-2 text-end" name="count_mo_accord_client" />
+                        </div>
+                    </a>
+                </div>
+                <div t-if="record.count_mo_accord_accorde.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_accord_accorde': 1}">
+                        <div class="row">
+                            <span class="col-6">C.A. Approved</span>
+                            <field class="col-2 text-end" name="count_mo_accord_accorde" />
+                        </div>
+                    </a>
+                </div>
+                <div t-if="record.count_mo_a_rectifier.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_a_rectifier': 1}">
+                        <div class="row">
+                            <span class="col-6">To Rectify</span>
+                            <field class="col-2 text-end" name="count_mo_a_rectifier" />
+                        </div>
+                    </a>
+                </div>
+                <div t-if="record.count_mo_rectifie.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_rectifie': 1}">
+                        <div class="row">
+                            <span class="col-6">Rectified</span>
+                            <field class="col-2 text-end" name="count_mo_rectifie" />
+                        </div>
+                    </a>
+                </div>
+                <div t-if="record.count_mo_montage_cours.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_montage_cours': 1}">
+                        <div class="row">
+                            <span class="col-6">Assembly In Progress</span>
+                            <field class="col-2 text-end" name="count_mo_montage_cours" />
+                        </div>
+                    </a>
+                </div>
+                <div t-if="record.count_mo_montage_fini.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_montage_fini': 1}">
+                        <div class="row">
+                            <span class="col-6">Assembly Done</span>
+                            <field class="col-2 text-end" name="count_mo_montage_fini" />
+                        </div>
+                    </a>
+                </div>
+                <div t-if="record.count_mo_control_qualite_cours.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_control_qualite_cours': 1}">
+                        <div class="row">
+                            <span class="col-6">Quality Control In Progress</span>
+                            <field class="col-2 text-end" name="count_mo_control_qualite_cours" />
+                        </div>
+                    </a>
+                </div>
+                <div t-if="record.count_mo_cq_fini.raw_value > 0" class="row">
+                    <a class="col-8 offset-4 text-truncate"
+                        name="%(action_engine_refurbish_order)d" type="action"
+                        context="{'search_default_filter_mo_cq_fini': 1}">
+                        <div class="row">
+                            <span class="col-6">Q.C. Done</span>
+                            <field class="col-2 text-end" name="count_mo_cq_fini" />
+                        </div>
+                    </a>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

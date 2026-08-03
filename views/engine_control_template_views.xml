@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ====================================================================
+             v3.23 (2026-05-13) — Refonte UI templates engine.control.*.
+             Structure imbriquée : Sections (tableaux) → Sous-tableaux → Lignes.
+             Création inline via O2M, tolérances Float directement sur la ligne.
+             ==================================================================== -->
+
+        <!-- ─── List template ───────────────────────────────────────── -->
+        <record id="view_engine_control_template_list" model="ir.ui.view">
+            <field name="name">engine.control.template.list</field>
+            <field name="model">engine.control.template</field>
+            <field name="arch" type="xml">
+                <list string="Modèles de contrôle"
+                      decoration-muted="state == 'archived'"
+                      decoration-success="state == 'active'"
+                      decoration-info="state == 'draft'">
+                    <field name="name"/>
+                    <field name="control_type_id"/>
+                    <field name="product_id"/>
+                    <field name="state" widget="badge"/>
+                    <field name="section_count" string="Tableaux"/>
+                    <field name="line_count" string="Lignes"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- ─── Kanban template par phase ───────────────────────────── -->
+        <record id="view_engine_control_template_kanban" model="ir.ui.view">
+            <field name="name">engine.control.template.kanban</field>
+            <field name="model">engine.control.template</field>
+            <field name="arch" type="xml">
+                <kanban default_group_by="control_type_id" class="o_kanban_small_column">
+                    <field name="name"/>
+                    <field name="state"/>
+                    <field name="section_count"/>
+                    <field name="line_count"/>
+                    <templates>
+                        <t t-name="card">
+                            <div class="o_kanban_record_top">
+                                <div class="o_kanban_record_headings">
+                                    <strong><field name="name"/></strong>
+                                </div>
+                                <field name="state" widget="label_selection"
+                                       options="{'classes': {'draft': 'default', 'active': 'success', 'archived': 'muted'}}"/>
+                            </div>
+                            <div class="mt-2">
+                                <span class="badge text-bg-light me-1">
+                                    <field name="section_count"/> tableaux
+                                </span>
+                                <span class="badge text-bg-light">
+                                    <field name="line_count"/> lignes
+                                </span>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <!-- ─── Form template avec structure imbriquée ──────────────── -->
+        <record id="view_engine_control_template_form" model="ir.ui.view">
+            <field name="name">engine.control.template.form</field>
+            <field name="model">engine.control.template</field>
+            <field name="arch" type="xml">
+                <form>
+                    <header>
+                        <button name="action_activate" string="Activer"
+                                type="object" class="btn-primary"
+                                invisible="state != 'draft'"/>
+                        <button name="action_preview_worksheet"
+                                string="Aperçu de la matrice"
+                                type="object" class="btn-secondary"
+                                invisible="section_count == 0"/>
+                        <button name="action_back_to_draft" string="Remettre en brouillon"
+                                type="object"
+                                invisible="state == 'draft'"
+                                confirm="Remettre ce modèle en brouillon ? Les sessions existantes gardent leurs snapshots."/>
+                        <button name="action_archive_template" string="Archiver"
+                                type="object"
+                                invisible="state == 'archived'"
+                                confirm="Archiver ce modele ?"/>
+                        <field name="state" widget="statusbar"
+                               statusbar_visible="draft,active,archived"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="%(action_engine_control_session)d"
+                                    type="action" class="oe_stat_button"
+                                    icon="fa-flask"
+                                    context="{'search_default_template_id': id}">
+                                <field name="session_count" widget="statinfo" string="Sessions"/>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <label for="name" class="oe_edit_only"/>
+                            <h1><field name="name" placeholder="RT Diagnostic V8..."/></h1>
+                        </div>
+                        <!-- v3.23-z (2026-05-15) : description dynamique
+                             de la phase, seedée sur engine.control.phase. -->
+                        <div class="alert alert-info mb-3" role="alert"
+                             invisible="not control_type_description">
+                            <field name="control_type_description" nolabel="1"
+                                   readonly="1"/>
+                        </div>
+                        <group>
+                            <group string="Portée">
+                                <field name="control_type_id" options="{'no_create': True}"/>
+                                <field name="control_type_code" invisible="1"/>
+                                <field name="control_type_verdict_on_lines" invisible="1"/>
+                                <!-- v3.24-l (2026-05-15) : pattern unifié
+                                     produit parent + variante (drop bom_id +
+                                     engine_operation_id + le model legacy
+                                     engine.crankshaft.variant). Le système
+                                     résout product_id et bom_id
+                                     automatiquement. -->
+                                <field name="product_tmpl_id"
+                                       options="{'no_create': True}"
+                                       help="Produit parent ciblé. La variante précise se choisit en dessous."/>
+                                <field name="product_id"
+                                       options="{'no_create': True}"
+                                       invisible="not product_tmpl_id"
+                                       help="Variante précise à contrôler, filtrée sur le produit parent."/>
+                                <field name="bom_id" readonly="1"
+                                       invisible="not bom_id or control_type_code in ['rectif_vilebrequin', 'rectif_culasse', 'rectif_bloc']"/>
+                            </group>
+                        </group>
+                        <div class="alert alert-warning mb-2" role="alert"
+                             invisible="not bom_warning">
+                            <field name="bom_warning" nolabel="1" readonly="1"/>
+                        </div>
+                        <!-- v3.23-q15 : fields invisibles déclarés pour que le
+                             record JS charge les sub-records hiérarchiques
+                             (utilisé par le widget OWL pour le record API natif :
+                             save/discard via le nuage Odoo). -->
+                        <field name="section_ids" invisible="1"/>
+                        <field name="product_group_ids" invisible="1"/>
+                        <field name="subsection_ids" invisible="1"/>
+                        <field name="line_ids" invisible="1"/>
+                        <notebook>
+                            <page string="Structure du contrôle" name="structure">
+                                <!-- v3.23-i : widget OWL custom rendu en cards
+                                     nested visuellement (sections > sous-tableaux >
+                                     lignes). Édition inline live via RPC ORM.
+                                     Cf static/src/components/engine_control_template_structure. -->
+                                <widget name="engine_control_template_structure"/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- ─── Search template ────────────────────────────────────── -->
+        <record id="view_engine_control_template_search" model="ir.ui.view">
+            <field name="name">engine.control.template.search</field>
+            <field name="model">engine.control.template</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="name"/>
+                    <field name="product_tmpl_id"/>
+                    <field name="product_id"/>
+                    <filter string="Brouillon" name="draft" domain="[('state', '=', 'draft')]"/>
+                    <filter string="Actif" name="active" domain="[('state', '=', 'active')]"/>
+                    <filter string="Archive" name="archived" domain="[('state', '=', 'archived')]"/>
+                    <separator/>
+                    <filter string="Démontage / Valorisation" name="valorisation"
+                            domain="[('control_type_code', '=', 'valorisation')]"/>
+                    <filter string="CQ post sablage" name="cq_post_sablage"
+                            domain="[('control_type_code', '=', 'cq_post_sablage')]"/>
+                    <filter string="Rectif Vilebrequin" name="rectif_vilebrequin"
+                            domain="[('control_type_code', '=', 'rectif_vilebrequin')]"/>
+                    <filter string="Rectif Culasse" name="rectif_culasse"
+                            domain="[('control_type_code', '=', 'rectif_culasse')]"/>
+                    <filter string="Rectif Bloc" name="rectif_bloc"
+                            domain="[('control_type_code', '=', 'rectif_bloc')]"/>
+                    <filter string="CQ Final" name="cq_final"
+                            domain="[('control_type_code', '=', 'cq_final')]"/>
+                    <filter string="Garantie" name="garantie"
+                            domain="[('control_type_code', '=', 'garantie')]"/>
+                    <group>
+                        <filter string="Phase" name="group_phase"
+                                context="{'group_by': 'control_type_id'}"/>
+                        <filter string="État" name="group_state"
+                                context="{'group_by': 'state'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- ─── Action template ────────────────────────────────────── -->
+        <record id="action_engine_control_template" model="ir.actions.act_window">
+            <field name="name">Modèles de contrôle</field>
+            <field name="res_model">engine.control.template</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[('is_standard', '=', False)]</field>
+            <field name="search_view_id" ref="view_engine_control_template_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">Aucun modèle de contrôle.</p>
+                <p>Un modèle définit ce qui doit être contrôlé sur quel moteur,
+                   organisé en sections (tableaux) puis sous-tableaux (avec
+                   leur type de saisie et leurs lignes).</p>
+            </field>
+        </record>
+
+    </data>
+</odoo>

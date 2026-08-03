@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardScanPopup">
+    <t t-if="props.open">
+        <div class="grev-dash-modal-backdrop" t-on-click="() => this.close()"/>
+        <div class="grev-dash-modal grev-dash-scan-modal">
+            <div class="grev-dash-modal-header">
+                <h3>
+                    <i class="fa fa-barcode" title="" aria-label=""/>
+                    <span>Scanner un code-barres</span>
+                </h3>
+                <button class="grev-dash-btn-icon"
+                        t-on-click="() => this.close()"
+                        title="Fermer"
+                        aria-label="Fermer">
+                    <i class="fa fa-times" title="" aria-label=""/>
+                </button>
+            </div>
+            <div class="grev-dash-modal-body">
+                <p class="grev-dash-scan-help">
+                    Saisissez ou scannez : un moteur (VIN), un OF (REF/…), une grosse pièce sériée (BL/CU/VL/IM/PI…) ou un article magasin. On vous amène au bon écran.
+                </p>
+                <input type="text"
+                       t-ref="scanInput"
+                       class="grev-dash-scan-input"
+                       placeholder="Code-barres"
+                       t-att-value="state.value"
+                       t-on-input="(ev) => this.onInput(ev)"
+                       t-on-keydown="(ev) => this.onKeydown(ev)"/>
+            </div>
+            <div class="grev-dash-modal-footer">
+                <button class="btn btn-secondary" t-on-click="() => this.close()">Annuler</button>
+                <button class="btn btn-primary" t-on-click="() => this.submit()">
+                    <i class="fa fa-search" title="" aria-label=""/>
+                    <span>Résoudre</span>
+                </button>
+            </div>
+        </div>
+    </t>
+</t>
+
+</templates>

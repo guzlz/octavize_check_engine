@@ -1,0 +1,1113 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============================ FORM VIEW ============================ -->
+    <record id="view_engine_dossier_form" model="ir.ui.view">
+        <field name="name">engine.dossier.form</field>
+        <field name="model">engine.dossier</field>
+        <field name="arch" type="xml">
+            <form string="Dossier Atelier">
+                <header>
+                    <!-- Boutons header v3.25 Phase 4 : visibilité pilotée par
+                         les fields Boolean `show_button_X` (compute Python
+                         _compute_show_buttons sur engine.dossier). Pattern
+                         Odoo natif mrp.production.show_lock/show_produce.
+                         La logique métier est lisible côté Python avec
+                         docstring française par bouton. -->
+                    <field name="show_button_new_quote" invisible="1"/>
+                    <field name="show_button_launch_reception" invisible="1"/>
+                    <field name="show_button_review_timeline" invisible="1"/>
+                    <field name="show_button_client_agreement" invisible="1"/>
+                    <!-- v19.0.29.0.71 : DROP show_button_receive_cart (bouton
+                         doublon avec "Valider le transfert" du dashboard magasin). -->
+
+                    <field name="show_button_schedule_assembly" invisible="1"/>
+                    <field name="show_button_print_warranty_cert" invisible="1"/>
+                    <field name="show_button_scan_machining_part" invisible="1"/>
+                    <field name="show_button_deliver_motor" invisible="1"/>
+                    <field name="show_button_archive" invisible="1"/>
+
+                    <button name="action_create_quotation" type="object"
+                            string="Nouveau devis"
+                            class="btn-primary"
+                            invisible="not show_button_new_quote"/>
+                    <button name="action_launch_prise_en_charge" type="object"
+                            string="Lancer la réception"
+                            class="btn-primary"
+                            invisible="not show_button_launch_reception"
+                            confirm="Confirmer le lancement de la réception moteur ?
+Cela créera un picking de réception."/>
+                    <button name="action_open_planification"
+                            type="object"
+                            string="Revoir la timeline (dir. prod.)"
+                            class="btn-primary"
+                            invisible="not show_button_review_timeline"
+                            help="Ouvre le planning de ce dossier ; un clic sur un créneau fixe la date et l'opérateur."/>
+                    <button name="action_validate_pre_of" type="object"
+                            string="Go client (valider diagnostic)"
+                            class="btn-primary"
+                            invisible="not show_button_client_agreement"
+                            confirm="Le client a-t-il donné son accord pour le devis ?
+Le moteur passera en sablage."/>
+                    <button name="action_reject_pre_of" type="object"
+                            string="Refus diagnostic"
+                            class="btn-danger"
+                            invisible="not show_button_client_agreement"
+                            confirm="Refuser le diagnostic ? La MO et le devis seront annulés et un retour moteur client sera proposé."/>
+                    <!-- v19.0.33.0.60 (B3) — Raccourci commercial pour
+                         lancer la livraison ES sans attendre le paiement
+                         de l'acompte (cf B2 hook _invoice_paid_hook).
+                         v19.0.33.0.97 (Augustin 2026-05-25) — gate :
+                         visible uniquement après facture confirmée
+                         (state acompte ou acompte_paye). Avant, pas de
+                         raison de livrer (commercial pas encore signé). -->
+                    <button name="action_launch_es_delivery" type="object"
+                            string="Lancer livraison moteur reconditionné"
+                            class="btn-primary"
+                            invisible="type_OF != 'ES' or state not in ('acompte', 'acompte_paye')"
+                            confirm="Lancer immédiatement la livraison du moteur reconditionné (sans attendre le paiement de l'acompte) ?"/>
+                    <!-- v19.0.33.0.104 (Augustin 2026-05-25) — bouton
+                         "Lancer fabrication urgente" déplacé du dossier
+                         vers le DEVIS (sale.order). Cf
+                         sale_order_views.xml + engine_show_emergency_mo_button. -->
+                    <!-- v19.0.29.0.71 : DROP bouton "Réceptionner le chariot"
+                         de la fiche dossier — doublon avec le bouton "Valider
+                         le transfert" du dashboard magasin (carte chariot
+                         dans la colonne "Chariots à réceptionner"). La
+                         méthode action_validate_magasin_arrival est conservée
+                         pour rétrocompat code legacy mais plus exposée en UI. -->
+
+                    <!-- v19.0.37.36.0 : bouton « Créer MOs rectification » +
+                         méthodes action_create_rectif_mos/_do_action_create_rectif_mos
+                         PURGÉS (chemin multi-OF mort ; la rectif est portée par
+                         les WO Rectif du carrier single-OF). -->
+
+                    <!-- v19.0.34.0.6 (Augustin 2026-05-26) — Bouton "Planifier
+                         l'assemblage" droppé. Obsolète depuis le refactor v34 :
+                         le WO Fabrication est planifié dès la création de la MO
+                         (via Planning natif + engine.production.schedule au
+                         confirm). Plus besoin d'un déclencheur explicite. -->
+                    <button name="action_schedule_assembly" type="object"
+                            string="Planifier l'assemblage"
+                            class="btn-primary"
+                            invisible="1"/>
+                    <button name="%(action_engine_warranty_certificate_emit_wizard)d"
+                            type="action"
+                            string="Imprimer le certificat de garantie"
+                            class="btn-primary"
+                            invisible="not show_button_print_warranty_cert"
+                            context="{'default_dossier_id': id}"/>
+                    <!-- v19.0.37.37.0 : wizard "Scanner pièce usinage"
+                         (engine_usinage_piece_scan_wizard) PURGÉ — doublon
+                         de "Réceptionner les pièces" ci-dessous (refonte D1 :
+                         domain BOM + SN serial obligatoire). -->
+                    <!-- v19.0.33.0.69 — Lance la réception des pièces USINAGE.
+                         v19.0.33.0.82 (2026-05-25, Augustin) — CACHÉ. Le
+                         bouton générique « Lancer la réception » couvre
+                         désormais USINAGE via le wizard plan_reception
+                         (avec date planifiée + création MO/WO/notif dir
+                         prod, comme pour Matching/ES/Garantie). Le bouton
+                         dédié + action_launch_usinage_reception sont
+                         conservés en code pour rétro-compat (idempotent
+                         via search picking existant) mais plus exposés. -->
+                    <button name="action_launch_usinage_reception" type="object"
+                            string="Lancer la réception des pièces"
+                            class="btn-primary"
+                            invisible="1"
+                            confirm="Lancer la réception ? Cela crée un transfert de réception pour la logistique avec les pièces listées sur le dossier."/>
+                    <!-- v19.0.33.0.64 (D6+D8) — Finaliser pièces USINAGE
+                         post-rectif (livraison directe ou étagère temporaire). -->
+                    <button name="%(action_engine_usinage_finalize_wizard)d"
+                            type="action"
+                            string="Finaliser les pièces"
+                            class="btn-primary"
+                            invisible="type_OF != 'USINAGE' or state not in ('rectification', 'cq_final', 'pret_livrer')"
+                            context="{'active_id': id, 'active_model': 'engine.dossier'}"/>
+                    <!-- v19.0.30.0.14 (2026-05-21) : statusbar avec
+                         clickable=True. Toutes les étapes sont incluses dans
+                         statusbar_visible (y compris 'rectification'). Note
+                         UX Odoo 19 : la step COURANTE apparaît active mais
+                         non-cliquable par design (le clic re-déclencherait
+                         un write(state) sur la même valeur). Pour
+                         "revisiter" une étape passée, l'opérateur clique
+                         dessus dans la statusbar — pour l'étape courante
+                         les onglets et boutons header restent l'interface
+                         active. -->
+                    <field name="state" widget="statusbar"
+                           options="{'clickable': True}"
+                           statusbar_visible="accueil,devis,devis_confirme,acompte,acompte_paye,prise_en_charge,reception_faite,demontage,attente_client,sablage,magasin,rectification,assemblage,cq_final,pret_livrer,livre"/>
+                    <!-- v19.0.38.33.0 — bouton « Créer la livraison » RETIRÉ
+                         (doublon) : action_deliver crée déjà le picking outgoing
+                         à la volée s'il n'existe pas, puis le valide. Un seul
+                         bouton « Livrer le moteur » suffit (mêmes conditions de
+                         visibilité). Méthode action_create_delivery_picking_matching
+                         conservée (appelée en interne par action_deliver). -->
+                    <button name="action_deliver" type="object"
+                            string="Livrer le moteur"
+                            class="btn-primary"
+                            invisible="not show_button_deliver_motor"
+                            confirm="Confirmer la livraison du moteur ? Le picking outgoing sera validé et le dossier passera en 'Livré'."/>
+                    <button name="action_archive_dossier" type="object"
+                            string="Archiver"
+                            invisible="not show_button_archive"
+                            confirm="Confirmer l'archivage du dossier ?"/>
+                </header>
+
+                <sheet>
+                    <!-- v19.0.38.178.0 — Guidage novice « quoi faire maintenant »
+                         (engine.dossier._ENGINE_NEXT_ACTION). Couleur = ton de
+                         l'étape. Invisible sur les états terminaux (ton muted). -->
+                    <field name="engine_next_action_tone" invisible="1"/>
+                    <div class="alert alert-info d-flex align-items-center" role="alert"
+                         invisible="engine_next_action_tone != 'info' or not engine_next_action_hint">
+                        <i class="fa fa-arrow-circle-right me-2" role="img" aria-label="Prochaine action"/>
+                        <field name="engine_next_action_hint" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-warning d-flex align-items-center" role="alert"
+                         invisible="engine_next_action_tone != 'warning' or not engine_next_action_hint">
+                        <i class="fa fa-exclamation-circle me-2" role="img" aria-label="Prochaine action"/>
+                        <field name="engine_next_action_hint" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="alert alert-success d-flex align-items-center" role="alert"
+                         invisible="engine_next_action_tone != 'success' or not engine_next_action_hint">
+                        <i class="fa fa-check-circle me-2" role="img" aria-label="Prochaine action"/>
+                        <field name="engine_next_action_hint" nolabel="1" readonly="1"/>
+                    </div>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_documents" type="object"
+                                class="oe_stat_button" icon="fa-folder-open-o"
+                                invisible="documents_count == 0">
+                            <field name="documents_count" widget="statinfo"
+                                   string="Documents"/>
+                        </button>
+                        <button name="action_open_quotations" type="object"
+                                class="oe_stat_button" icon="fa-file-text-o"
+                                invisible="quotation_count == 0">
+                            <field name="quotation_count" widget="statinfo"
+                                   string="Devis"/>
+                        </button>
+                        <button name="action_open_orders" type="object"
+                                class="oe_stat_button" icon="fa-shopping-cart"
+                                invisible="order_count == 0">
+                            <field name="order_count" widget="statinfo"
+                                   string="Commandes"/>
+                        </button>
+                        <button name="action_open_invoices" type="object"
+                                class="oe_stat_button" icon="fa-euro"
+                                invisible="invoice_count == 0">
+                            <field name="invoice_count" widget="statinfo"
+                                   string="Factures"/>
+                        </button>
+                        <button name="action_open_of" type="object"
+                                class="oe_stat_button" icon="fa-cogs"
+                                invisible="of_count == 0">
+                            <field name="of_count" widget="statinfo"
+                                   string="Ordres de fabrication"/>
+                        </button>
+                        <button name="action_open_pickings" type="object"
+                                class="oe_stat_button" icon="fa-truck"
+                                invisible="picking_count == 0">
+                            <field name="picking_count" widget="statinfo"
+                                   string="Transferts"/>
+                        </button>
+                        <!-- v19.0.38.25.2 : smart button « Pièces réservées »
+                             RETIRÉ (Augustin 2026-06-04) — info ATELIER, pas
+                             commerciale : les pièces du dossier sont sur le
+                             chariot (onglet « Pièces (chariot) » de l'OF). En
+                             refurbish la réservation vit sur le chariot (package),
+                             pas sur des move lines de picking. Méthode
+                             action_open_reserved_lines droppée avec. -->
+                        <!-- v19.0.37.36.0 : smart buttons « Transferts moteur
+                             démonté » + « Scrap dossier » PURGÉS (compteurs
+                             toujours 0 depuis le chariot immobile / drop des
+                             pickings inter-WO ; code mort). -->
+                        <!-- v2.6 : verdict demontage progress (visibilite UX) -->
+                        <button name="action_open_verdict_checks" type="object"
+                                class="oe_stat_button" icon="fa-check-square-o"
+                                invisible="verdict_total_count == 0">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="verdict_done_count" class="oe_inline"/> / <field name="verdict_total_count" class="oe_inline"/>
+                                </span>
+                                <span class="o_stat_text">Verdicts</span>
+                            </div>
+                        </button>
+                        <button name="action_open_motor" type="object"
+                                class="oe_stat_button" icon="fa-cog"
+                                invisible="not lot_id">
+                            <div class="o_stat_info">
+                                <field name="lot_id" readonly="1" nolabel="1"/>
+                                <span class="o_stat_text">Fiche moteur</span>
+                            </div>
+                        </button>
+                        <!-- v19.0.30.0.19 (Sprint Costing E2E Phase 4) :
+                             smart button Coût pour le directeur de production
+                             et la direction générale. Breakdown matières /
+                             main d'œuvre / total via les MO du dossier. -->
+                        <button name="action_open_engine_dossier_costs"
+                                type="object"
+                                class="oe_stat_button" icon="fa-euro"
+                                invisible="of_count == 0">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="production_real_cost"
+                                           widget="monetary"
+                                           options="{'currency_field': 'currency_id'}"
+                                           readonly="1" nolabel="1"/>
+                                </span>
+                                <span class="o_stat_text">Coût moteur</span>
+                            </div>
+                        </button>
+                        <field name="currency_id" invisible="1"/>
+                        <field name="production_material_cost" invisible="1"/>
+                        <field name="production_labor_cost" invisible="1"/>
+                        <field name="production_invoiced_amount" invisible="1"/>
+                        <field name="production_margin" invisible="1"/>
+                        <field name="production_margin_pct" invisible="1"/>
+                    </div>
+
+                    <widget name="web_ribbon" title="Archivé"
+                            bg_color="text-bg-danger"
+                            invisible="state != 'archive'"/>
+                    <widget name="web_ribbon" title="Refusé"
+                            bg_color="text-bg-warning"
+                            invisible="state != 'refuse'"/>
+
+                    <field name="motor_reception_report_id" invisible="1"/>
+
+                    <div class="oe_title">
+                        <h1>
+                            <field name="ref" readonly="1"/>
+                        </h1>
+                        <!-- v2.7 : selecteur radio explicite pour les 4 types
+                             de prestation tant que pas saisi (creation depuis
+                             kanban "Nouveau" sans default_type_OF context).
+                             Une fois saisi, on affiche le badge readonly. -->
+                        <field name="type_OF" widget="radio"
+                               options="{'horizontal': true}"
+                               required="1"
+                               invisible="type_OF"/>
+                        <field name="type_OF" widget="badge"
+                               readonly="1"
+                               invisible="not type_OF"
+                               decoration-warning="type_OF == 'MATCHING'"
+                               decoration-muted="type_OF == 'ES'"
+                               decoration-success="type_OF == 'USINAGE'"
+                               decoration-info="type_OF == 'GARANTIE'"/>
+                        <field name="business_priority" readonly="1"
+                               widget="badge"/>
+                        <!-- v19.0.31.0.32 : delai_status remonté du panneau Suivi
+                             vers le header pour aligner avec les autres badges. -->
+                        <field name="delai_status" widget="badge"
+                               decoration-success="delai_status == 'on_track'"
+                               decoration-warning="delai_status == 'warning'"
+                               decoration-danger="delai_status == 'overdue'"/>
+                    </div>
+
+                    <!-- v3.10 (2026-05-08) : banner POINT BLOQUANT en rouge en haut de la
+                         fiche si is_blocked. Triangle + raison + bouton manuel reset. -->
+                    <div class="alert alert-danger d-flex align-items-center" role="alert"
+                         invisible="not is_blocked">
+                        <i class="fa fa-exclamation-triangle fa-2x me-3"/>
+                        <div class="flex-grow-1">
+                            <strong>Point bloquant</strong> :
+                            <field name="block_reason" readonly="1" nolabel="1" class="oe_inline"/>
+                        </div>
+                        <button name="action_unblock" type="object" class="btn btn-sm btn-outline-light"
+                                invisible="not is_blocked">
+                            Débloquer
+                        </button>
+                    </div>
+
+                    <!-- v33.0.66 — Banners condensés : 1 ligne d'état + 1
+                         action guidée si une action est attendue, sinon mute.
+                         Augustin 2026-05-25 : pas de texte d'ambiance, juste
+                         des alertes ou guidages d'étape sensible. -->
+
+                    <!-- Création — guide la saisie initiale. -->
+                    <div class="alert alert-info" role="alert"
+                         invisible="lot_id or state not in ('accueil', 'devis', 'devis_confirme', 'acompte', 'acompte_paye')">
+                        Saisir <strong>client</strong> + <strong>type de moteur</strong>.
+                        Le n° de série sera capté à la réception physique.
+                    </div>
+
+                    <!-- Attente accord client — action commerciale nécessaire. -->
+                    <div class="alert alert-warning" role="alert"
+                         invisible="state != 'attente_client'">
+                        <i class="fa fa-bell me-1" title="Action commercial"/>
+                        <strong>En attente d'accord client.</strong>
+                        Mets à jour le devis et clique « Accord client : démarrer le reconditionnement ».
+                    </div>
+
+                    <!-- Prêt à livrer — action logistique. -->
+                    <div class="alert alert-success" role="alert"
+                         invisible="state != 'pret_livrer'">
+                        <i class="fa fa-truck me-1" title="Livraison"/>
+                        <strong>Moteur prêt à livrer.</strong>
+                        Valide le picking outgoing pour confirmer l'expédition.
+                    </div>
+
+                    <!-- v19.0.38.30.0 : moteur sans modèle de contrôle valorisation. -->
+                    <field name="engine_missing_control_alert" invisible="1"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not engine_missing_control_alert">
+                        <i class="fa fa-exclamation-triangle me-1"/>
+                        <strong>Aucun modèle de contrôle valorisation pour ce moteur.</strong>
+                        Le diagnostic ne s'ouvrira pas au démontage tant qu'un modèle
+                        n'aura pas été créé pour ce modèle moteur (type Démontage / Valorisation).
+                    </div>
+
+                    <!-- v19.0.38.51.0 : moteur sans nomenclature (BOM). -->
+                    <field name="engine_missing_bom_alert" invisible="1"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not engine_missing_bom_alert">
+                        <i class="fa fa-exclamation-triangle me-1"/>
+                        <strong>Aucune nomenclature (BOM) pour ce moteur.</strong>
+                        La réception de ce moteur est bloquée et il ne pourra pas être
+                        reconditionné tant qu'une nomenclature n'aura pas été créée
+                        sur le modèle moteur.
+                    </div>
+
+                    <!-- v19.0.38.54.0 : alerte de niveau TYPE (variante exacte pas
+                         encore connue) — liste les variantes à compléter. Le
+                         commercial prévient le directeur de production. -->
+                    <field name="engine_type_missing_bom_alert" invisible="1"/>
+                    <field name="engine_type_missing_control_alert" invisible="1"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not engine_type_missing_bom_alert and not engine_type_missing_control_alert">
+                        <i class="fa fa-exclamation-triangle me-1"/>
+                        <strong>Attention : ces variantes manquent d'une nomenclature et/ou d'un modèle de contrôle.</strong>
+                        Selon la variante réellement reçue, la réception pourra être bloquée —
+                        prévenez le directeur de production pour compléter :
+                        <field name="engine_type_missing_summary" nolabel="1" readonly="1"/>
+                    </div>
+
+                    <group>
+                        <group string="Client">
+                            <field name="partner_id"/>
+                            <!-- D-OWNER acté 2026-05-06 soir : propriétaire du
+                                 moteur (et de toutes ses pièces) saisi par le
+                                 commercial à la création du dossier. Default
+                                 = partner_id. Si différent (cas pro qui apporte
+                                 le moteur d'un de ses clients), cocher la case. -->
+                            <field name="owner_different_from_partner"
+                                   widget="boolean_toggle"/>
+                            <!-- v19.0.31.0.33 : invisible si toggle désactivé.
+                                 Le propriétaire défaut = partner_id, pas besoin
+                                 d'afficher le field tant que l'admin n'a pas
+                                 explicitement coché "propriétaire différent". -->
+                            <field name="owner_id"
+                                   options="{'no_create': True}"
+                                   invisible="not owner_different_from_partner"
+                                   required="1"/>
+                            <field name="motor_category_id" invisible="1"/>
+                            <field name="motor_model_domain" invisible="1"/>
+                            <!-- USI-A1 (2026-05-29) : USINAGE = pièces seules,
+                                 pas de moteur source → champ masqué + non requis
+                                 pour ce flux (le contrôle ORM required reste
+                                 géré côté modèle pour les autres flux). -->
+                            <field name="motor_serie_id"
+                                   required="type_OF not in ('GARANTIE', 'USINAGE')"
+                                   invisible="type_OF == 'USINAGE'"
+                                   domain="[('categ_id', 'child_of', motor_category_id)]"
+                                   options="{'no_create': True}"/>
+                            <!-- v3.10 (2026-05-08) : motor_model_id masque a la creation
+                                 (decision client : "drop motor_model superflu"). Visible
+                                 apres save pour info. Saisi automatiquement via wizard reception.
+                                 v19.0.33.0.100 (Augustin 2026-05-25) — éditable pour
+                                 USINAGE + ES (gate motor_model_id v33.0.99). Reste
+                                 readonly pour Matching/Garantie (saisi auto à la
+                                 réception physique). -->
+                            <field name="motor_model_id"
+                                   domain="motor_model_domain"
+                                   options="{'no_create': True}"
+                                   readonly="type_OF not in ('USINAGE', 'ES')"
+                                   invisible="not id"
+                                   help="Usinage : saisi par le commercial pour filtrer la nomenclature. Autres flux : rempli automatiquement à la réception du moteur."/>
+                            <field name="lot_id" readonly="1"
+                                   invisible="not id or type_OF == 'USINAGE'"/>
+                        </group>
+                        <group string="Suivi">
+                            <field name="user_id" string="Conseiller"/>
+                            <!-- v3.10 (2026-05-08) : team_id masque a la
+                                 creation (decision client : "se debarrasser du superflu").
+                                 v19.0.31.0.32 : user_atelier_id DROPPÉ (1 seul directeur
+                                 atelier pour tous les dossiers — field inutile).
+                                 date_reception readonly : auto-set par le picking REC-MOT
+                                 au validate, pas saisie manuelle. -->
+                            <field name="team_id" invisible="not id"/>
+                            <field name="date_reception" readonly="1"/>
+                            <!-- v3.12.34 (2026-05-10) : DROP date_livraison_planned
+                                 + livraison_planned_inconsistent + bouton recalcul
+                                 (legacy). Date livraison saisie sur le picking
+                                 outgoing via le Gantt natif. -->
+                            <field name="date_expected_delivery" invisible="1"/>
+                            <field name="delai_jours_restants"
+                                   string="Jours restants"/>
+                            <!-- v19.0.31.0.32 : delai_status remonté dans le header,
+                                 business_priority déjà dans le header (doublon dropé),
+                                 company_id dropé (tout est CHECK ENGINE — module
+                                 mono-company en pratique). -->
+                        </group>
+                    </group>
+
+                    <notebook>
+                        <page string="Détails interne du dossier" name="internal_details">
+                            <field name="description" nolabel="1"
+                                   placeholder="Notes internes, contexte client, observations..."/>
+                        </page>
+                        <!-- v3.12.34 (2026-05-10) : page "Planification atelier"
+                             droppée. Le dir prod planifie maintenant via le
+                             Gantt natif (bouton "Planifier (dir. prod.)" en
+                             header) qui écrit directement sur les MO/WO/RO/picking. -->
+
+<!-- v33.0.66 : page "Info moteur" droppée (doublon avec smart button
+                             "Fiche moteur" du header + fields déjà dans le bloc Client). -->
+
+                        <page string="Garantie" name="warranty"
+                              invisible="type_OF != 'GARANTIE'">
+                            <group>
+                                <group string="Symptôme et contexte">
+                                    <field name="symptom_description"
+                                           nolabel="1" colspan="2"
+                                           placeholder="Symptôme signalé par le client..."/>
+                                    <field name="original_dossier_id"
+                                           options="{'no_create': True}"/>
+                                </group>
+                                <group string="Diagnostic">
+                                    <field name="partial_disassembly" readonly="1"/>
+                                    <field name="piece_identified_id"
+                                           options="{'no_create': True}"
+                                           invisible="not partial_disassembly"/>
+                                    <field name="cause_identified"
+                                           invisible="not partial_disassembly"/>
+                                </group>
+                            </group>
+                            <group string="Couverture commerciale (à renseigner après pré-rapport)"
+                                   invisible="state not in ('attente_client', 'sablage', 'cq_valorisation', 'magasin', 'rectification', 'assemblage', 'cq_final', 'pret_livrer', 'livre', 'archive')">
+                                <field name="warranty_coverage" widget="radio"/>
+                                <field name="warranty_decision_note"
+                                       placeholder="Motifs de la décision RMA..."/>
+                            </group>
+                            <group string="Palier de garantie">
+                                <field name="warranty_tier_id"
+                                       options="{'no_create': True}"/>
+                            </group>
+                            <!-- v19.0.36.13.4 Sprint 2 GAR-A1 — moteur revenu
+                                 sous garantie sans n° de série en base (livré
+                                 avant le module / lot perdu). Champs au modèle
+                                 engine_warranty_legacy.py, exposés ici. -->
+                            <group string="Moteur legacy (hors base de données)">
+                                <field name="engine_motor_not_in_db"/>
+                                <field name="engine_legacy_motor_vin"
+                                       invisible="not engine_motor_not_in_db"/>
+                                <field name="engine_legacy_motor_model"
+                                       invisible="not engine_motor_not_in_db"/>
+                                <field name="engine_legacy_motor_date"
+                                       invisible="not engine_motor_not_in_db"/>
+                                <field name="engine_warranty_origin_dossier_id"
+                                       options="{'no_create': True}"/>
+                            </group>
+                        </page>
+
+                        <page string="Pièces à usiner" name="usinage_pieces"
+                              invisible="type_OF != 'USINAGE'">
+                            <field name="all_pieces_repaired" invisible="1"/>
+                            <field name="bom_component_ids" invisible="1"/>
+                            <div class="alert alert-info" role="alert"
+                                 invisible="motor_model_id">
+                                Renseigne d'abord le <strong>type de moteur</strong>
+                                et le modèle pour filtrer les pièces de la
+                                nomenclature.
+                            </div>
+                            <field name="piece_ids"
+                                   invisible="not motor_model_id"
+                                   readonly="not motor_model_id">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="product_id"
+                                           options="{'no_create': True, 'no_quick_create': True}"
+                                           domain="[('id', 'in', parent.bom_component_ids)]"/>
+                                    <field name="qty"/>
+                                    <field name="need_dismantling" optional="show"/>
+                                    <field name="need_metrology" optional="show"/>
+                                    <field name="need_sandblasting" optional="show"/>
+                                    <field name="lot_id"
+                                           options="{'no_create': True}"
+                                           optional="hide"/>
+                                    <field name="barcode" optional="hide"/>
+                                    <field name="category_code" optional="hide"/>
+                                    <field name="state" widget="badge"
+                                           decoration-muted="state == 'expected'"
+                                           decoration-info="state == 'received'"
+                                           decoration-warning="state in ('in_diagnosis', 'in_progress')"
+                                           decoration-primary="state == 'quoted'"
+                                           decoration-success="state == 'repaired'"
+                                           decoration-secondary="state == 'returned'"/>
+                                </list>
+                                <form>
+                                    <sheet>
+                                        <group>
+                                            <group>
+                                                <field name="product_id"/>
+                                                <field name="qty"/>
+                                                <field name="lot_id"/>
+                                                <field name="barcode"/>
+                                                <field name="category_code"/>
+                                                <field name="parent_piece_id"
+                                                       options="{'no_create': True}"/>
+                                            </group>
+                                            <group>
+                                                <field name="need_dismantling"/>
+                                                <field name="need_metrology"/>
+                                                <field name="need_sandblasting"/>
+                                                <field name="state" widget="radio"/>
+                                                <field name="production_id"
+                                                       options="{'no_create': True}"
+                                                       readonly="1"/>
+                                            </group>
+                                        </group>
+                                        <notebook>
+                                            <!-- v3.24-n (2026-05-15) : DROP page "Opérations"
+                                                 (engine.dossier.piece.selected_operation_ids
+                                                 supprimé). Les opérations sont désormais
+                                                 portées par les WO Rectif de la MO unique. -->
+                                            <page string="Diagnostic" name="diagnostic">
+                                                <field name="metrology_measures"
+                                                       placeholder="Mesures métrologie..."/>
+                                                <field name="diagnostic_notes"
+                                                       placeholder="Notes diagnostic..."/>
+                                            </page>
+                                            <page string="Sous-pièces" name="children">
+                                                <field name="child_piece_ids"
+                                                       readonly="1"/>
+                                            </page>
+                                        </notebook>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+
+                        <!-- v19.0.38.33.0 — page notebook « Ordres de fabrication »
+                             RETIRÉE : doublon du smart button « Ordres de fabrication »
+                             (of_count) qui ouvre la même liste. Allège le notebook. -->
+
+                        <!-- v3.24-n (2026-05-15) : DROP page "Opérations atelier"
+                             (preof_selected_operation_ids dropé, catalogue
+                             engine.workorder.operation supprimé). Les
+                             sous-ensembles à rectifier sont désormais
+                             représentés par les WO Rectif (mrp.workorder
+                             is_rectif_workorder=True) sur la MO unique du
+                             dossier — accessibles via le smart button "OF". -->
+
+                        <page string="Commerce" name="commercial">
+                            <!-- v19.0.38.271.0 (Augustin) — le palier de garantie
+                                 est une couverture VENDUE avec le moteur : saisi par
+                                 le COMMERCIAL au devis (Matching / Échange standard),
+                                 repris par défaut sur le certificat à la livraison.
+                                 (Pour les dossiers GARANTIE, le palier vit dans la
+                                 page Garantie, hérité du dossier d'origine.) -->
+                            <group string="Garantie (couverture vendue avec le moteur)"
+                                   invisible="type_OF not in ('MATCHING', 'ES')">
+                                <field name="warranty_tier_id"
+                                       options="{'no_create': True}"/>
+                            </group>
+                            <div class="row">
+                                <div class="col-6">
+                                    <separator string="Devis et commandes"/>
+                                    <field name="sale_order_ids" nolabel="1">
+                                        <list create="0" delete="0">
+                                            <field name="name"/>
+                                            <field name="date_order"/>
+                                            <field name="amount_total" widget="monetary"/>
+                                            <field name="state"/>
+                                            <field name="invoice_status"/>
+                                        </list>
+                                    </field>
+                                </div>
+                                <div class="col-6">
+                                    <separator string="Factures"/>
+                                    <field name="invoice_ids" nolabel="1" readonly="1">
+                                        <list>
+                                            <field name="name"/>
+                                            <field name="invoice_date"/>
+                                            <field name="amount_total" widget="monetary"/>
+                                            <field name="payment_state"/>
+                                            <field name="move_type"/>
+                                        </list>
+                                    </field>
+                                </div>
+                            </div>
+                        </page>
+
+                        <!-- v19.0.38.116.0 — Onglet Coûts = valorisation
+                             moteur cohérente : Pièces achetées (remplacées,
+                             au coût catalogue) + Main d'œuvre (temps × taux),
+                             qui s'additionnent au Coût total moteur affiché
+                             sur le smart button. Même contenu que le popup
+                             view_engine_dossier_valuation_popup. -->
+                        <page string="Coûts" name="costs">
+                            <separator string="Pièces achetées (remplacées neuves)"/>
+                            <field name="valuation_replace_line_ids" nolabel="1" readonly="1">
+                                <list create="0" delete="0" edit="0" default_order="product_id">
+                                    <field name="product_id" string="Pièce"/>
+                                    <field name="piece_index" string="N° pièce" optional="show"/>
+                                    <field name="product_standard_price"
+                                           string="Prix d'achat" sum="Total pièces"/>
+                                </list>
+                            </field>
+                            <separator string="Pièces optionnelles posées (chemises…)"/>
+                            <field name="valuation_optional_move_ids" nolabel="1" readonly="1">
+                                <list create="0" delete="0" edit="0" default_order="product_id">
+                                    <field name="product_id" string="Pièce"/>
+                                    <field name="quantity" string="Qté posée"/>
+                                    <field name="engine_optional_part_cost"
+                                           string="Coût" sum="Total pièces optionnelles"/>
+                                </list>
+                            </field>
+                            <separator string="Main d'œuvre (temps passé)"/>
+                            <field name="valuation_labor_op_ids" nolabel="1" readonly="1">
+                                <list create="0" delete="0" edit="0">
+                                    <field name="name" string="Opération"/>
+                                    <field name="workcenter_id" string="Poste"/>
+                                    <field name="duration" string="Durée (min)"/>
+                                    <field name="valuation_labor_cost"
+                                           string="Coût" sum="Total main d'œuvre"/>
+                                </list>
+                            </field>
+                            <group>
+                                <group string="Récapitulatif">
+                                    <field name="production_material_cost" widget="monetary"
+                                           string="Coût pièces achetées" readonly="1"/>
+                                    <field name="production_optional_cost" widget="monetary"
+                                           string="Coût pièces optionnelles" readonly="1"/>
+                                    <field name="production_labor_cost" widget="monetary"
+                                           string="Coût main d'œuvre" readonly="1"/>
+                                    <field name="engine_po_cost" widget="monetary"
+                                           string="Achats fournisseurs (info)" readonly="1"/>
+                                    <field name="production_real_cost" widget="monetary"
+                                           string="Coût total moteur"
+                                           class="oe_subtotal_footer_separator"
+                                           readonly="1"/>
+                                </group>
+                            </group>
+                            <field name="currency_id" invisible="1"/>
+                            <!-- v19.0.38.159.0 (Inc 3a drop chariots) — bloc
+                                 « État des pièces (matching) » SUPPRIMÉ : plus de
+                                 chariot. L'état des pièces se consulte par OF
+                                 (onglet Composants, statut live par owner/WIP). -->
+                        </page>
+
+                        <!-- v19.0.32.0.0 — Onglet "Transferts" DROP du
+                             notebook (validé user). Les transferts sont
+                             désormais accessibles via 3 smart buttons
+                             dédiés en haut du dossier : "Transferts",
+                             "Transferts moteur démonté", "Scrap dossier". -->
+
+                        <page string="Rapports" name="reports">
+                            <field name="document_ids" readonly="1"
+                                   context="{'default_dossier_id': id, 'default_folder_id': documents_folder_id}">
+                                <kanban create="false" edit="false">
+                                    <field name="id"/>
+                                    <field name="name"/>
+                                    <field name="mimetype"/>
+                                    <field name="create_date"/>
+                                    <field name="thumbnail"/>
+                                    <templates>
+                                        <t t-name="card">
+                                            <div class="d-flex flex-column h-100" style="border:1px solid #ddd; padding:8px;">
+                                                <button name="action_open_in_documents"
+                                                        type="object"
+                                                        class="btn p-0 border-0 bg-transparent w-100"
+                                                        title="Cliquer pour ouvrir le document">
+                                                    <div class="d-flex justify-content-center align-items-center"
+                                                         style="height:140px; background:#f5f5f5; overflow:hidden; cursor:pointer;">
+                                                        <!-- v19.0.30.0.15 : utilise /web/image (URL native Odoo)
+                                                             plutôt que data:base64 inlined — évite les erreurs
+                                                             ERR_INVALID_URL si la valeur base64 est tronquée /
+                                                             non lazy-loadée par le record. -->
+                                                        <t t-if="record.thumbnail.raw_value">
+                                                            <img t-att-src="'/web/image/documents.document/' + record.id.raw_value + '/thumbnail'"
+                                                                 style="max-width:100%; max-height:100%;"/>
+                                                        </t>
+                                                        <t t-else="">
+                                                            <i class="fa fa-file-pdf-o fa-4x text-muted"/>
+                                                        </t>
+                                                    </div>
+                                                </button>
+                                                <div class="mt-2">
+                                                    <strong><field name="name"/></strong>
+                                                    <div class="text-muted small">
+                                                        <field name="create_date"/>
+                                                    </div>
+                                                </div>
+                                                <div class="mt-2 d-flex gap-1">
+                                                    <button name="action_open_attachment"
+                                                            type="object"
+                                                            class="btn btn-sm btn-primary flex-grow-1"
+                                                            title="Télécharger le PDF">
+                                                        <i class="fa fa-download me-1"/> Télécharger
+                                                    </button>
+                                                    <button name="action_send_email"
+                                                            type="object"
+                                                            class="btn btn-sm btn-outline-primary"
+                                                            title="Envoyer au client par mail">
+                                                        <i class="fa fa-envelope-o me-1"/> Envoyer
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </t>
+                                    </templates>
+                                </kanban>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <!-- v19.0.38.116.0 — Popup "Valorisation moteur" (smart button Coût
+         moteur). Deux blocs additionnés : Pièces achetées (remplacées au
+         coût catalogue) + Main d'œuvre (temps × taux). Même contenu que
+         l'onglet Coûts de la fiche, en lecture seule. -->
+    <record id="view_engine_dossier_valuation_popup" model="ir.ui.view">
+        <field name="name">engine.dossier.valuation.popup.form</field>
+        <field name="model">engine.dossier</field>
+        <field name="arch" type="xml">
+            <form string="Valorisation moteur" create="0" edit="0">
+                <sheet>
+                    <div class="oe_title">
+                        <h2><field name="ref" readonly="1"/></h2>
+                    </div>
+                    <separator string="Pièces achetées (remplacées neuves)"/>
+                    <field name="valuation_replace_line_ids" nolabel="1" readonly="1">
+                        <list create="0" delete="0" edit="0" default_order="product_id">
+                            <field name="product_id" string="Pièce"/>
+                            <field name="piece_index" string="N° pièce" optional="show"/>
+                            <field name="product_standard_price"
+                                   string="Prix d'achat" sum="Total pièces"/>
+                        </list>
+                    </field>
+                    <separator string="Pièces optionnelles posées (chemises…)"/>
+                    <field name="valuation_optional_move_ids" nolabel="1" readonly="1">
+                        <list create="0" delete="0" edit="0" default_order="product_id">
+                            <field name="product_id" string="Pièce"/>
+                            <field name="quantity" string="Qté posée"/>
+                            <field name="engine_optional_part_cost"
+                                   string="Coût" sum="Total pièces optionnelles"/>
+                        </list>
+                    </field>
+                    <separator string="Main d'œuvre (temps passé)"/>
+                    <field name="valuation_labor_op_ids" nolabel="1" readonly="1">
+                        <list create="0" delete="0" edit="0">
+                            <field name="name" string="Opération"/>
+                            <field name="workcenter_id" string="Poste"/>
+                            <field name="duration" string="Durée (min)"/>
+                            <field name="valuation_labor_cost"
+                                   string="Coût" sum="Total main d'œuvre"/>
+                        </list>
+                    </field>
+                    <group>
+                        <group string="Récapitulatif">
+                            <field name="production_material_cost" widget="monetary"
+                                   string="Coût pièces achetées" readonly="1"/>
+                            <field name="production_optional_cost" widget="monetary"
+                                   string="Coût pièces optionnelles" readonly="1"/>
+                            <field name="production_labor_cost" widget="monetary"
+                                   string="Coût main d'œuvre" readonly="1"/>
+                            <field name="production_real_cost" widget="monetary"
+                                   string="Coût total moteur"
+                                   class="oe_subtotal_footer_separator"
+                                   readonly="1"/>
+                        </group>
+                    </group>
+                    <field name="currency_id" invisible="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============================ LIST VIEW ============================ -->
+    <record id="view_engine_dossier_list" model="ir.ui.view">
+        <field name="name">engine.dossier.list</field>
+        <field name="model">engine.dossier</field>
+        <field name="arch" type="xml">
+            <list string="Dossiers Atelier"
+                  decoration-danger="delai_status == 'overdue'"
+                  decoration-warning="delai_status == 'warning'"
+                  decoration-muted="state in ('archive', 'refuse')">
+                <field name="ref"/>
+                <field name="type_OF" widget="badge"
+                       decoration-warning="type_OF == 'MATCHING'"
+                       decoration-muted="type_OF == 'ES'"
+                       decoration-success="type_OF == 'USINAGE'"
+                       decoration-info="type_OF == 'GARANTIE'"/>
+                <field name="partner_id"/>
+                <field name="motor_serie_id"/>
+                <field name="motor_model_id" optional="hide"/>
+                <field name="state" widget="badge"/>
+                <field name="business_priority" optional="hide"/>
+                <field name="priority" widget="priority" optional="show"/>
+                <field name="user_id" optional="hide"/>
+                <field name="delai_jours_restants" string="J restants" optional="show"/>
+                <field name="delai_status" widget="badge"
+                       decoration-success="delai_status == 'on_track'"
+                       decoration-warning="delai_status == 'warning'"
+                       decoration-danger="delai_status == 'overdue'"
+                       optional="show"/>
+                <field name="date_expected_delivery" optional="hide"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <!-- v19.0.30.0.19 Sprint Costing E2E Phase 4 : colonnes
+                     rentabilité optionnelles (cachées par défaut, visibles
+                     pour le directeur de production via le menu Optional). -->
+                <field name="currency_id" column_invisible="1"/>
+                <field name="production_real_cost" widget="monetary"
+                       options="{'currency_field': 'currency_id'}"
+                       optional="hide" string="Coût total"/>
+                <field name="production_invoiced_amount" widget="monetary"
+                       options="{'currency_field': 'currency_id'}"
+                       optional="hide" string="CA facturé"/>
+                <field name="production_margin" widget="monetary"
+                       options="{'currency_field': 'currency_id'}"
+                       optional="hide" string="Marge"/>
+                <field name="production_margin_pct"
+                       optional="hide" string="Marge %"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============================ KANBAN VIEW ============================ -->
+    <record id="view_engine_dossier_kanban" model="ir.ui.view">
+        <field name="name">engine.dossier.kanban</field>
+        <field name="model">engine.dossier</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="type_OF"
+                    class="o_kanban_small_column"
+                    sample="1">
+                <field name="ref"/>
+                <field name="partner_id"/>
+                <field name="motor_serie_id"/>
+                <field name="type_OF"/>
+                <field name="priority"/>
+                <field name="color"/>
+                <field name="delai_status"/>
+                <field name="delai_jours_restants"/>
+                <field name="state"/>
+                <field name="is_blocked"/>
+                <field name="block_reason"/>
+                <field name="report_color_hex"/>
+                <templates>
+                    <t t-name="card">
+                        <!-- v19.0.38.58.0 : bande + badge colorés depuis la charte
+                             engine.report.color (report_color_hex, éditable client). -->
+                        <div t-attf-style="border-left: 8px solid #{record.report_color_hex.value || 'transparent'}; padding-left: 10px;">
+                            <div class="d-flex align-items-start mb-1">
+                                <strong class="me-auto">
+                                    <!-- v3.10 (2026-05-08) : triangle rouge si bloquant. -->
+                                    <i t-if="record.is_blocked.raw_value"
+                                       class="fa fa-exclamation-triangle text-danger me-1"
+                                       title="Point bloquant"
+                                       aria-label="Point bloquant"/>
+                                    <field name="ref"/>
+                                </strong>
+                                <field name="priority" widget="priority"/>
+                            </div>
+                            <div class="mb-1">
+                                <span class="badge"
+                                      t-attf-style="background-color: #{record.report_color_hex.value || '#6C757D'}; color: white; font-weight: 600;">
+                                    <field name="type_OF"/>
+                                </span>
+                            </div>
+                            <div class="text-muted small">
+                                <field name="partner_id"/>
+                            </div>
+                            <div t-if="record.motor_serie_id.value" class="small">
+                                <i class="fa fa-cog me-1" title="Type de moteur" aria-label="Type de moteur"/>
+                                <field name="motor_serie_id"/>
+                            </div>
+                            <div class="d-flex align-items-center mt-2">
+                                <field name="user_id" widget="many2one_avatar_user"/>
+                                <span class="ms-auto badge"
+                                      t-attf-class="badge #{record.delai_status.raw_value === 'overdue' ? 'text-bg-danger' : (record.delai_status.raw_value === 'warning' ? 'text-bg-warning' : 'text-bg-success')}">
+                                    <field name="delai_jours_restants"/> j
+                                </span>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ============================ SEARCH VIEW ============================ -->
+    <record id="view_engine_dossier_search" model="ir.ui.view">
+        <field name="name">engine.dossier.search</field>
+        <field name="model">engine.dossier</field>
+        <field name="arch" type="xml">
+            <search string="Rechercher dossiers">
+                <field name="ref"/>
+                <field name="partner_id"/>
+                <field name="motor_serie_id"/>
+                <field name="lot_id"/>
+                <separator/>
+                <filter name="filter_my_dossiers" string="Mes dossiers"
+                        domain="[('user_id', '=', uid)]"/>
+                <separator/>
+                <!-- v3.10 (2026-05-08) : ordre Matching/ES/Garantie/Usinage et
+                     "Rectification" renomme en "Usinage" (decision client). -->
+                <filter name="filter_matching" string="Matching"
+                        domain="[('type_OF', '=', 'MATCHING')]"/>
+                <filter name="filter_es" string="ES"
+                        domain="[('type_OF', '=', 'ES')]"/>
+                <filter name="filter_garantie" string="Garantie"
+                        domain="[('type_OF', '=', 'GARANTIE')]"/>
+                <filter name="filter_usinage" string="Usinage"
+                        domain="[('type_OF', '=', 'USINAGE')]"/>
+                <separator/>
+                <filter name="filter_active" string="En cours"
+                        domain="[('state', 'not in', ('livre', 'archive', 'refuse'))]"/>
+                <filter name="filter_delivered" string="Livrés"
+                        domain="[('state', '=', 'livre')]"/>
+                <!-- v19.0.38.283.0 — un dossier 'archive' a active=False (cf
+                     action_archive_dossier / _cron_archive_old_delivered). Mettre
+                     ('active','=',False) dans le domaine désactive l'active_test
+                     d'Odoo → sinon le filtre 'Archivés' ne montrait RIEN. -->
+                <filter name="filter_archived" string="Archivés"
+                        domain="['&amp;', ('state', '=', 'archive'), ('active', '=', False)]"/>
+                <!-- Livrés ET archivés en un clic (récents livre + anciens archive
+                     inactifs). Le OR avec active=False inclut les inactifs. -->
+                <filter name="filter_delivered_archived" string="Livrés &amp; archivés"
+                        domain="['|', ('state', '=', 'livre'), '&amp;', ('state', '=', 'archive'), ('active', '=', False)]"/>
+                <filter name="filter_overdue" string="SLA dépassé"
+                        domain="[('delai_deadline', '&lt;', datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'))]"/>
+                <group>
+                    <filter name="group_type_of" string="Type de dossier"
+                            context="{'group_by': 'type_OF'}"/>
+                    <filter name="group_state" string="Étape"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_user" string="Responsable commercial"
+                            context="{'group_by': 'user_id'}"/>
+                    <filter name="group_partner" string="Client"
+                            context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_motor_serie" string="Type de moteur"
+                            context="{'group_by': 'motor_serie_id'}"/>
+                    <filter name="group_country" string="Pays client"
+                            context="{'group_by': 'country_id'}"/>
+                    <filter name="group_motor_model" string="Modèle moteur"
+                            context="{'group_by': 'motor_model_id'}"/>
+                    <filter name="group_priority" string="Priorité business"
+                            context="{'group_by': 'business_priority'}"/>
+                </group>
+                <!-- v2.12 : panneau lateral gauche, filtre pays uniquement.
+                     Le bloc "Stocks prêts à livrer" est rendu au-dessous par
+                     un OWL component custom (MotorStockPanel) injecte dans
+                     la SearchPanel via patch — info-only, pas un filtre. -->
+                <!-- v3.10 (2026-05-08) : ajout searchpanel type_OF + delai_status
+                     pour offrir des "onglets" cliquables Matching/ES/Garantie/Usinage
+                     + KPI Dans les temps / A surveiller / En retard avec compteurs
+                     natifs Odoo. select="one" rend des boutons radio (1 actif a la fois). -->
+                <searchpanel>
+                    <field name="type_OF" string="Type de dossier" icon="fa-folder-open"
+                           select="one" enable_counters="1"/>
+                    <field name="motor_serie_id" string="Produits" icon="fa-cogs"
+                           enable_counters="1"/>
+                    <field name="country_id" string="Pays" icon="fa-globe"
+                           enable_counters="1"/>
+                    <field name="business_priority" string="Priorité" icon="fa-flag"
+                           select="one" enable_counters="1"/>
+                </searchpanel>
+            </search>
+        </field>
+    </record>
+
+    <!-- v19.0.36.53.0 (Augustin 2026-05-31) — Search view DÉDIÉE au dashboard
+         OWL : intégrée via WithSearch + SearchBar native (pattern mrp_mps).
+         Pas de filtres type_OF (les onglets du dashboard le font déjà), pas de
+         searchpanel (on garde notre sidebar custom). searchMenuTypes côté JS =
+         filter + favorite (les favoris « Mon pipeline » = ir.filters natifs). -->
+    <record id="engine_dossier_view_search_dashboard" model="ir.ui.view">
+        <field name="name">engine.dossier.search.dashboard</field>
+        <field name="model">engine.dossier</field>
+        <field name="arch" type="xml">
+            <search string="Dossiers">
+                <field name="ref" string="N° dossier"/>
+                <field name="partner_id" string="Client"/>
+                <field name="motor_serie_id" string="Modèle moteur"/>
+                <field name="lot_id" string="Moteur (VIN)"/>
+                <!-- v19.0.38.160.0 (Lot 3b drop chariots) — recherche « par
+                     réceptacle » RETIRÉE : plus de package logiciel. -->
+                <separator/>
+                <filter name="dash_overdue" string="En retard"
+                        domain="[('delai_status', '=', 'overdue')]"/>
+                <filter name="dash_warning" string="À surveiller"
+                        domain="[('delai_status', '=', 'warning')]"/>
+                <filter name="dash_on_track" string="Dans les temps"
+                        domain="[('delai_status', '=', 'on_track')]"/>
+                <separator/>
+                <filter name="dash_attente_client" string="Attente client"
+                        domain="[('state', '=', 'attente_client')]"/>
+                <filter name="dash_sablage" string="Sablage"
+                        domain="[('state', '=', 'sablage')]"/>
+                <filter name="dash_rectification" string="Rectification"
+                        domain="[('state', '=', 'rectification')]"/>
+                <filter name="dash_assemblage" string="Assemblage"
+                        domain="[('state', '=', 'assemblage')]"/>
+                <filter name="dash_pret_livrer" string="Prêt à livrer"
+                        domain="[('state', '=', 'pret_livrer')]"/>
+                <separator/>
+                <filter name="dash_blocked" string="Bloqué"
+                        domain="[('is_blocked', '=', True)]"/>
+                <filter name="dash_warranty_full" string="Garantie totale"
+                        domain="[('warranty_coverage', '=', 'full')]"/>
+                <filter name="dash_warranty_partial" string="Garantie partielle"
+                        domain="[('warranty_coverage', '=', 'partial')]"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================ ACTIONS ============================ -->
+    <!-- v3.11.12 (2026-05-09) : actions action_engine_dossier_all / _my /
+         _overdue droppées (retour client : menu navbar "Dossiers moteur"
+         supprimé, le dashboard OWL est l'entrée unique). Cf migration
+         19.0.27.11.12/post-migration.py qui purge ir.model.data orphelins
+         et menus DB associés. -->
+
+    <record id="action_engine_dossier_new_matching" model="ir.actions.act_window">
+        <field name="name">Nouveau dossier Matching</field>
+        <field name="res_model">engine.dossier</field>
+        <field name="view_mode">form,kanban,list</field>
+        <field name="context">{'default_type_OF': 'MATCHING', 'search_default_filter_matching': 1}</field>
+    </record>
+
+    <record id="action_engine_dossier_new_es" model="ir.actions.act_window">
+        <field name="name">Nouveau dossier ES</field>
+        <field name="res_model">engine.dossier</field>
+        <field name="view_mode">form,kanban,list</field>
+        <field name="context">{'default_type_OF': 'ES', 'search_default_filter_es': 1}</field>
+    </record>
+
+    <record id="action_engine_dossier_new_usinage" model="ir.actions.act_window">
+        <field name="name">Nouveau dossier Usinage</field>
+        <field name="res_model">engine.dossier</field>
+        <field name="view_mode">form,kanban,list</field>
+        <field name="context">{'default_type_OF': 'USINAGE', 'search_default_filter_usinage': 1}</field>
+    </record>
+
+    <record id="action_engine_dossier_new_garantie" model="ir.actions.act_window">
+        <field name="name">Nouveau dossier Garantie</field>
+        <field name="res_model">engine.dossier</field>
+        <field name="view_mode">form,kanban,list</field>
+        <field name="context">{'default_type_OF': 'GARANTIE', 'search_default_filter_garantie': 1}</field>
+    </record>
+
+    <!-- v19.0.32.0.23 (2026-05-24) — Refonte navbar V3 : drop des 4 actions
+         act_window action_dossier_matching / _es / _garantie / _usinage
+         créées en v3.10 pour un projet d'onglets navbar par flux. Jamais
+         branchées à un menuitem ni utilisées par le dashboard OWL (qui
+         gère ses propres filtres via JS). Le dashboard primary sidebar
+         + tabs remplit ce besoin de façon native. -->
+
+</odoo>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <!-- Plan 01 Matching §3.4 — séquences barcode sous-ensembles.
+         v19.0.38.160.0 (Lot 3b drop chariots) — seq_engine_chariot_barcode
+         (CHM-) RETIRÉE : plus de chariot logiciel ni de code-barres chariot. -->
+
+    <record id="seq_engine_bloc_barcode" model="ir.sequence">
+        <field name="name">Motor Sub-Assembly: Engine Block</field>
+        <field name="code">engine.bloc.barcode</field>
+        <field name="prefix">BL</field>
+        <field name="padding">10</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_engine_culasse_barcode" model="ir.sequence">
+        <field name="name">Motor Sub-Assembly: Cylinder Head</field>
+        <field name="code">engine.culasse.barcode</field>
+        <field name="prefix">CU</field>
+        <field name="padding">10</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_engine_vilebrequin_barcode" model="ir.sequence">
+        <field name="name">Motor Sub-Assembly: Crankshaft</field>
+        <field name="code">engine.vilebrequin.barcode</field>
+        <field name="prefix">VL</field>
+        <field name="padding">10</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_engine_ims_barcode" model="ir.sequence">
+        <field name="name">Motor Sub-Assembly: IMS / Bearing Case</field>
+        <field name="code">engine.ims.barcode</field>
+        <field name="prefix">IM</field>
+        <field name="padding">10</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_engine_piston_barcode" model="ir.sequence">
+        <field name="name">Motor Sub-Assembly: Piston</field>
+        <field name="code">engine.piston.barcode</field>
+        <field name="prefix">PI</field>
+        <field name="padding">10</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <!-- Augustin 2026-04-30 : séquence fallback pour les pièces accessoires
+         (BOM lines hors catégories Bloc/Culasse/Vilebrequin/IMS/Piston).
+         Permet à Pass+Matching de fonctionner pour TOUTES les pièces. -->
+    <record id="seq_engine_accessoire_barcode" model="ir.sequence">
+        <field name="name">Motor Sub-Assembly: Accessoire</field>
+        <field name="code">engine.accessoire.barcode</field>
+        <field name="prefix">AC</field>
+        <field name="padding">10</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="company_id" eval="False"/>
+    </record>
+
+</odoo>

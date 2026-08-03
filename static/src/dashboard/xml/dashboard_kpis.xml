@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardKpis">
+    <div class="grev-dash-kpis">
+        <t t-foreach="tiles" t-as="tile" t-key="tile.key">
+            <div t-attf-class="grev-dash-kpi color-{{ tile.color }}">
+                <div class="grev-dash-kpi-icon">
+                    <i t-attf-class="fa {{ tile.icon }}" title="" aria-label=""/>
+                </div>
+                <div class="grev-dash-kpi-body">
+                    <div class="grev-dash-kpi-value" t-esc="this.valueOf(tile.key)"/>
+                    <div class="grev-dash-kpi-label" t-esc="tile.label"/>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

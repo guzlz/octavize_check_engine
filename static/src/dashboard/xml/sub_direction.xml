@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardDirection">
+    <div class="grev-dash-sub grev-dash-sub-direction">
+
+        <header class="grev-dash-sub-header">
+            <div class="grev-dash-sub-header-title">
+                <i class="fa fa-line-chart" aria-hidden="true"/>
+                <h2>Direction — Tour de contrôle</h2>
+            </div>
+            <p class="grev-dash-sub-header-subtitle text-muted">
+                Vue cross-services consolidée — Global, Commerce &amp; rentabilité, Atelier. Cliquer sur une tuile ouvre la vue détaillée.
+            </p>
+        </header>
+
+        <!-- Niveau 1 : groupes (Global / Commerce / Atelier) -->
+        <SmartFilterBar
+            chips="topChips"
+            activeChip="state.activeTop"
+            onChipChange.bind="onTopChange"/>
+
+        <!-- Niveau 2 : sous-onglets du groupe actif -->
+        <t t-if="showSubBar">
+            <div class="grev-dash-subtabs">
+                <SmartFilterBar
+                    chips="subChips"
+                    activeChip="state.activeSub"
+                    onChipChange.bind="onSubChange"/>
+            </div>
+        </t>
+
+        <t t-if="state.loading and !state.data">
+            <div class="grev-dash-loading text-muted py-4 text-center">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                <span class="ms-2">Chargement…</span>
+            </div>
+        </t>
+
+        <t t-if="!state.loading and state.error">
+            <div class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"/>
+                <span t-esc="state.error"/>
+            </div>
+        </t>
+
+        <t t-if="state.data">
+            <!-- Rentabilité : composant dédié (coûts + par flux + Top 5 séries) -->
+            <t t-if="state.activeSub === 'rentabilite'">
+                <DashboardRentabilite/>
+            </t>
+
+            <!-- Carte & BI : choroplèthe Europe des ventes -->
+            <t t-elif="state.activeSub === 'bi'">
+                <DashboardEuropeMap/>
+            </t>
+
+            <!-- Autres sous-onglets : grille de tuiles KPI -->
+            <t t-else="">
+                <div class="grev-stat-card-grid grev-stat-card-grid-direction">
+                    <t t-foreach="tilesForTab(state.activeSub)" t-as="tile" t-key="tile.id">
+                        <StatCard
+                            icon="tile.icon"
+                            label="tile.label"
+                            value="tile.value"
+                            hint="tile.hint"
+                            signal="tile.signal"
+                            clickable="!!tile.action"
+                            onClick="() => this.onTileClick(tile)"
+                            delta="tile.delta"/>
+                    </t>
+                    <t t-if="!tilesForTab(state.activeSub).length">
+                        <div class="text-muted text-center py-4">
+                            Aucun KPI disponible pour cet onglet.
+                        </div>
+                    </t>
+                </div>
+
+                <!-- Sous-onglet Ventes : indicateurs commerciaux détaillés -->
+                <t t-if="state.activeSub === 'commercial'">
+                    <section class="grev-dash-ventes">
+                        <SectionHeader title="'Indicateurs ventes'" icon="'fa-bar-chart'"/>
+                        <SmartFilterBar
+                            chips="periodChips"
+                            activeChip="state.ventesPeriod"
+                            onChipChange.bind="onVentesPeriodChange"/>
+                        <div class="grev-stat-card-grid">
+                            <StatCard icon="'fa-euro'"
+                                      label="'CA ' + ventes.period_label + ' (HT)'"
+                                      value="ventes.ca + ' €'"
+                                      hint="ventes.count + ' commande(s)'"
+                                      signal="ventes.ca ? 'good' : 'neutral'"/>
+                            <StatCard icon="'fa-shopping-cart'"
+                                      label="'Commandes ' + ventes.period_label"
+                                      value="ventes.count"
+                                      signal="ventes.count ? 'good' : 'neutral'"/>
+                        </div>
+
+                        <div class="grev-dash-ventes-cols">
+                            <section class="grev-dash-ventes-col">
+                                <h4>Top vendeurs (<t t-esc="ventes.period_label"/>)</h4>
+                                <t t-if="!ventes.by_vendor.length">
+                                    <p class="text-muted">Aucune commande confirmée.</p>
+                                </t>
+                                <table t-if="ventes.by_vendor.length" class="grev-dash-ventes-table">
+                                    <thead>
+                                        <tr><th>Vendeur</th><th class="num">Commandes</th><th class="num">CA</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="ventes.by_vendor" t-as="v" t-key="v.user_id">
+                                            <tr>
+                                                <td t-esc="v.user_name"/>
+                                                <td class="num text-muted" t-esc="v.count"/>
+                                                <td class="num"><strong t-esc="v.ca + ' €'"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </section>
+
+                            <section class="grev-dash-ventes-col">
+                                <h4>Ventilation pays (<t t-esc="ventes.period_label"/>)</h4>
+                                <t t-if="!ventes.by_country.length">
+                                    <p class="text-muted">Aucune donnée pays.</p>
+                                </t>
+                                <table t-if="ventes.by_country.length" class="grev-dash-ventes-table">
+                                    <thead>
+                                        <tr><th>Pays</th><th class="num">CA</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="ventes.by_country" t-as="c" t-key="c.label">
+                                            <tr>
+                                                <td t-esc="c.label"/>
+                                                <td class="num"><strong t-esc="c.ca + ' €'"/></td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </section>
+                        </div>
+                    </section>
+                </t>
+            </t>
+        </t>
+    </div>
+</t>
+
+</templates>

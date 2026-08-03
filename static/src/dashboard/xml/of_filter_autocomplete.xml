@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.OfFilterAutocomplete">
+    <div class="grev-of-filter">
+        <t t-if="props.selectedOf">
+            <!-- État sélectionné : affichage de l'OF avec bouton clear -->
+            <div class="grev-of-filter-pill">
+                <i class="fa fa-folder-open" aria-hidden="true"/>
+                <div class="grev-of-filter-pill-info">
+                    <strong t-esc="props.selectedOf.name"/>
+                    <span class="text-muted small"
+                          t-if="props.selectedOf.partner_name"
+                          t-esc="props.selectedOf.partner_name"/>
+                </div>
+                <button class="grev-of-filter-clear"
+                        t-on-click="onClear"
+                        title="Retirer le filtre ordre de fabrication"
+                        aria-label="Retirer le filtre ordre de fabrication">
+                    <i class="fa fa-times" aria-hidden="true"/>
+                </button>
+            </div>
+        </t>
+        <t t-else="">
+            <!-- État vide : champ autocomplete style header commercial -->
+            <div class="grev-of-filter-input-wrap">
+                <i class="fa fa-search grev-of-filter-search-icon" aria-hidden="true"/>
+                <input type="text"
+                       class="grev-of-filter-input"
+                       t-ref="inputRef"
+                       t-att-placeholder="props.placeholder"
+                       t-att-value="state.query"
+                       t-on-input="onInput"
+                       t-on-focus="onFocus"
+                       t-on-keydown="onKeyDown"
+                       autocomplete="off"/>
+                <span t-if="!state.query" class="grev-of-filter-kbd"
+                      title="Raccourci pour focuser la recherche">Ctrl+K</span>
+                <button class="grev-of-filter-advanced-btn"
+                        t-on-click="openAdvancedSearch"
+                        title="Recherche avancée Ordre de fabrication (liste complète)"
+                        aria-label="Recherche avancée Ordre de fabrication">
+                    <i class="fa fa-list" aria-hidden="true"/>
+                </button>
+            </div>
+
+            <!-- Dropdown résultats -->
+            <t t-if="state.open and (state.results.length or state.loading)">
+                <div class="grev-of-filter-dropdown">
+                    <t t-if="state.loading">
+                        <div class="grev-of-filter-loading text-muted">
+                            <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                            <span class="ms-2">Recherche...</span>
+                        </div>
+                    </t>
+                    <t t-elif="!state.results.length">
+                        <div class="grev-of-filter-empty text-muted">
+                            Aucun ordre de fabrication trouvé pour « <t t-esc="state.query"/> »
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <t t-foreach="state.results" t-as="of" t-key="of.id">
+                            <button t-attf-class="grev-of-filter-result {{ state.highlightIndex === of_index ? 'is-highlighted' : '' }}"
+                                    t-on-click="() => this.onSelect(of)">
+                                <div class="grev-of-filter-result-name">
+                                    <strong t-esc="of.name"/>
+                                </div>
+                                <div class="grev-of-filter-result-meta text-muted small">
+                                    <span t-if="of.dossier_name">
+                                        <i class="fa fa-folder-o" aria-hidden="true"/>
+                                        <t t-esc="of.dossier_name"/>
+                                    </span>
+                                    <span t-if="of.partner_name">
+                                        <i class="fa fa-user-o" aria-hidden="true"/>
+                                        <t t-esc="of.partner_name"/>
+                                    </span>
+                                    <span t-if="of.motor_ref">
+                                        <i class="fa fa-barcode" aria-hidden="true"/>
+                                        <t t-esc="of.motor_ref"/>
+                                    </span>
+                                </div>
+                            </button>
+                        </t>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </div>
+</t>
+
+</templates>

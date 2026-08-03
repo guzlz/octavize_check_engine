@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Plan 06 Magasin & Constructibilite - Job 2 (Kanban magasin minimal)
+        ==================================================================
+        Vue Kanban "Magasin Atelier" listant les series moteur recondit avec :
+          - is_constructible (groupement vert / orange selon dispo composants)
+          - constructible_units (nombre de moteurs assemblables)
+          - bestseller_rank (mise en avant best-sellers)
+          - stock_min / stock_max (seuils)
+
+        Action declarative : action_engine_magasin_kanban
+        Menu : sous menu_engine_root, parent "Magasin"
+    -->
+
+    <!-- ============================================================== -->
+    <!-- Kanban Magasin - product.template moteurs recondits             -->
+    <!-- ============================================================== -->
+    <record id="view_product_template_kanban_magasin" model="ir.ui.view">
+        <field name="name">product.template.kanban.magasin</field>
+        <field name="model">product.template</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="is_constructible"
+                    class="o_kanban_dashboard o_engine_magasin_kanban"
+                    sample="1">
+                <field name="name"/>
+                <field name="is_constructible"/>
+                <field name="constructible_units"/>
+                <field name="bestseller_rank"/>
+                <field name="is_bestseller"/>
+                <field name="stock_min"/>
+                <field name="stock_max"/>
+                <field name="image_128"/>
+                <templates>
+                    <t t-name="card">
+                        <div t-attf-class="oe_kanban_card oe_kanban_global_click p-2 #{record.is_constructible.raw_value ? 'border-success' : 'border-warning'}">
+                            <div class="o_kanban_image_fill_left me-2">
+                                <img t-att-src="kanban_image('product.template', 'image_128', record.id.raw_value)"
+                                     class="o_image_64_contain"
+                                     alt="Engine"/>
+                            </div>
+                            <div class="oe_kanban_details">
+                                <div class="d-flex align-items-center mb-1">
+                                    <strong class="me-2">
+                                        <field name="name"/>
+                                    </strong>
+                                    <span t-if="record.is_bestseller.raw_value"
+                                          class="badge text-bg-warning"
+                                          title="Best-seller"
+                                          aria-label="Best-seller">
+                                        <i class="fa fa-fire me-1"
+                                           title="Best-seller"
+                                           aria-label="Best-seller"/>
+                                        Top <field name="bestseller_rank"/>
+                                    </span>
+                                </div>
+                                <div class="row g-1 small">
+                                    <div class="col-12">
+                                        <span t-if="record.is_constructible.raw_value"
+                                              class="badge text-bg-success">
+                                            <i class="fa fa-check me-1"
+                                               title="Constructible"
+                                               aria-label="Constructible"/>
+                                            <field name="constructible_units"/> assemblables
+                                        </span>
+                                        <span t-else=""
+                                              class="badge text-bg-warning">
+                                            <i class="fa fa-exclamation-triangle me-1"
+                                               title="Composants manquants"
+                                               aria-label="Composants manquants"/>
+                                            Composants manquants
+                                        </span>
+                                    </div>
+                                    <div class="col-6 text-muted">
+                                        Min : <field name="stock_min"/>
+                                    </div>
+                                    <div class="col-6 text-muted">
+                                        Max : <field name="stock_max"/>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- ============================================================== -->
+    <!-- Search view dediee : filtres et group_by                       -->
+    <!-- ============================================================== -->
+    <record id="view_product_template_search_magasin_kanban" model="ir.ui.view">
+        <field name="name">product.template.search.magasin.kanban</field>
+        <field name="model">product.template</field>
+        <field name="arch" type="xml">
+            <search string="Magasin Atelier">
+                <field name="name"/>
+                <filter name="filter_constructible"
+                        string="Assemblables"
+                        domain="[('is_constructible', '=', True)]"/>
+                <filter name="filter_missing"
+                        string="Composants manquants"
+                        domain="[('is_constructible', '=', False)]"/>
+                <filter name="filter_bestseller"
+                        string="Best-sellers"
+                        domain="[('is_bestseller', '=', True)]"/>
+                <separator/>
+                <filter name="group_constructible"
+                        string="Constructibilite"
+                        context="{'group_by': 'is_constructible'}"/>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============================================================== -->
+    <!-- Action Kanban Magasin                                            -->
+    <!-- ============================================================== -->
+    <record id="action_engine_magasin_kanban" model="ir.actions.act_window">
+        <field name="name">Magasin Atelier - Constructibilite</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">kanban,list,form</field>
+        <field name="search_view_id" ref="view_product_template_search_magasin_kanban"/>
+        <field name="domain">[('is_engine_recondit', '=', True)]</field>
+        <field name="context">{
+            'search_default_group_constructible': 1,
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucun moteur reconditionne configure
+            </p>
+            <p>
+                Cette vue affiche les series moteur reconditionnees avec leur
+                etat de constructibilite temps reel selon le stock magasin.
+            </p>
+        </field>
+    </record>
+
+    <!-- Force la kanban view (et non la default product.template kanban) -->
+    <record id="action_engine_magasin_kanban_view_kanban" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="view_product_template_kanban_magasin"/>
+        <field name="act_window_id" ref="action_engine_magasin_kanban"/>
+    </record>
+
+    <!-- v19.0.32.0.23 (2026-05-24) — Refonte navbar V3 : menus navbar
+         "Magasin" (parent) + "Calcul constructibilité moteurs" droppés.
+         Le dashboard Magasin (sub_magasin) embarque déjà la constructibilité
+         (onglet "Construct" + cards par variante + boutons de décision).
+         Le menu Magasin top-level est redéfini dans engine_navbar_v3_menus.xml
+         avec un contenu différent (Suivi de stock + Fournisseurs/Rectifieurs).
+         L'action action_engine_magasin_kanban reste accessible via le
+         dashboard. -->
+
+</odoo>

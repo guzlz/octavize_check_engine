@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!--
+        Plan 06 Magasin & Constructibilite - Job 1
+        ==========================================
+        Vues d'edition des champs poses par le Job 1 :
+          - product.template : seuils stock, best-seller, reception check,
+            consigne attendue, flag is_engine_recondit.
+          - res.company : emplacement 'Pieces neuves a controler'.
+          - mrp.production : flag is_reconstruction (filtre + champ form).
+          - purchase.order : engine_rfq_state (filtre + statusbar).
+        Aucune logique metier ici : simple exposition pour debloquer les
+        jobs suivants.
+    -->
+
+    <!-- ============================================================== -->
+    <!-- product.template : onglet Magasin                              -->
+    <!-- ============================================================== -->
+    <!-- 14.83 : page "Engine Magasin" supprimee (cleanup demande user).
+         is_engine_recondit reste un compute store auto-derive de categ_id
+         (pas de saisie manuelle necessaire). Stock min/max/cible sont des
+         proxies des orderpoints natifs Odoo (deja accessibles via Inventaire).
+         Best-seller / reception consigne restent dispos via le model mais
+         non exposes dans cette vue redondante. -->
+    <record id="product_template_form_view_magasin" model="ir.ui.view">
+        <field name="name">product.template.form.magasin</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <!-- Page vide preservee pour ne pas casser des inherits
+                     possibles. Sera retiree completement si rien ne la cible. -->
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ============================================================== -->
+    <!-- res.company : champ reception check (Settings)                 -->
+    <!-- ============================================================== -->
+    <record id="res_company_form_view_magasin" model="ir.ui.view">
+        <field name="name">res.company.form.magasin</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet" position="inside">
+                <group string="Engine Magasin (Plan 06)" name="engine_magasin">
+                    <field name="engine_location_reception_check_id"/>
+                </group>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- v19.0.38.15.0 (drop mrp) : les 2 vues mrp.production (flag + filtre
+         "Reconstruction Magasin") sont retirées — mrp.production part. Le flag
+         is_reconstruction sera porté par engine.refurbish.order en F. -->
+
+    <!-- ============================================================== -->
+    <!-- purchase.order : dossier_id pour traçabilité PO ↔ dossier      -->
+    <!-- Sprint 14 P0 Phase B (Augustin 2026-04-30) — engine_rfq_state -->
+    <!-- supprimé (doublon avec state natif Odoo).                      -->
+    <!-- ============================================================== -->
+    <record id="purchase_order_form_view_magasin" model="ir.ui.view">
+        <field name="name">purchase.order.form.magasin</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="before">
+                <field name="dossier_id" readonly="1" invisible="not dossier_id"
+                       options="{'no_create': True}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="purchase_order_search_view_magasin" model="ir.ui.view">
+        <field name="name">purchase.order.search.magasin</field>
+        <field name="model">purchase.order</field>
+        <field name="inherit_id" ref="purchase.purchase_order_view_search"/>
+        <field name="arch" type="xml">
+            <xpath expr="//search" position="inside">
+                <separator/>
+                <filter name="filter_rfq_with_dossier"
+                        string="Lié à un dossier atelier"
+                        domain="[('dossier_id', '!=', False)]"/>
+                <filter name="filter_rfq_draft"
+                        string="Brouillon (à valider magasin)"
+                        domain="[('state', '=', 'draft')]"/>
+                <filter name="filter_rfq_sent"
+                        string="Envoyée fournisseur"
+                        domain="[('state', '=', 'sent')]"/>
+                <filter name="filter_rfq_purchase"
+                        string="Confirmée (en attente réception)"
+                        domain="[('state', '=', 'purchase')]"/>
+                <filter name="filter_rfq_done"
+                        string="Reçue"
+                        domain="[('state', '=', 'done')]"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

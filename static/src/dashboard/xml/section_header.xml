@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.SectionHeader">
+    <header class="grev-section-header">
+        <div class="grev-section-header-title">
+            <t t-if="props.icon">
+                <i t-attf-class="fa {{ props.icon }} grev-section-header-icon" aria-hidden="true"/>
+            </t>
+            <h3 t-esc="props.title"/>
+            <t t-if="props.count !== undefined and props.count !== null">
+                <span t-attf-class="grev-section-header-count tone-{{ toneClass }}" t-esc="props.count"/>
+            </t>
+        </div>
+        <t t-if="props.subtitle">
+            <p class="grev-section-header-subtitle text-muted" t-esc="props.subtitle"/>
+        </t>
+        <div class="grev-section-header-actions">
+            <t t-slot="actions"/>
+        </div>
+    </header>
+</t>
+
+</templates>

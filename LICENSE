@@ -1,0 +1,23 @@
+Odoo Enterprise Edition License v1.0 (OEEL-1)
+
+This software and associated files (the "Software") may only be used
+(executed, modified, executed after modifications) if you have
+purchased a valid Odoo Enterprise Edition License, or if you have
+obtained a trial or evaluation license from Odoo S.A.
+
+This module requires Odoo Enterprise (see README.md for the specific
+Enterprise dependencies) and is therefore itself distributed under the
+Odoo Enterprise Edition License v1.0, consistent with the license
+declared in this module's __manifest__.py.
+
+The full text of this license is available at:
+https://www.odoo.com/documentation/master/legal/licenses.html
+
+You must not modify, distribute, sublicense, or sell copies of the
+Software or Software's derivatives, except as expressly permitted by
+the terms of the Odoo Enterprise Edition License.
+
+This source is published here for portfolio/demonstration purposes
+only, to illustrate implementation and coding practices. It does not
+grant any right to use it in a production Odoo instance without a
+valid Odoo Enterprise license and appropriate authorization.

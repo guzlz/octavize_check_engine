@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!--
+            v3.27.11.18 (2026-05-09) : engine.motor → stock.lot fusion.
+            Les démos sont désactivées (product_id required sur stock.lot,
+            besoin de mapping motor_model_id ad hoc). À refactorer post-stab.
+            TODO v3.28 : recréer des démos de stock.lot avec product_id seedé.
+        -->
+    </data>
+</odoo>

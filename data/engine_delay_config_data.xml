@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!--
+            Seed des délais client par type d'OF (jours calendaires).
+            v38.141 (2026-06-08) — valeurs métier validées par Augustin :
+            Matching 30 · ES 60 · Rectification 21 · Garantie 14.
+            Le champ delivery_weeks (mort) a été supprimé.
+            Modifiable via Réglages > Délais par type d'OF.
+        -->
+        <record id="delay_config_matching" model="engine.delay.config">
+            <field name="type_OF">MATCHING</field>
+            <field name="sla_days">30</field>
+            <field name="sequence">10</field>
+        </record>
+        <record id="delay_config_es" model="engine.delay.config">
+            <field name="type_OF">ES</field>
+            <field name="sla_days">60</field>
+            <field name="sequence">20</field>
+        </record>
+        <record id="delay_config_usinage" model="engine.delay.config">
+            <field name="type_OF">USINAGE</field>
+            <field name="sla_days">21</field>
+            <field name="sequence">30</field>
+        </record>
+        <record id="delay_config_garantie" model="engine.delay.config">
+            <field name="type_OF">GARANTIE</field>
+            <field name="sla_days">14</field>
+            <field name="sequence">40</field>
+        </record>
+    </data>
+</odoo>

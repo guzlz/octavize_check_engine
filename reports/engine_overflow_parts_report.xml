@@ -1,0 +1,196 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--
+            Rapport "Pièces en trop reçues" (Plan 02 ES — overflow).
+            Modèle: engine.dossier (type ÉCHANGE STANDARD).
+            Listing client signable des pièces déclarées non prévues à la
+            nomenclature lors du démontage du moteur, qui seront retournées
+            au client.
+
+            Source overflow: stock.lot localisés dans
+            company.engine_location_overflow_id et créés via des stock.move
+            rattachés au dossier (via group/origin contenant la ref ou via
+            move.dossier_id si le champ existe). On reste défensif: on
+            cherche les lots présents en quant_ids dans la location overflow
+            ET dont l'historique de move pointe sur le dossier.
+        -->
+
+        <record id="action_engine_overflow_parts" model="ir.actions.report">
+            <field name="name">Pièces en trop — Échange Standard</field>
+            <field name="model">engine.dossier</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">octavize_check_engine.engine_overflow_parts</field>
+            <field name="print_report_name">'Pieces-en-trop-%s' % (object.ref or object.id)</field>
+            <field name="paperformat_id" ref="base.paperformat_euro"/>
+            <field name="binding_model_id" ref="octavize_check_engine.model_engine_dossier"/>
+            <field name="binding_type">report</field>
+        </record>
+
+        <template id="engine_overflow_parts">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" style="font-size: 11px; font-family: Arial, sans-serif;">
+
+                            <!-- Calcul des lots overflow rattachés au dossier -->
+                            <t t-set="overflow_loc" t-value="doc.company_id.engine_location_overflow_id"/>
+                            <t t-set="overflow_lots" t-value="env['stock.lot']"/>
+                            <t t-if="overflow_loc">
+                                <!--
+                                    Stratégie: on prend les stock.move.line liées au dossier
+                                    (via origin / sale_id / group / dossier_id si présent) et
+                                    dont la location_dest_id == overflow_loc, puis on déduplique
+                                    sur lot_id.
+                                -->
+                                <t t-set="ml_domain" t-value="[
+                                    ('location_dest_id', '=', overflow_loc.id),
+                                    ('state', '=', 'done'),
+                                    ('lot_id', '!=', False),
+                                ]"/>
+                                <t t-set="all_mls" t-value="env['stock.move.line'].sudo().search(ml_domain)"/>
+                                <!-- Filtre dossier: on regarde si move.dossier_id existe ou si origin contient ref -->
+                                <t t-set="filtered_mls" t-value="all_mls.filtered(
+                                    lambda ml: (
+                                        (hasattr(ml.move_id, 'dossier_id') and ml.move_id.dossier_id == doc)
+                                        or (ml.move_id.origin and doc.ref and doc.ref in ml.move_id.origin)
+                                        or (hasattr(ml.picking_id, 'dossier_id') and ml.picking_id.dossier_id == doc)
+                                    )
+                                )"/>
+                                <t t-set="overflow_lots" t-value="filtered_mls.mapped('lot_id')"/>
+                            </t>
+
+                            <!-- En-tête -->
+                            <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:10px;">
+                                <div>
+                                    <h2 style="color:#003D7A; margin:0;">Pièces en trop reçues</h2>
+                                    <p style="margin:2px 0; color:#555; font-size:11px;">
+                                        Dossier <strong><t t-esc="doc.ref or doc.name or ''"/></strong>
+                                        — ÉCHANGE STANDARD
+                                    </p>
+                                </div>
+                                <div style="text-align:right; font-size:10px;">
+                                    <div><strong>Date :</strong>
+                                        <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>
+                                    </div>
+                                    <div><strong>Société :</strong>
+                                        <t t-esc="doc.company_id.name or ''"/>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bloc client -->
+                            <table style="width:100%; border-collapse:collapse; margin-top:8px; border:1px solid #ccc;">
+                                <tr style="background:#f3f6fb;">
+                                    <td style="padding:6px; width:30%;"><strong>Client</strong></td>
+                                    <td style="padding:6px;">
+                                        <t t-esc="doc.partner_id.name if doc.partner_id else '-'"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding:6px; vertical-align:top;"><strong>Adresse</strong></td>
+                                    <td style="padding:6px;">
+                                        <t t-if="doc.partner_id">
+                                            <t t-esc="doc.partner_id.street or ''"/>
+                                            <t t-if="doc.partner_id.street2">, <t t-esc="doc.partner_id.street2"/></t>
+                                            <br/>
+                                            <t t-esc="doc.partner_id.zip or ''"/> <t t-esc="doc.partner_id.city or ''"/>
+                                            <t t-if="doc.partner_id.country_id"> — <t t-esc="doc.partner_id.country_id.name"/></t>
+                                        </t>
+                                    </td>
+                                </tr>
+                                <tr style="background:#f3f6fb;">
+                                    <td style="padding:6px;"><strong>Moteur (S/N)</strong></td>
+                                    <td style="padding:6px; font-family:monospace;">
+                                        <t t-esc="doc.lot_id.name if doc.lot_id else (doc.barcode or '-')"/>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Texte intro -->
+                            <p style="margin-top:14px; text-align:justify;">
+                                Lors du démontage du moteur de ce dossier ÉCHANGE STANDARD,
+                                les pièces suivantes ont été identifiées comme non prévues
+                                à la nomenclature et seront retournées au client :
+                            </p>
+
+                            <!-- Tableau -->
+                            <table style="width:100%; border-collapse:collapse; margin-top:8px;">
+                                <thead>
+                                    <tr style="background:#003D7A; color:#FFFFFF;">
+                                        <th style="border:1px solid #ccc; padding:6px; text-align:left; width:30%;">Produit</th>
+                                        <th style="border:1px solid #ccc; padding:6px; text-align:right; width:10%;">Qté</th>
+                                        <th style="border:1px solid #ccc; padding:6px; text-align:left; width:25%;">Lot / Référence</th>
+                                        <th style="border:1px solid #ccc; padding:6px; text-align:left; width:20%;">Motif / Description</th>
+                                        <th style="border:1px solid #ccc; padding:6px; text-align:left; width:15%;">Date déclaration</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <t t-if="overflow_lots">
+                                        <t t-foreach="overflow_lots" t-as="lot">
+                                            <tr>
+                                                <td style="border:1px solid #eee; padding:6px;">
+                                                    <t t-esc="lot.product_id.display_name if lot.product_id else '-'"/>
+                                                </td>
+                                                <td style="border:1px solid #eee; padding:6px; text-align:right;">
+                                                    <t t-esc="lot.product_qty or 1"/>
+                                                </td>
+                                                <td style="border:1px solid #eee; padding:6px; font-family:monospace;">
+                                                    <t t-esc="lot.name or '-'"/>
+                                                </td>
+                                                <td style="border:1px solid #eee; padding:6px;">
+                                                    <t t-esc="lot.note or 'Pièce non prévue à la nomenclature'"/>
+                                                </td>
+                                                <td style="border:1px solid #eee; padding:6px;">
+                                                    <t t-if="lot.create_date">
+                                                        <t t-esc="lot.create_date.strftime('%d/%m/%Y')"/>
+                                                    </t>
+                                                    <t t-else="">-</t>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </t>
+                                    <t t-if="not overflow_lots">
+                                        <tr>
+                                            <td colspan="5" style="border:1px solid #eee; padding:10px; text-align:center; font-style:italic; color:#888;">
+                                                Aucune pièce en trop déclarée pour ce dossier.
+                                            </td>
+                                        </tr>
+                                    </t>
+                                </tbody>
+                            </table>
+
+                            <!-- Avertissement -->
+                            <p style="margin-top:14px; font-size:10px; color:#555; font-style:italic;">
+                                Ces pièces sont conservées en stock tampon « Pièces en trop »
+                                jusqu'à instruction du client. À défaut de réponse sous 30 jours,
+                                elles pourront être recyclées selon les conditions générales de
+                                service Flat Experts.
+                            </p>
+
+                            <!-- Footer signature -->
+                            <div style="margin-top:30px; border-top:1px solid #ccc; padding-top:14px;">
+                                <table style="width:100%;">
+                                    <tr>
+                                        <td style="padding:8px; vertical-align:top; width:50%;">
+                                            <strong>Atelier :</strong><br/>
+                                            <span style="font-size:10px;">CHECK ENGINE — Direction de production</span>
+                                            <div style="margin-top:18mm;">_______________________________</div>
+                                        </td>
+                                        <td style="padding:8px; vertical-align:top; width:50%;">
+                                            <strong>Bon pour réception, Client :</strong><br/>
+                                            <span style="font-size:10px;">
+                                                Date : ___/___/_____
+                                            </span>
+                                            <div style="margin-top:18mm;">Signature client : ____________________</div>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+    </data>
+</odoo>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!--
+            Plan 06 Magasin & Constructibilite - Job 1
+            =========================================
+            Groupes metier "chef d'orchestre magasin" et "manager moteur".
+            Ils sont reutilises par les jobs suivants (RFQ workflow, dashboard,
+            wizard reconstruction). On les pose ici pour debloquer la suite.
+            noupdate=1 : le mapping users/groups reste manuel cote admin.
+        -->
+
+        <record id="module_category_engine_workshop" model="ir.module.category">
+            <field name="name">Engine Workshop</field>
+            <field name="description">Acces aux fonctions CHECK ENGINE (matching, ES, magasin, garantie).</field>
+            <field name="sequence">20</field>
+        </record>
+
+        <!-- group_engine_user / group_engine_technician / group_engine_commercial
+             sont definis dans security/engine_groups.xml (charge avant ce fichier). -->
+
+        <record id="group_engine_magasin_manager" model="res.groups">
+            <field name="name">Engine Workshop / Magasin Manager</field>
+<field name="implied_ids" eval="[(4, ref('group_engine_technician'))]"/>
+            <field name="comment">Chef d'orchestre magasin : pilotage stock composants, reconstruction ES, RFQ fournisseurs.</field>
+        </record>
+
+        <record id="group_engine_manager" model="res.groups">
+            <field name="name">Engine Workshop / Manager</field>
+<field name="implied_ids" eval="[(4, ref('group_engine_magasin_manager'))]"/>
+            <field name="comment">Manager moteur : valide les RFQ, supervise l'ensemble du flux atelier.</field>
+        </record>
+
+    </data>
+</odoo>

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v3.25-t/u : affiche les champs métier (Dossier / Type d'OF / Série
+         moteur / Modèle moteur) en form facture, uniquement pour la société
+         CHECK ENGINE (engine_workshop_enabled=True). Pour Flat Experts SAS
+         ou GmbH, la facture reste native. -->
+
+    <record id="view_account_move_form_engine" model="ir.ui.view">
+        <field name="name">account.move.form.engine</field>
+        <field name="model">account.move</field>
+        <field name="inherit_id" ref="account.view_move_form"/>
+        <field name="arch" type="xml">
+            <!-- Champs invisibles nécessaires pour les conditions invisible -->
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="company_engine_workshop_enabled" invisible="1"/>
+                <field name="engine_dossier_id" invisible="1"/>
+            </xpath>
+
+            <!-- Group "CHECK ENGINE" placé AVANT le notebook (= en pleine
+                 largeur sous les colonnes Client/Dates natives).
+                 Note : Odoo n'accepte pas un <group> à l'intérieur d'un
+                 <notebook> (qui n'attend que des <page>), donc position
+                 "before notebook" et non "before page". -->
+            <xpath expr="//notebook" position="before">
+                <group string="CHECK ENGINE"
+                       invisible="not company_engine_workshop_enabled or not engine_dossier_id">
+                    <group>
+                        <field name="engine_dossier_id"
+                               readonly="1"
+                               options="{'no_open': False, 'no_create': True}"/>
+                        <field name="engine_type_OF" readonly="1"/>
+                    </group>
+                    <group>
+                        <field name="engine_motor_serie_id" readonly="1"/>
+                        <field name="engine_motor_model_id"
+                               readonly="1"
+                               invisible="not engine_motor_model_id"/>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,160 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_unified_reception_wizard_form" model="ir.ui.view">
+        <field name="name">engine.unified.reception.wizard.form</field>
+        <field name="model">engine.unified.reception.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Réception moteur">
+                <div class="alert alert-info p-2" role="alert">
+                    <strong>Réception physique du moteur.</strong>
+                    Remplissez les sections ci-dessous puis cliquez sur
+                    <em>« Valider la réception »</em>.
+                </div>
+                <!-- Badge contextuel ES vs Matching (audit ES Q5 2026-04-27) -->
+                <div class="alert alert-success p-2 d-flex align-items-center"
+                     role="alert"
+                     invisible="dossier_type_of != 'ES'">
+                    <i class="fa fa-exchange me-2" title="Echange Standard"/>
+                    <strong class="me-2">Échange Standard :</strong>
+                    moteur ancien client à valoriser (pas de remontage en
+                    fin de Pré-OF — pièces récupérées vers pool magasin).
+                </div>
+                <div class="alert alert-primary p-2 d-flex align-items-center"
+                     role="alert"
+                     invisible="dossier_type_of != 'MATCHING'">
+                    <i class="fa fa-wrench me-2" title="Matching"/>
+                    <strong class="me-2">Matching :</strong>
+                    moteur client à réparer puis renvoyer.
+                </div>
+                <div class="alert alert-secondary p-2 d-flex align-items-center"
+                     role="alert"
+                     invisible="dossier_type_of not in ('USINAGE', 'GARANTIE')">
+                    <i class="fa fa-cog me-2"/>
+                    <strong class="me-2">
+                        <field name="dossier_type_of" readonly="1" nolabel="1"/> :
+                    </strong>
+                    flux dédié — voir dossier pour détails.
+                </div>
+                <sheet>
+                    <field name="picking_id" invisible="1"/>
+                    <field name="dossier_id" invisible="1"/>
+                    <field name="sale_id" invisible="1"/>
+                    <field name="dossier_type_of" invisible="1"/>
+
+                    <group>
+                        <field name="sale_id" readonly="1" invisible="not sale_id"/>
+                        <field name="dossier_owner_id" readonly="1"
+                               string="Propriétaire moteur (dossier)"/>
+                    </group>
+                    <div class="alert alert-light p-2" role="alert"
+                         invisible="not dossier_owner_id">
+                        <i class="fa fa-info-circle me-1"/>
+                        Propriétaire saisi sur le dossier (modifiable là-bas) ; propagé aux pièces au démontage.
+                    </div>
+                    <field name="existing_lot_id" invisible="1"/>
+                    <field name="motor_exists" invisible="1"/>
+
+                    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                    <!-- 1. Moteur -->
+                    <separator string="① Moteur"/>
+                    <!-- v3.11.66 (2026-05-09) : 1 seul champ VIN.
+                         Saisie clavier OU scan QR vont dans le même input.
+                         Compute auto-détecte si le VIN existe déjà → reuse,
+                         sinon création à la validation. -->
+                    <group>
+                        <group>
+                            <field name="lot_name"
+                                   placeholder="VIN (saisie clavier ou scan QR)..."
+                                   required="not motor_exists"/>
+                            <field name="motor_serie_id"
+                                   options="{'no_create': True}"
+                                   required="not motor_exists"/>
+                            <field name="motor_model_id"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="motor_exists" invisible="1"/>
+                            <field name="existing_lot_id" invisible="1"/>
+                            <span invisible="not motor_exists" class="alert alert-success p-2 d-inline-block">
+                                <i class="fa fa-check"/>
+                                <strong> Moteur déjà connu</strong> :
+                                <field name="existing_lot_id" readonly="1" nolabel="1" class="oe_inline"/>
+                            </span>
+                            <span invisible="motor_exists or not lot_name" class="alert alert-warning p-2 d-inline-block">
+                                <i class="fa fa-info-circle"/>
+                                Nouveau moteur — sera créé à la validation.
+                            </span>
+                        </group>
+                    </group>
+
+                    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                    <!-- 2. État visuel -->
+                    <separator string="② État visuel"/>
+                    <group>
+                        <field name="visual_state_preset"
+                               widget="radio" options="{'horizontal': false}"/>
+                        <field name="visual_state"
+                               invisible="visual_state_preset != 'other'"
+                               placeholder="Précisez l'état du moteur..."/>
+                    </group>
+
+                    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                    <!-- 3. Accessoires (D14 : drop 6 booleans, free text seul) -->
+                    <separator string="③ Accessoires présents"/>
+                    <group>
+                        <field name="has_other_accessories" nolabel="1"
+                               placeholder="Liste des accessoires reçus avec le moteur (démarreur, alternateur, pompe à eau, distributeur, coquille, volant moteur, autres...)"/>
+                    </group>
+
+                    <!-- ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ -->
+                    <!-- 4. Photos -->
+                    <separator string="④ Photos de réception"/>
+                    <div class="alert alert-light border" role="alert">
+                        <i class="fa fa-camera me-1"/>
+                        <strong>Sur mobile/tablette</strong> : tap sur la zone image →
+                        <em>"Appareil photo"</em> pour photographier directement.
+                        <strong>Au moins une photo obligatoire.</strong>
+                        Photos 2 et 3 optionnelles.
+                    </div>
+                    <group>
+                        <group string="Photo 1 (obligatoire)">
+                            <field name="photo" widget="image"
+                                   filename="photo_filename"
+                                   options="{'preview_image': 'photo', 'size': [300, 300]}"/>
+                            <field name="photo_filename" invisible="1"/>
+                        </group>
+                        <group string="Photo 2 (optionnelle)">
+                            <field name="photo_2" widget="image"
+                                   filename="photo_2_filename"
+                                   options="{'preview_image': 'photo_2', 'size': [300, 300]}"/>
+                            <field name="photo_2_filename" invisible="1"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Photo 3 (optionnelle)">
+                            <field name="photo_3" widget="image"
+                                   filename="photo_3_filename"
+                                   options="{'preview_image': 'photo_3', 'size': [300, 300]}"/>
+                            <field name="photo_3_filename" invisible="1"/>
+                        </group>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_complete_reception" type="object"
+                            string="Valider la réception"
+                            class="btn-primary"/>
+                    <button special="cancel" string="Annuler"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_unified_reception_wizard" model="ir.actions.act_window">
+        <field name="name">Réception moteur</field>
+        <field name="res_model">engine.unified.reception.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

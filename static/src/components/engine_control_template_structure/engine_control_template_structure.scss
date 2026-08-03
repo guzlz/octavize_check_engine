@@ -1,0 +1,500 @@
+/* v3.23-q2 : refonte template admin en tableau dense — réutilise pattern session */
+/* v3.23-q20 : drag-and-drop natif via useSortable. Handles grises au repos,
+   foncées au hover. Curseur grab/grabbing. Placeholder ligne pointillée. */
+
+.o_engine_control_structure {
+
+    /* v3.23-q32+q33 : toolbar sticky en haut du form quand on scrolle.
+       top: 50px pour se placer sous le header form Odoo (.o_form_statusbar
+       fait ~49px).
+       v3.23-q34 : background neutre + backdrop-filter blur pour s'adapter
+       au thème clair/sombre (le fix précédent var(--bs-body-bg, #fff)
+       restait blanc en dark mode car la variable Bootstrap n'est pas
+       redéfinie par Odoo en dark theme, cf feedback_odoo19_dark_mode_scss).
+       Le blur de 10px sur le contenu qui scrolle dessous suffit pour
+       garantir la lisibilité de la toolbar (effet "verre dépoli"). */
+    .o_engine_sticky_toolbar {
+        position: sticky;
+        top: 50px;
+        z-index: 5;
+        background-color: rgba(128, 128, 128, 0.12);
+        backdrop-filter: blur(10px) saturate(150%);
+        -webkit-backdrop-filter: blur(10px) saturate(150%);
+        padding: 8px 4px;
+        margin: 0 -4px 8px -4px !important;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+        /* v3.23-q50 : flex-wrap pour permettre aux boutons de passer à la
+           ligne sur tablette/smartphone étroit. Sans ça, sur < 600px les
+           boutons Ajouter/Annuler/Enregistrer débordent du sticky bar. */
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+
+    /* v3.23-r4 : style unifié pour les 3 boutons handle DnD
+       (section / PG / ligne). Tous sont des <button> btn-sm avec
+       fond violet clair + border + cursor grab + hover scale. */
+    button.o_engine_section_handle,
+    button.o_engine_pg_handle,
+    button.o_engine_line_handle {
+        cursor: grab;
+        padding: 3px 8px;
+        font-size: 0.95rem;
+        line-height: 1;
+        color: var(--bs-primary, #875A7B) !important;
+        background: rgba(135, 90, 123, 0.08);
+        border: 1px solid rgba(135, 90, 123, 0.25);
+        border-radius: 4px;
+        opacity: 1;
+        transition: background-color 0.1s ease, transform 0.1s ease;
+        flex-shrink: 0;
+
+        &:hover {
+            background: rgba(135, 90, 123, 0.18);
+            transform: scale(1.05);
+        }
+
+        &:active {
+            cursor: grabbing;
+        }
+
+        i.fa {
+            pointer-events: none;
+        }
+    }
+
+    /* Section handle un peu plus grand (bandeau plus haut). */
+    button.o_engine_section_handle {
+        padding: 5px 10px;
+        font-size: 1.05rem;
+    }
+
+    /* v3.23-r3 : handle ligne en vrai bouton btn-sm clairement visible. */
+    .o_engine_line_indent_cell {
+        white-space: nowrap;
+    }
+
+    /* v3.23-r2 : PG header row stable en thead. Léger fond + séparateur
+       sous-jacent pour le démarquer des rows de saisie.
+       v19.0.29.0.34 : couleur plus marquée pour mieux repérer les lignes
+       "produit" parmi les sous-contrôles (demande Augustin 2026-05-19).
+       Reste discret (8% opacity + bordure 3px) — pas flashy. */
+    .o_engine_pg_header_row {
+        background: rgba(135, 90, 123, 0.13);
+
+        td {
+            border-top: 1px solid rgba(135, 90, 123, 0.35) !important;
+            border-bottom: 3px solid rgba(135, 90, 123, 0.40) !important;
+            padding: 10px 8px !important;
+            font-weight: 500;
+        }
+    }
+
+    /* Header table (sans body) — partage colgroup avec les tables PG. */
+    .o_engine_dense_header {
+        margin-bottom: 0 !important;
+
+        thead th:first-child {
+            /* col handle : invisible mais réserve l'espace */
+            background: transparent;
+        }
+    }
+
+    /* Container drag PGs — espacement uniforme entre les tables sortables. */
+    .o_engine_pg_list {
+        .o_engine_sortable_pg {
+            transition: box-shadow 0.15s ease;
+
+            &:hover .o_engine_pg_handle {
+                opacity: 1;
+            }
+        }
+    }
+
+    /* Container drag sections enfants — léger indent pour hiérarchie. */
+    .o_engine_section_children {
+        margin-left: 1.25rem;
+        border-left: 2px dashed rgba(128, 128, 128, 0.2);
+        padding-left: 0.5rem;
+
+        &:empty {
+            border-left: none;
+            margin-left: 0;
+            padding-left: 0;
+        }
+    }
+}
+
+/* Placeholder de drop (cf useSortable placeholderClasses) — affichage global
+   car ajouté au DOM en dehors de la portée scss locale du widget. */
+.o_engine_drop_placeholder {
+    background: rgba(135, 90, 123, 0.08) !important;
+    border: 2px dashed rgba(135, 90, 123, 0.45) !important;
+    border-radius: 4px;
+    box-shadow: none !important;
+}
+
+/* v3.23-r5 : pendant le drag, on masque le contenu nested des sections (et
+   des PGs) pour que la prévisualisation flottante reste compacte. Sinon
+   une section entière (avec ses PGs + tables + sous-sections récursives)
+   se retrouve à flotter à côté du curseur et masque tout le layout, donnant
+   une impression de chaos visuel. */
+.o_engine_sortable_section.o_dragged {
+    opacity: 0.92;
+    background: rgba(135, 90, 123, 0.18);
+    border: 2px solid rgba(135, 90, 123, 0.55);
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+
+    > .o_engine_section_children,
+    > .o_engine_dense_header,
+    > .o_engine_pg_list,
+    > div.mt-2.mb-3 {
+        display: none !important;
+    }
+}
+
+.o_engine_sortable_pg.o_dragged {
+    opacity: 0.92;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+    border-radius: 6px;
+    overflow: hidden;
+
+    /* Garde uniquement le header (thead avec combo + handle), masque les
+       tbodies (lignes de contrôle) pour rester compact pendant le drag. */
+    > table > tbody {
+        display: none !important;
+    }
+}
+
+.o_engine_sortable_row.o_dragged {
+    opacity: 0.92;
+    background: rgba(135, 90, 123, 0.15) !important;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+
+.o_engine_control_structure {
+
+    .o_engine_section_band {
+        border-bottom: 2px solid rgba(135, 90, 123, 0.6);
+        padding-bottom: 6px;
+        /* v3.23-q50 : flex-wrap pour que sur tablette/smartphone étroit,
+           le bouton "+ sous-section" et la trash passent sous l'input nom
+           de section au lieu d'écraser l'input. */
+        flex-wrap: wrap;
+        row-gap: 4px;
+
+        .o_engine_section_band_badge {
+            font-size: 0.95rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: inherit;
+
+            i.fa {
+                color: rgba(135, 90, 123, 0.9);
+            }
+        }
+    }
+
+    .o_engine_dense_table {
+        background: transparent;
+        color: inherit;
+        table-layout: fixed;  /* v3.23-q21 : respecte les widths du colgroup */
+
+        thead th {
+            background: rgba(128, 128, 128, 0.18);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: inherit;
+            opacity: 0.85;
+            padding: 3px 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* v3.23-q26 : tighter padding-left sur la 1ère col de contenu
+           (PRODUIT BOM, juste après la col handle) pour rapprocher les
+           noms du bord gauche du tableau. */
+        thead th:nth-child(2),
+        tbody td:nth-child(2) {
+            padding-left: 2px;
+        }
+
+        tbody td {
+            padding: 3px 6px;  /* v3.23-q21 : -1px vertical, -2px horizontal */
+            vertical-align: middle;
+            font-size: 0.88rem;
+            background: transparent;
+            /* v3.23-q25 : retiré 'overflow: hidden' (q21) — il clippait le
+               dropdown combo des inputs PRODUIT BOM. table-layout: fixed
+               suffit pour contraindre la largeur des cellules. */
+        }
+
+        tr.o_engine_pg_odd td {
+            background-color: rgba(128, 128, 128, 0.04);
+        }
+        tr.o_engine_pg_even td {
+            background-color: transparent;
+        }
+
+        /* Col handle (1ère col) : sans padding pour maximiser l'espace utile */
+        .o_engine_line_handle_col {
+            padding: 0 !important;
+        }
+
+        input.form-control-sm {
+            border-color: rgba(128, 128, 128, 0.3);
+            background: transparent;
+            color: inherit;
+            min-width: 0;  /* v3.23-q21 : était 70px → forçait débordement */
+
+            &:hover {
+                border-color: rgba(128, 128, 128, 0.5);
+                background: rgba(128, 128, 128, 0.08);
+            }
+            &:focus {
+                border-color: var(--bs-primary, #875A7B);
+                background: rgba(128, 128, 128, 0.08);
+                box-shadow: 0 0 0 0.15rem rgba(135, 90, 123, 0.15);
+            }
+        }
+
+        .o_engine_tol_input {
+            min-width: 0;
+            max-width: 100%;
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* v3.23-q13 : grid tolérances avec labels visibles */
+        /* v3.23-q21 : gap réduit + min-width 0 sur input pour éviter overflow */
+        /* v3.23-q27 : inline-grid → shrinks à son contenu pour centrage td */
+        /* v3.23-q29 : cols 60px → 68px pour laisser respirer le dropdown 'mm' */
+        /* v3.23-q50 : grid auto-fit + minmax(60px, 1fr) → la grille se
+           reorganise toute seule selon la largeur de la cellule TOLÉRANCES :
+           desktop large = 4×1 inputs en ligne, tablette portrait ≈ 2×2,
+           smartphone ≈ 1×4 vertical. Aucun breakpoint, transition continue.
+           Switch de inline-grid à grid pour que la grille remplisse la
+           largeur disponible (cellule td au lieu de son contenu). */
+        .o_engine_tol_grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+            gap: 2px 4px;
+            text-align: left;  /* labels et inputs alignés à gauche dans chaque field */
+            width: 100%;
+
+            .o_engine_tol_field {
+                display: flex;
+                flex-direction: column;
+                min-width: 0;
+
+                .o_engine_tol_label {
+                    font-size: 0.65rem;
+                    text-transform: uppercase;
+                    letter-spacing: 0.3px;
+                    color: inherit;
+                    opacity: 0.7;
+                    margin-bottom: 1px;
+                    line-height: 1;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+
+                input.form-control-sm,
+                select.form-select-sm {
+                    width: 100%;
+                    padding: 2px 5px;
+                    font-size: 0.85rem;
+                    font-variant-numeric: tabular-nums;
+                    text-align: center;
+                }
+            }
+        }
+    }
+
+    .o_engine_metro_block {
+        margin-left: 1rem;
+        padding: 6px 10px;
+        border-left: 3px solid rgba(64, 144, 192, 0.5);
+        background: rgba(64, 144, 192, 0.05);
+        border-radius: 4px;
+
+        .o_engine_metro_title {
+            color: inherit;
+            opacity: 0.95;
+        }
+
+        .o_engine_metro_table {
+            background: transparent;
+            color: inherit;
+
+            thead th {
+                background: rgba(128, 128, 128, 0.15);
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                color: inherit;
+                opacity: 0.85;
+                padding: 3px 6px;
+            }
+
+            tbody td {
+                padding: 3px 6px;
+                vertical-align: middle;
+                background: transparent;
+            }
+
+            input.form-control-sm {
+                border-color: rgba(128, 128, 128, 0.3);
+                background: transparent;
+                color: inherit;
+            }
+        }
+    }
+
+    /* v3.23-q14 : input nombre de positions (cellule TYPE) — inline avec select v3.23-q22 */
+    .o_engine_pos_count_input {
+        width: 44px;
+        max-width: 44px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        padding: 2px 3px;
+        font-size: 0.85rem;
+    }
+
+    /* v3.24-t : input "Min" (required_min) — cellule Actions, multi-pos seulement */
+    .o_engine_required_min_input {
+        width: 44px;
+        max-width: 44px;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+        padding: 2px 3px;
+        font-size: 0.85rem;
+    }
+
+    /* v3.23-q11 : actions par ligne — q22 : compactage (2 boutons sans sep) */
+    .o_engine_row_actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 1px;
+
+        .btn-sm {
+            padding: 3px 5px;
+            border-radius: 4px;
+            background: transparent;
+            border: 1px solid transparent;
+            line-height: 1;
+            transition: all 0.1s ease;
+
+            i.fa {
+                font-size: 0.9rem;
+            }
+
+            &:hover {
+                background: rgba(128, 128, 128, 0.15);
+            }
+        }
+
+        .o_engine_action_add {
+            color: var(--bs-success, #28a745);
+            &:hover { background: rgba(40, 167, 69, 0.18); }
+        }
+
+        .o_engine_action_move {
+            color: var(--bs-secondary, #6c757d);
+        }
+
+        .o_engine_action_delete {
+            color: var(--bs-danger, #dc3545);
+            &:hover { background: rgba(220, 53, 69, 0.18); }
+        }
+
+        .o_engine_action_sep {
+            display: inline-block;
+            width: 1px;
+            height: 18px;
+            background: rgba(128, 128, 128, 0.35);
+            margin: 0 2px;
+        }
+    }
+
+    /* v3.23-q3 : boutons d'ajout en bas de section harmonisés */
+    .o_engine_add_buttons {
+        margin-top: 0.5rem;
+        margin-bottom: 1rem;
+        padding: 0.5rem;
+        background: rgba(128, 128, 128, 0.06);
+        border-radius: 4px;
+        border: 1px dashed rgba(128, 128, 128, 0.3);
+
+        .btn-sm {
+            font-size: 0.85rem;
+        }
+    }
+
+    /* Combo dropdown (v3.23-p, repris) */
+    .o_engine_combo {
+        /* v3.23-q28 : étire le combo dans son flex parent (cell PRODUIT BOM)
+           pour que l'input recherche atteigne la largeur de la cellule.
+           Sans ça, le combo prenait la largeur de son contenu (~165px)
+           et tronquait les longs noms produit. */
+        flex: 1 1 auto;
+        min-width: 0;
+
+        .o_engine_combo_dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 1050;
+            max-height: 280px;
+            overflow-y: auto;
+            margin-top: 2px;
+            min-width: 100%;
+
+            .dropdown-item {
+                white-space: normal;
+                cursor: pointer;
+            }
+        }
+    }
+}
+
+/* v3.23-q3 : Modal AddLineDialog / AddMultiposDialog (sub-component) */
+/* v3.23-q25 : le dropdown combo était clip par .modal-body overflow:auto.
+   Forçage overflow:visible sur modal-content + modal-body via les classes
+   passées en props (bodyClass / contentClass) au composant Dialog OWL. */
+.o_engine_add_dialog_content {
+    overflow: visible !important;
+}
+.o_engine_add_dialog_body {
+    overflow: visible !important;
+}
+
+.o_engine_add_dialog {
+    .form-label {
+        font-size: 0.85rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .o_engine_dlg_dropdown {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        z-index: 1100;
+        max-height: 250px;
+        overflow-y: auto;
+        margin-top: 2px;
+        min-width: 100%;
+
+        .dropdown-item {
+            white-space: normal;
+            cursor: pointer;
+        }
+    }
+}

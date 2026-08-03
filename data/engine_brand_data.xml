@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v19.0.38.81.0 — marque par défaut. L'admin ajoute les suivantes
+         (Maserati, Jaguar…) en UI : Catalogue > Marques moteur. noupdate pour
+         ne pas écraser un éventuel renommage. -->
+    <data noupdate="1">
+        <record id="engine_brand_porsche" model="engine.brand">
+            <field name="name">Porsche</field>
+            <field name="sequence">1</field>
+        </record>
+    </data>
+</odoo>

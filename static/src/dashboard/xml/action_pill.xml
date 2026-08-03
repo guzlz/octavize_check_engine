@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.ActionPill">
+    <button type="button"
+            t-attf-class="grev-action-pill variant-{{ variantClass }} size-{{ sizeClass }} {{ props.loading ? 'is-loading' : '' }} {{ props.disabled ? 'is-disabled' : '' }}"
+            t-att-disabled="props.disabled or props.loading ? 'disabled' : null"
+            t-att-aria-busy="props.loading ? 'true' : null"
+            t-att-title="props.title or props.label"
+            t-on-click="onPillClick">
+        <t t-if="props.loading">
+            <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+        </t>
+        <t t-elif="props.icon">
+            <i t-attf-class="fa {{ props.icon }}" aria-hidden="true"/>
+        </t>
+        <span t-esc="props.label"/>
+    </button>
+</t>
+
+</templates>

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardThresholdsPopup">
+    <div class="grev-dash-modal-backdrop" t-on-click="(ev) => this.onBackdropClick(ev)">
+        <div class="grev-dash-modal grev-dash-thresholds-popup" t-on-click.stop="() => {}">
+            <div class="grev-dash-modal-header">
+                <div class="grev-dash-modal-title">
+                    <i class="fa fa-sliders" title="" aria-label=""/>
+                    <span>Seuils stock</span>
+                    <t t-if="props.motorTemplate.name">
+                        <small class="grev-dash-modal-sub" t-esc="props.motorTemplate.name"/>
+                    </t>
+                </div>
+                <button class="grev-dash-modal-close"
+                        t-on-click="() => this.cancel()"
+                        title="Fermer"
+                        aria-label="Fermer">
+                    <i class="fa fa-times" title="" aria-label=""/>
+                </button>
+            </div>
+
+            <div class="grev-dash-modal-body">
+                <div class="grev-dash-thresholds-form">
+                    <div class="grev-dash-thresholds-field">
+                        <label>Stock minimum</label>
+                        <input type="number" min="0"
+                               t-att-value="state.stock_min"
+                               t-on-input="(ev) => this.onInput('stock_min', ev)"/>
+                    </div>
+                    <div class="grev-dash-thresholds-field">
+                        <label>Stock maximum</label>
+                        <input type="number" min="0"
+                               t-att-value="state.stock_max"
+                               t-on-input="(ev) => this.onInput('stock_max', ev)"/>
+                    </div>
+                    <div class="grev-dash-thresholds-field">
+                        <label>Cible</label>
+                        <input type="number" min="0"
+                               t-att-value="state.target_stock"
+                               t-on-input="(ev) => this.onInput('target_stock', ev)"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grev-dash-modal-footer">
+                <button class="grev-dash-btn"
+                        t-on-click="() => this.cancel()"
+                        t-att-disabled="state.saving">
+                    Annuler
+                </button>
+                <button class="grev-dash-btn grev-dash-btn-primary"
+                        t-on-click="() => this.save()"
+                        t-att-disabled="state.saving">
+                    <t t-if="state.saving">Enregistrement...</t>
+                    <t t-else="">Enregistrer</t>
+                </button>
+            </div>
+        </div>
+    </div>
+</t>
+
+</templates>

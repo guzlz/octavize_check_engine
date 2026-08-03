@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!--
+            v3.11.17 (2026-05-09) : drop des records demo state.history.
+            engine.statut.metier supprimé → les references statut_xxx ne
+            résolvent plus. Les demo records s'écrivaient avec old_state_id /
+            new_state_id (M2O) mais ces champs sont devenus old_state /
+            new_state Char (codes engine.dossier.state).
+            TODO v3.12 : reconstruire un seed demo state.history en Char si
+            nécessaire pour les démos.
+        -->
+    </data>
+</odoo>

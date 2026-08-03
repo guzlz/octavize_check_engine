@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ============================================================ -->
+        <!--   STOCK LOCATION — Pool magasin Flat (étagères A-N)          -->
+        <!--   Cf memory/project_archi_finale_matching_es.md, D12.        -->
+        <!--   Expose les 2 champs déclaratifs pour l'admin métier :      -->
+        <!--   - engine_subassembly_type                                  -->
+        <!--   - engine_repair_state_target                               -->
+        <!-- ============================================================ -->
+
+        <record id="view_stock_location_form_engine" model="ir.ui.view">
+            <field name="name">stock.location.form.engine</field>
+            <field name="model">stock.location</field>
+            <field name="inherit_id" ref="stock.view_location_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//group" position="after">
+                    <group string="Pool magasin Flat" name="engine_pool_magasin">
+                        <field name="engine_subassembly_type"/>
+                        <field name="engine_repair_state_target"/>
+                    </group>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- v19.0.38.34.0 — Règles de réassort : bouton « Fabriquer » quand la
+             route résolue est le reconditionnement (action='refurbish'), sinon
+             le « Commander » natif (pièces réellement achetées). -->
+        <record id="view_orderpoint_list_refurbish_button" model="ir.ui.view">
+            <field name="name">stock.warehouse.orderpoint.list.refurbish.button</field>
+            <field name="model">stock.warehouse.orderpoint</field>
+            <field name="inherit_id" ref="stock.view_warehouse_orderpoint_tree_editable"/>
+            <field name="arch" type="xml">
+                <button name="action_replenish" position="before">
+                    <field name="is_refurbish_route" column_invisible="True"/>
+                </button>
+                <button name="action_replenish" position="attributes">
+                    <attribute name="invisible">qty_to_order &lt;= 0.0 or is_refurbish_route</attribute>
+                </button>
+                <button name="action_replenish" position="after">
+                    <button name="action_replenish" string="Fabriquer" type="object"
+                            class="o_replenish_buttons" icon="fa-wrench"
+                            invisible="qty_to_order &lt;= 0.0 or not is_refurbish_route"/>
+                </button>
+            </field>
+        </record>
+
+        <!-- v19.0.38.35.2 — Filtres « À réassortir / Moteurs / Pièces » sur la
+             vue recherche des règles de réassort (utilisée par l'embed du
+             dashboard Magasin > Réassort). -->
+        <record id="view_orderpoint_search_engine_filters" model="ir.ui.view">
+            <field name="name">stock.warehouse.orderpoint.search.engine.filters</field>
+            <field name="model">stock.warehouse.orderpoint</field>
+            <field name="inherit_id" ref="stock.warehouse_orderpoint_search"/>
+            <field name="arch" type="xml">
+                <filter name="inactive" position="before">
+                    <filter string="À réassortir" name="filter_engine_to_reorder"
+                            domain="[('qty_to_order', '&gt;', 0.0)]"/>
+                    <separator/>
+                    <filter string="Moteurs" name="filter_engine_motors"
+                            domain="[('product_id.categ_id', 'child_of', %(octavize_check_engine.category_engine_motor)d)]"/>
+                    <filter string="Pièces (hors moteurs)" name="filter_engine_parts"
+                            domain="['!', ('product_id.categ_id', 'child_of', %(octavize_check_engine.category_engine_motor)d)]"/>
+                    <separator/>
+                </filter>
+            </field>
+        </record>
+    </data>
+</odoo>

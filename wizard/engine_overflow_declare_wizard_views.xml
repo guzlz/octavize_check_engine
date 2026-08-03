@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_overflow_declare_wizard_form" model="ir.ui.view">
+        <field name="name">engine.overflow.declare.wizard.form</field>
+        <field name="model">engine.overflow.declare.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Déclarer pièce en trop">
+                <sheet>
+                    <group>
+                        <field name="dossier_id" readonly="1"/>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="product_id"
+                                   options="{'no_create': True}"/>
+                            <field name="quantity"/>
+                        </group>
+                        <group>
+                            <field name="motif" widget="radio"/>
+                        </group>
+                    </group>
+                    <group string="Description">
+                        <field name="description" nolabel="1"
+                               placeholder="Précisions sur la pièce en trop..."/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_declare" type="object"
+                            string="Déclarer la pièce"
+                            class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_overflow_declare_wizard" model="ir.actions.act_window">
+        <field name="name">Déclarer pièce en trop</field>
+        <field name="res_model">engine.overflow.declare.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

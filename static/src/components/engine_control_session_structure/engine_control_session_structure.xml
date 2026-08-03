@@ -1,0 +1,872 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- v3.23-q : refonte UI session en tableau dense plat par section.
+         Sections fixes (pas de toggle), 1 ligne par (produit × contrôle).
+         Métrologie multi-positions affichée en bloc table séparé sous le bloc
+         des lignes simples de la section concernée. -->
+
+    <!-- Sub-template : ligne d'une cellule "Saisie" selon input_type.
+         v3.23-q4 : si row.sub.position_count > 1, affiche N inputs inline
+         (1 par position) AU LIEU d'un bloc multi-pos séparé.
+         v19.0.31.0.17 : si row.compactPieces, affiche N inputs (un par
+         piece_index) côte à côte — variante du multipos pour les PGs avec
+         "Critère pliable" coché. -->
+    <t t-name="octavize_check_engine.SessionCellSaisie">
+        <!-- v19.0.31.0.17 : mode COMPACT — N pièces côte à côte sur la
+             même cellule SAISIE. Chaque pièce a son propre input/pill
+             (un par piece_index). Le label sous chaque cellule porte
+             l'indice de pièce (P1, P2, P3...) pour repérage rapide. -->
+        <t t-if="row.compactPieces">
+            <div class="o_engine_multipos_row"
+                 t-att-style="getMultiposGridStyle(row.pieceCells.length, row.line.input_type)">
+                <t t-foreach="row.pieceCells" t-as="cell" t-key="cell.line.id">
+                    <t t-set="m" t-value="cell.measure"/>
+                    <div t-att-class="'o_engine_multipos_cell' + positionMissingClass(cell.line)">
+                        <span class="o_engine_pos_label small text-muted d-block"
+                              t-att-title="cell.pieceLabel">
+                            P<t t-esc="cell.pieceIndex"/>
+                        </span>
+                        <!-- Measure : input numérique + unité + normes -->
+                        <t t-if="m and row.line.input_type === 'measure'">
+                            <div class="d-inline-flex align-items-center flex-nowrap o_engine_measure_inline">
+                                <input type="number" step="0.001"
+                                       class="form-control form-control-sm text-center"
+                                       t-att-value="m.value_measure"
+                                       t-att-disabled="isReadonly ? 'disabled' : null"
+                                       t-on-change="(ev) => this.onMeasureFloatChange(m, 'value_measure', ev)"/>
+                                <span t-if="m.snapshot_tolerance_unit"
+                                      class="text-muted small o_engine_unit"
+                                      t-esc="m.snapshot_tolerance_unit"/>
+                            </div>
+                            <div t-if="m.snapshot_tolerance_keep_min or m.snapshot_tolerance_keep_max"
+                                 class="o_engine_norm_range">
+                                <t t-esc="m.snapshot_tolerance_keep_min"/>
+                                → <t t-esc="m.snapshot_tolerance_keep_max"/>
+                            </div>
+                        </t>
+                        <!-- Selection : 3 boutons compact horizontaux -->
+                        <div t-if="m and row.line.input_type === 'selection'"
+                             class="btn-group btn-group-sm o_engine_pill_group_compact" role="group">
+                            <t t-foreach="row.line.options" t-as="opt" t-key="opt.id">
+                                <button type="button"
+                                        t-att-class="'btn o_engine_pill_compact ' + (m.value_option_id and m.value_option_id[0] === opt.id ? 'btn-' + getVerdictBgClass(opt.verdict_mapping) : 'btn-outline-' + getVerdictBgClass(opt.verdict_mapping))"
+                                        t-att-disabled="isReadonly ? 'disabled' : null"
+                                        t-att-title="opt.name"
+                                        t-on-click="() => this.onMeasureOptionPick(m, opt)">
+                                    <i t-att-class="getVerdictIconClass(opt.verdict_mapping)"/>
+                                </button>
+                            </t>
+                        </div>
+                        <!-- Boolean : GO / NO-GO horizontaux compact -->
+                        <div t-if="m and row.line.input_type === 'boolean'"
+                             class="btn-group btn-group-sm o_engine_pill_group_compact" role="group">
+                            <button type="button"
+                                    t-att-class="'btn o_engine_pill_compact ' + (m.value_boolean ? 'btn-success' : 'btn-outline-success')"
+                                    t-att-disabled="isReadonly ? 'disabled' : null"
+                                    t-on-click="() => this.onMeasureBooleanPick(m, true)"
+                                    title="GO">
+                                <i class="fa fa-check"/>
+                            </button>
+                            <button type="button"
+                                    t-att-class="'btn o_engine_pill_compact ' + (m.value_boolean === false and m.measure_verdict === 'replace' ? 'btn-danger' : 'btn-outline-danger')"
+                                    t-att-disabled="isReadonly ? 'disabled' : null"
+                                    t-on-click="() => this.onMeasureBooleanPick(m, false)"
+                                    title="NO-GO">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
+                        <!-- Text -->
+                        <input t-if="m and row.line.input_type === 'text'"
+                               type="text"
+                               class="form-control form-control-sm"
+                               t-att-value="m.value_text"
+                               t-att-disabled="isReadonly ? 'disabled' : null"
+                               t-on-blur="(ev) => this.onMeasureTextBlur(m, ev)"/>
+                        <!-- Photo (compact : bouton + thumbs réduits) -->
+                        <div t-if="m and row.line.input_type === 'photo'"
+                             class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-center">
+                            <input type="file" accept="image/*" multiple="true"
+                                   class="d-none"
+                                   t-att-id="'photo-input-' + m.id"
+                                   t-on-change="(ev) => this.onMeasurePhotoUpload(m, ev)"/>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-primary"
+                                    t-att-disabled="isReadonly ? 'disabled' : null"
+                                    t-on-click="() => this.openPhotoPicker(m.id)"
+                                    title="Téléverser une ou plusieurs photos">
+                                <i class="fa fa-camera"/>
+                            </button>
+                            <t t-foreach="m.photo_ids || []" t-as="aid" t-key="aid">
+                                <img t-att-src="'/web/image/' + aid + '/32x32'"
+                                     class="rounded border"
+                                     style="width: 28px; height: 28px; object-fit: cover; cursor: pointer;"
+                                     t-on-click="() => this.onMeasurePhotoZoom(aid)"/>
+                            </t>
+                        </div>
+                        <span t-if="!m" class="text-muted small">—</span>
+                    </div>
+                </t>
+            </div>
+        </t>
+        <!-- v3.23-q45 : refonte sémantique. Les session lines sont
+             pré-multipliées par piece_index (1 line par pièce). Donc le
+             SAISIE rend juste les measures de la line courante :
+             - multi-pos (line.position_count > 1) → N inputs flex row
+               (= N points de mesure sur 1 pièce, ex: 3 cyl d'1 culasse)
+             - sinon → 1 input single
+             "Contrôle par pièce" n'affecte plus la SAISIE (rowsplit déjà fait
+             dans getRowsForSection via piece_index).
+             v19.0.38.185.0 : le nb de positions est PAR LIGNE (row.line.*),
+             dérivé des measures réelles — plus du sous-tableau (row.sub.*). -->
+        <!-- Multi-positions internes : grid responsive auto-fit (cf SCSS).
+             v3.24-l-bis : drop d-flex/flex-wrap qui surchargeaient le grid
+             SCSS. Maintenant 3 cellules min/row (auto-fit minmax 160px),
+             4-5/row sur grand écran. Drop btn-group-vertical sur les pill
+             groups : Bootstrap forçait flex-direction:column qui empilait
+             les 3 boutons keep/repair/replace verticalement. -->
+        <t t-elif="row.line.position_count > 1">
+            <div class="o_engine_multipos_row"
+                 t-att-style="getMultiposGridStyle(row.line.position_count, row.line.input_type)">
+                <t t-foreach="row.line.position_labels" t-as="poslabel" t-key="poslabel_index">
+                    <t t-set="pos" t-value="poslabel_index + 1"/>
+                    <t t-set="m" t-value="getMeasureForPosition(row.line, pos)"/>
+                    <div class="o_engine_multipos_cell">
+                        <span class="o_engine_pos_label small text-muted d-block">
+                            <t t-esc="poslabel"/>
+                        </span>
+                        <!-- Measure : input numérique + unité.
+                             v3.24-r (2026-05-15) : affichage des normes
+                             keep_min → keep_max sous l'input pour que
+                             l'opérateur sache la cible (cf rectif). -->
+                        <t t-if="m and row.line.input_type === 'measure'">
+                            <div class="d-inline-flex align-items-center flex-nowrap o_engine_measure_inline">
+                                <input type="number" step="0.001"
+                                       class="form-control form-control-sm text-center"
+                                       t-att-value="m.value_measure"
+                                       t-att-disabled="isReadonly ? 'disabled' : null"
+                                       t-on-change="(ev) => this.onMeasureFloatChange(m, 'value_measure', ev)"/>
+                                <span t-if="m.snapshot_tolerance_unit"
+                                      class="text-muted small o_engine_unit"
+                                      t-esc="m.snapshot_tolerance_unit"/>
+                            </div>
+                            <div t-if="m.snapshot_tolerance_keep_min or m.snapshot_tolerance_keep_max"
+                                 class="o_engine_norm_range">
+                                <t t-esc="m.snapshot_tolerance_keep_min"/>
+                                → <t t-esc="m.snapshot_tolerance_keep_max"/>
+                            </div>
+                        </t>
+                        <!-- Selection : 3 boutons compact horizontaux -->
+                        <div t-if="m and row.line.input_type === 'selection'"
+                             class="btn-group btn-group-sm o_engine_pill_group_compact" role="group">
+                            <t t-foreach="row.line.options" t-as="opt" t-key="opt.id">
+                                <button type="button"
+                                        t-att-class="'btn o_engine_pill_compact ' + (m.value_option_id and m.value_option_id[0] === opt.id ? 'btn-' + getVerdictBgClass(opt.verdict_mapping) : 'btn-outline-' + getVerdictBgClass(opt.verdict_mapping))"
+                                        t-att-disabled="isReadonly ? 'disabled' : null"
+                                        t-att-title="opt.name"
+                                        t-on-click="() => this.onMeasureOptionPick(m, opt)">
+                                    <i t-att-class="getVerdictIconClass(opt.verdict_mapping)"/>
+                                </button>
+                            </t>
+                        </div>
+                        <!-- Boolean : GO / NO-GO horizontaux compact -->
+                        <div t-if="m and row.line.input_type === 'boolean'"
+                             class="btn-group btn-group-sm o_engine_pill_group_compact" role="group">
+                            <button type="button"
+                                    t-att-class="'btn o_engine_pill_compact ' + (m.value_boolean ? 'btn-success' : 'btn-outline-success')"
+                                    t-att-disabled="isReadonly ? 'disabled' : null"
+                                    t-on-click="() => this.onMeasureBooleanPick(m, true)"
+                                    title="GO">
+                                <i class="fa fa-check"/>
+                            </button>
+                            <button type="button"
+                                    t-att-class="'btn o_engine_pill_compact ' + (m.value_boolean === false and m.measure_verdict === 'replace' ? 'btn-danger' : 'btn-outline-danger')"
+                                    t-att-disabled="isReadonly ? 'disabled' : null"
+                                    t-on-click="() => this.onMeasureBooleanPick(m, false)"
+                                    title="NO-GO">
+                                <i class="fa fa-times"/>
+                            </button>
+                        </div>
+                        <!-- Text -->
+                        <input t-if="m and row.line.input_type === 'text'"
+                               type="text"
+                               class="form-control form-control-sm"
+                               t-att-value="m.value_text"
+                               t-att-disabled="isReadonly ? 'disabled' : null"
+                               t-on-blur="(ev) => this.onMeasureTextBlur(m, ev)"/>
+                        <span t-if="!m" class="text-muted small">—</span>
+                    </div>
+                </t>
+            </div>
+        </t>
+
+        <!-- v3.23-q45 : Mode séquentiel q39 retiré (était un workaround pour
+             l'ancienne sémantique fausse de separate_parts). Avec piece_index,
+             les pièces sont déjà des lignes pré-créées, plus besoin de +Saisir. -->
+
+        <!-- Single-position : 1 saisie centrée selon input_type -->
+        <t t-else="">
+            <div t-if="row.line.input_type === 'selection' and row.measure"
+                 class="btn-group btn-group-sm o_engine_pill_group" role="group">
+                <t t-foreach="row.line.options" t-as="opt" t-key="opt.id">
+                    <button type="button"
+                            t-att-class="'btn o_engine_pill ' + (row.measure.value_option_id and row.measure.value_option_id[0] === opt.id ? 'btn-' + getVerdictBgClass(opt.verdict_mapping) : 'btn-outline-' + getVerdictBgClass(opt.verdict_mapping))"
+                            t-att-disabled="isReadonly ? 'disabled' : null"
+                            t-att-title="opt.name"
+                            t-on-click="() => this.onMeasureOptionPick(row.measure, opt)">
+                        <i t-att-class="getVerdictIconClass(opt.verdict_mapping)"/>
+                    </button>
+                </t>
+            </div>
+
+            <div t-if="row.line.input_type === 'boolean' and row.measure"
+                 class="btn-group btn-group-sm o_engine_pill_group" role="group">
+                <button type="button"
+                        t-att-class="'btn o_engine_pill ' + (row.measure.value_boolean ? 'btn-success' : 'btn-outline-success')"
+                        t-att-disabled="isReadonly ? 'disabled' : null"
+                        t-on-click="() => this.onMeasureBooleanPick(row.measure, true)"
+                        title="GO — conforme">
+                    <i class="fa fa-check"/>
+                </button>
+                <button type="button"
+                        t-att-class="'btn o_engine_pill ' + (row.measure.value_boolean === false and row.measure.measure_verdict === 'replace' ? 'btn-danger' : 'btn-outline-danger')"
+                        t-att-disabled="isReadonly ? 'disabled' : null"
+                        t-on-click="() => this.onMeasureBooleanPick(row.measure, false)"
+                        title="NO-GO">
+                    <i class="fa fa-times"/>
+                </button>
+            </div>
+
+            <!-- v3.24-r (2026-05-15) : affichage normes sous l'input single. -->
+            <t t-if="row.line.input_type === 'measure' and row.measure">
+                <div class="d-flex justify-content-center align-items-center flex-nowrap o_engine_measure_inline">
+                    <input type="number" step="0.001"
+                           class="form-control form-control-sm text-center o_engine_single_input"
+                           t-att-value="row.measure.value_measure"
+                           t-att-disabled="isReadonly ? 'disabled' : null"
+                           t-on-change="(ev) => this.onMeasureFloatChange(row.measure, 'value_measure', ev)"/>
+                    <span t-if="row.measure.snapshot_tolerance_unit"
+                          class="text-muted small o_engine_unit"
+                          t-esc="row.measure.snapshot_tolerance_unit"/>
+                </div>
+                <div t-if="row.measure.snapshot_tolerance_keep_min or row.measure.snapshot_tolerance_keep_max"
+                     class="o_engine_norm_range text-center">
+                    <t t-esc="row.measure.snapshot_tolerance_keep_min"/>
+                    → <t t-esc="row.measure.snapshot_tolerance_keep_max"/>
+                </div>
+            </t>
+
+            <input t-if="row.line.input_type === 'text' and row.measure"
+                   type="text"
+                   class="form-control form-control-sm"
+                   t-att-value="row.measure.value_text"
+                   t-att-disabled="isReadonly ? 'disabled' : null"
+                   t-on-blur="(ev) => this.onMeasureTextBlur(row.measure, ev)"/>
+
+            <!-- v3.24-a/c (2026-05-15) : photo upload + thumbnails interactifs.
+                 Click thumb = ouvre image plein écran (nouvel onglet).
+                 Click X = supprime l'attachment. -->
+            <div t-if="row.line.input_type === 'photo' and row.measure"
+                 class="d-inline-flex align-items-center gap-2 flex-wrap">
+                <input type="file" accept="image/*" multiple="true"
+                       class="d-none"
+                       t-att-id="'photo-input-' + row.measure.id"
+                       t-on-change="(ev) => this.onMeasurePhotoUpload(row.measure, ev)"/>
+                <button type="button"
+                        class="btn btn-sm btn-outline-primary"
+                        t-att-disabled="isReadonly ? 'disabled' : null"
+                        t-on-click="() => this.openPhotoPicker(row.measure.id)"
+                        title="Téléverser une ou plusieurs photos">
+                    <i class="fa fa-camera me-1"/>Photo
+                </button>
+                <t t-foreach="row.measure.photo_ids || []" t-as="aid" t-key="aid">
+                    <div class="o_engine_photo_thumb position-relative"
+                         style="display: inline-block;">
+                        <img t-att-src="'/web/image/' + aid + '/64x64'"
+                             class="rounded border"
+                             style="width: 48px; height: 48px; object-fit: cover; cursor: pointer;"
+                             title="Cliquer pour agrandir"
+                             t-on-click="() => this.onMeasurePhotoZoom(aid)"/>
+                        <button t-if="!isReadonly" type="button"
+                                class="btn btn-sm btn-danger position-absolute top-0 end-0 p-0"
+                                style="width: 16px; height: 16px; line-height: 1; font-size: 10px; transform: translate(50%, -50%);"
+                                title="Supprimer cette photo"
+                                t-on-click="(ev) => this.onMeasurePhotoDelete(row.measure, aid, ev)">
+                            ×
+                        </button>
+                    </div>
+                </t>
+            </div>
+
+            <!-- v19.0.33.0.120 (Augustin 2026-05-25) : DROP du bloc photo
+                 "preuve" v33.0.52 qui ajoutait un bouton 📷 sur toute ligne
+                 non-photo (measure/selection/boolean/text). Comportement
+                 jugé bruyant côté UX : la photo n'apparaît désormais que
+                 sur les lignes input_type='photo' (cf bloc principal
+                 ci-dessus lignes 264-298). -->
+
+            <span t-if="!row.measure" class="text-muted small">—</span>
+        </t>
+    </t>
+
+    <!-- Sub-template : verdict cell avec badge coloré -->
+    <t t-name="octavize_check_engine.SessionCellVerdict">
+        <span t-if="verdict === 'keep'" class="badge text-bg-success">
+            <i class="fa fa-check me-1"/>Garder
+        </span>
+        <span t-elif="verdict === 'repair'" class="badge text-bg-warning">
+            <i class="fa fa-wrench me-1"/>Réparer
+        </span>
+        <span t-elif="verdict === 'replace'" class="badge text-bg-danger">
+            <i class="fa fa-times me-1"/>Remplacer
+        </span>
+        <span t-else="" class="text-muted small">—</span>
+    </t>
+
+    <!-- Sub-template : bandeau section + table dense + bloc multi-pos -->
+    <t t-name="octavize_check_engine.SessionSectionBand">
+        <!-- Bandeau titre section.
+             v29.0.13 : classe level2 sur les sections enfants (level >= 2)
+             pour différencier visuellement la hiérarchie. -->
+        <div t-att-class="'o_engine_section_band d-flex align-items-center gap-2 mt-3 mb-2'
+                          + (renderSection.level >= 2 ? ' o_engine_section_band_level2' : '')">
+            <span class="o_engine_section_band_badge">
+                <i t-if="renderSection.level === 1" class="fa fa-folder-open me-1"/>
+                <i t-elif="renderSection.level >= 2" class="fa fa-folder me-1"/>
+                <t t-esc="renderSection.name"/>
+            </span>
+            <span t-if="!renderSection.is_catchall" class="o_engine_section_band_counter ms-auto">
+                <t t-esc="getSectionCounters(renderSection).saisi"/>
+                / <t t-esc="getSectionCounters(renderSection).products"/> produits saisis
+            </span>
+        </div>
+
+        <!-- Section enfants : récursion -->
+        <t t-foreach="renderSection.children" t-as="child" t-key="child.id">
+            <t t-call="octavize_check_engine.SessionSectionBand">
+                <t t-set="renderSection" t-value="child"/>
+            </t>
+        </t>
+
+        <!-- Table dense (single + multi-pos fusionnés). Colonnes v3.23-q6 :
+             CONTRÔLE (1) | PRODUIT BOM (2) | SAISIE | VERDICT (rowspan consolidé) -->
+        <t t-set="rows" t-value="getSimpleRowsForSection(renderSection)"/>
+        <!-- v29.0.11 : "Section vide" affichée uniquement si pas de rows
+             ET pas d'enfants ET pas de catchall. Sinon le catchall remplit
+             la section. -->
+        <div t-if="rows.length === 0 and (!renderSection.children or renderSection.children.length === 0) and (!renderSection.catchallLines or renderSection.catchallLines.length === 0)"
+             class="alert alert-secondary text-muted small fst-italic text-center mb-2 py-2">
+            <i class="fa fa-info-circle me-1"/>Section vide pour le moment
+        </div>
+        <!-- v3.24-p (2026-05-15) : si verdict_on_lines=false (rectif/CQ/
+             garantie), la colonne VERDICT PRODUIT disparaît (pas de
+             keep/repair/replace, juste GO/NO-GO + mesures + photos).
+             SAISIE prend la largeur libérée. -->
+        <table t-if="rows.length > 0"
+               class="table table-sm o_engine_dense_table mb-2">
+            <thead>
+                <tr>
+                    <!-- v3.24-r-bis (2026-05-15) : colonne PRODUIT BOM cachée
+                         si verdict_on_lines=false (rectif/CQ/garantie). Dans
+                         ces rapports on contrôle un produit GLOBAL en haut
+                         du template, pas un produit par ligne. CONTRÔLE prend
+                         la largeur libérée. -->
+                    <th t-if="verdictOnLines" style="width: 18%;">PRODUIT BOM</th>
+                    <th t-att-style="verdictOnLines ? 'width: 14%;' : 'width: 32%;'">CONTRÔLE</th>
+                    <th t-att-style="verdictOnLines ? 'width: 56%;' : 'width: 68%;'" class="text-center">SAISIE</th>
+                    <th t-if="verdictOnLines" style="width: 12%;" class="text-center">VERDICT PRODUIT</th>
+                </tr>
+            </thead>
+            <tbody>
+                <t t-foreach="rows" t-as="row" t-key="row.line.id + '-' + (row.position || 0)">
+                    <!-- v29.0.13 : o_engine_pg_header sur la 1ère row d'un PG
+                         pour mettre en évidence le nom du produit + badge × N
+                         (bandeau plus marqué, bleu pâle, font 700).
+                         v19.0.31.0.17 : en mode COMPACT (compactPieces=true),
+                         on désactive le séparateur de pièce car les pièces ne
+                         sont plus splittées en rows distinctes. -->
+                    <tr t-att-data-line-id="row.line.id"
+                        t-att-data-line-ids="row.lineIds ? row.lineIds.join(' ') : null"
+                        t-att-class="'o_engine_line_' + (row.line.verdict || 'none')
+                                     + ' o_engine_pg_' + (row.pg.id % 2 === 0 ? 'even' : 'odd')
+                                     + (row.isFirstInGroup ? ' o_engine_pg_first o_engine_pg_header' : '')
+                                     + (!row.compactPieces and row.isFirstInPosition and !row.isFirstInGroup ? ' o_engine_piece_separator' : '')
+                                     + (!row.compactPieces and row.isFirstInPosition and row.pg.positions_are_separate_parts ? ' o_engine_piece_first' : '')
+                                     + lineMissingClass(row.line)
+                                     + compactRowMissingClass(row)">
+                        <!-- PRODUIT BOM cell.
+                             v3.23-q47 : Refonte hiérarchie visuelle :
+                             - 1ère row du PG : nom du PG (strong) + badge × N
+                             - Pour "Contrôle par pièce", les labels pièces
+                               (Piston 1, 2, 3...) sont au MÊME niveau (pas
+                               de ↳ devant), seulement les sous-contrôles
+                               de chaque pièce sont décalés (↳).
+                             - Séparateur visuel border-top épais entre pièces
+                               via la classe o_engine_piece_separator. -->
+                        <!-- v3.24-r-bis : cellule PRODUIT BOM cachée si
+                             verdict_on_lines=false (cohérent avec le th).
+                             v29.0.13 : classe o_engine_product_cell pour mise
+                             en évidence (font-weight 600, fond gris léger,
+                             border-right). -->
+                        <td t-if="verdictOnLines" class="align-middle o_engine_product_cell">
+                            <t t-if="row.isFirstInGroup">
+                                <strong class="o_engine_product_name" t-esc="row.pg.name"/>
+                                <span t-if="row.pg.product_id" class="o_engine_product_ref ms-1">
+                                    — <t t-esc="row.pg.product_id[1]"/>
+                                </span>
+                                <!-- v29.0.18 : badge ×N affiché TOUJOURS
+                                     (même pour qty=1) pour que l'opérateur
+                                     voie clairement la quantité de chaque
+                                     pièce dans le moteur. -->
+                                <span t-if="row.pg.product_id"
+                                      t-att-class="'badge small ms-2 ' + (row.pg.positions_are_separate_parts ? 'text-bg-info' : 'text-bg-secondary')"
+                                      t-att-title="row.pg.positions_are_separate_parts ? 'Chaque exemplaire a son propre verdict' : 'Quantité BOM (verdict en lot)'">
+                                    × <t t-esc="getBadgeQtyForPG(row.pg)"/>
+                                </span>
+                                <!-- Label de la 1ère pièce sur la 1ère row du PG
+                                     (mode DÉTAILLÉ uniquement — en mode COMPACT
+                                     les labels P1/P2... sont dans la cellule
+                                     SAISIE sous chaque pill). -->
+                                <div t-if="!row.compactPieces and row.pg.positions_are_separate_parts and row.positionLabel"
+                                     class="fw-bold mt-1 o_engine_piece_label">
+                                    <t t-esc="row.positionLabel"/>
+                                </div>
+                            </t>
+                            <t t-elif="!row.compactPieces and row.isFirstInPosition and row.pg.positions_are_separate_parts">
+                                <span class="fw-bold o_engine_piece_label">
+                                    <t t-esc="row.positionLabel"/>
+                                </span>
+                            </t>
+                            <t t-else="">
+                                <span class="text-muted ms-3 small">↳</span>
+                            </t>
+                        </td>
+                        <!-- v29.0.13 : classe o_engine_control_cell pour
+                             différencier le nom du contrôle (italic) du
+                             produit (bold). -->
+                        <td class="align-middle o_engine_control_cell">
+                            <t t-esc="row.line.name"/>
+                        </td>
+                        <td class="align-middle text-center">
+                            <t t-call="octavize_check_engine.SessionCellSaisie"/>
+                        </td>
+                        <!-- VERDICT cell — 3 modes de rendu :
+                             * Mode classique (non-separate) : rowspan=pgRowCount
+                               sur 1ère row du PG, affiche pg.consolidated_verdict
+                               (pire-cas global PG).
+                             * Mode COMPACT (separate + compact_pieces) : pareil
+                               que classique — verdict consolidé global PG (les
+                               pièces sont en cellules SAISIE, pas en rows).
+                             * Mode DÉTAILLÉ (separate sans compact) :
+                               rowspan=positionRowCount sur 1ère row de chaque
+                               position, affiche le verdict consolidé de la
+                               pièce. v3.23-q40 : remplace l'ancien footer
+                               "Verdict par pièce :". -->
+                        <!-- v3.24-p : VERDICT PRODUIT cells masqués si
+                             verdict_on_lines=false. -->
+                        <!-- v19.0.31.0.57 : en mode compact (Contrôle par pièce),
+                             N badges côte à côte (1 verdict par pièce P1..PN).
+                             Sinon (PG single), 1 seul badge consolidé global. -->
+                        <td t-if="verdictOnLines and row.isFirstInGroup and (!row.pg.positions_are_separate_parts or row.compactPieces)"
+                            t-att-rowspan="row.pgRowCount"
+                            class="align-middle text-center o_engine_verdict_consolidated">
+                            <t t-if="row.compactPieces and row.pieceVerdicts and row.pieceVerdicts.length">
+                                <div class="d-flex flex-wrap justify-content-center gap-1">
+                                    <div t-foreach="row.pieceVerdicts" t-as="pv" t-key="pv.pieceIndex"
+                                         class="d-flex flex-column align-items-center">
+                                        <small class="text-muted o_engine_piece_verdict_label">
+                                            <t t-esc="pv.pieceLabel"/>
+                                        </small>
+                                        <t t-call="octavize_check_engine.SessionCellVerdict">
+                                            <t t-set="verdict" t-value="pv.verdict"/>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                            <t t-else="">
+                                <t t-call="octavize_check_engine.SessionCellVerdict">
+                                    <t t-set="verdict" t-value="row.pg.consolidated_verdict"/>
+                                </t>
+                            </t>
+                        </td>
+                        <td t-if="verdictOnLines and !row.compactPieces and row.isFirstInPosition and row.pg.positions_are_separate_parts"
+                            t-att-rowspan="row.positionRowCount"
+                            class="align-middle text-center o_engine_verdict_consolidated">
+                            <t t-call="octavize_check_engine.SessionCellVerdict">
+                                <t t-set="verdict" t-value="row.consolidatedVerdict"/>
+                            </t>
+                        </td>
+                    </tr>
+                </t>
+            </tbody>
+        </table>
+
+        <!-- Bloc 2 : tables multi-positions séparées (métrologie) -->
+        <t t-foreach="getMultiPositionBlocksForSection(renderSection)" t-as="block" t-key="block.sub.id">
+            <div class="o_engine_metro_block mb-3">
+                <div class="o_engine_metro_title small fw-bold text-muted mb-1">
+                    <i class="fa fa-th me-1"/>
+                    <t t-esc="block.pg.name"/>
+                    <span t-if="block.pg.product_id" class="text-muted">
+                        — <t t-esc="block.pg.product_id[1]"/>
+                    </span>
+                </div>
+                <table class="table table-sm table-bordered o_engine_metro_table mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 25%;">Cote</th>
+                            <th t-foreach="block.sub.position_labels" t-as="poslabel" t-key="poslabel_index"
+                                class="text-center">
+                                <t t-esc="poslabel"/>
+                            </th>
+                            <th style="width: 10%;" class="text-center">Verdict</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="block.sub.lines" t-as="line" t-key="line.id"
+                            t-att-data-line-id="line.id"
+                            t-att-class="'o_engine_line_' + (line.verdict || 'none') + lineMissingClass(line)">
+                            <!-- v3.24-r (2026-05-15) : afficher les normes
+                                 keep_min → keep_max sous le nom de la cote
+                                 (toutes positions partagent le même snapshot). -->
+                            <t t-set="firstMeasure" t-value="(line.measures and line.measures[0]) or null"/>
+                            <td class="align-middle">
+                                <strong t-esc="line.name"/>
+                                <span t-if="line.unit" class="text-muted small">
+                                    (<t t-esc="line.unit"/>)
+                                </span>
+                                <div t-if="firstMeasure and (firstMeasure.snapshot_tolerance_keep_min or firstMeasure.snapshot_tolerance_keep_max)"
+                                     class="o_engine_norm_range">
+                                    <t t-esc="firstMeasure.snapshot_tolerance_keep_min"/>
+                                    → <t t-esc="firstMeasure.snapshot_tolerance_keep_max"/>
+                                    <span t-if="firstMeasure.snapshot_tolerance_unit">
+                                        <t t-esc="firstMeasure.snapshot_tolerance_unit"/>
+                                    </span>
+                                </div>
+                            </td>
+                            <t t-foreach="block.sub.position_labels" t-as="poslabel" t-key="poslabel_index">
+                                <t t-set="pos" t-value="poslabel_index + 1"/>
+                                <t t-set="measure" t-value="getMeasureForPosition(line, pos)"/>
+                                <td class="text-center align-middle p-1">
+                                    <input t-if="measure"
+                                           type="number" step="0.001"
+                                           class="form-control form-control-sm text-center"
+                                           t-att-value="measure.value_measure"
+                                           t-att-disabled="isReadonly ? 'disabled' : null"
+                                           t-on-change="(ev) => this.onMeasureFloatChange(measure, 'value_measure', ev)"/>
+                                    <span t-else="" class="text-muted small">—</span>
+                                </td>
+                            </t>
+                            <td class="align-middle text-center">
+                                <t t-call="octavize_check_engine.SessionCellVerdict">
+                                    <t t-set="verdict" t-value="line.verdict"/>
+                                </t>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </t>
+
+        <!-- v29.0.11 : Catchall imbriqué dans la section feuille
+             (après les PGs explicites). Affiché si la section a des
+             lignes catchall (= pièces du Kit non couvertes).
+             v29.0.13 : utiliser classes SCSS (orange band) au lieu de
+             style inline.
+             v29.0.14 : reprendre le nom de la section parente dans le
+             label "Autres pièces de <section>". -->
+        <!-- v19.0.29.0.32 (2026-05-19) — DROP du catchall PAR SECTION.
+             Décision Augustin : on revient à 1 catchall global à la fin du
+             template (= toutes les leaves cascade non couvertes par PG). Le
+             rendu ci-dessous est désactivé via t-if="false" mais conservé en
+             référence le temps que le nouveau catchall global soit testé. -->
+        <t t-if="false and renderSection.catchallLines and renderSection.catchallLines.length > 0">
+            <div t-attf-class="o_engine_section_band o_engine_section_band_catchall o_engine_section_band_catchall_{{ catchallWorstVerdict(renderSection.catchallLines) }} d-flex align-items-center gap-2 mt-3 mb-2 o_engine_catchall_band"
+                 t-on-click="() => this.toggleCatchallCollapsed(renderSection.id)"
+                 style="cursor: pointer;">
+                <i t-attf-class="fa fa-chevron-{{ isCatchallCollapsed(renderSection.id) ? 'right' : 'down' }} me-1"/>
+                <span class="o_engine_section_band_badge">
+                    <i class="fa fa-archive me-1"/>Autres pièces de <t t-esc="renderSection.name"/>
+                </span>
+                <input t-if="!isCatchallCollapsed(renderSection.id)"
+                       type="text"
+                       class="form-control form-control-sm ms-3 o_engine_catchall_search"
+                       style="max-width: 250px;"
+                       placeholder="🔍 Rechercher..."
+                       t-att-value="getSectionCatchallSearch(renderSection.id)"
+                       t-on-input="(ev) => this.onSectionCatchallSearchInput(renderSection.id, ev)"
+                       t-on-click.stop=""/>
+                <span class="o_engine_section_band_counter ms-auto">
+                    <t t-if="!isCatchallCollapsed(renderSection.id)">
+                        <t t-esc="getFilteredSectionCatchallLines(renderSection).length"/>
+                        / <t t-esc="renderSection.catchallLines.length"/> pièces
+                    </t>
+                    <t t-else="">
+                        <t t-esc="renderSection.catchallLines.length"/> pièces
+                    </t>
+                </span>
+            </div>
+            <table t-if="!isCatchallCollapsed(renderSection.id)" class="table table-sm o_engine_dense_table mb-3">
+                <thead>
+                    <tr>
+                        <th style="width: 55%;">PIÈCE BOM</th>
+                        <th style="width: 30%;" class="text-center">VERDICT (rapide)</th>
+                        <th style="width: 15%;" class="text-center">VERDICT</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr t-foreach="getFilteredSectionCatchallLines(renderSection)" t-as="line" t-key="line.id"
+                        t-att-data-line-id="line.id"
+                        t-att-class="'o_engine_line_' + (line.verdict || 'none') + lineMissingClass(line)">
+                        <td class="align-middle o_engine_product_cell">
+                            <span t-esc="line.name"/>
+                            <!-- v29.0.19 : badge qty BOM pour catchall. -->
+                            <span t-if="line.product_id"
+                                  class="badge small ms-2 text-bg-secondary"
+                                  title="Quantité BOM">
+                                × <t t-esc="getBadgeQtyForLine(line)"/>
+                            </span>
+                        </td>
+                        <td class="text-center align-middle">
+                            <div class="btn-group btn-group-sm o_engine_pill_group" role="group">
+                                <button type="button"
+                                        t-att-class="'btn o_engine_pill ' + (line.verdict === 'keep' ? 'btn-success' : 'btn-outline-success')"
+                                        t-att-disabled="isReadonly ? 'disabled' : null"
+                                        title="Garder"
+                                        t-on-click="() => this.onLineVerdictPick(line, 'keep')">
+                                    <i class="fa fa-check"/>
+                                </button>
+                                <button type="button"
+                                        t-att-class="'btn o_engine_pill ' + (line.verdict === 'repair' ? 'btn-warning' : 'btn-outline-warning')"
+                                        t-att-disabled="isReadonly ? 'disabled' : null"
+                                        title="Réparer"
+                                        t-on-click="() => this.onLineVerdictPick(line, 'repair')">
+                                    <i class="fa fa-wrench"/>
+                                </button>
+                                <button type="button"
+                                        t-att-class="'btn o_engine_pill ' + (line.verdict === 'replace' ? 'btn-danger' : 'btn-outline-danger')"
+                                        t-att-disabled="isReadonly ? 'disabled' : null"
+                                        title="Remplacer"
+                                        t-on-click="() => this.onLineVerdictPick(line, 'replace')">
+                                    <i class="fa fa-times"/>
+                                </button>
+                            </div>
+                        </td>
+                        <td class="text-center align-middle">
+                            <t t-call="octavize_check_engine.SessionCellVerdict">
+                                <t t-set="verdict" t-value="line.verdict"/>
+                            </t>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </t>
+    </t>
+
+    <!-- Template racine -->
+    <t t-name="octavize_check_engine.EngineControlSessionStructure">
+        <div class="o_engine_control_session_structure">
+            <div t-if="state.loading" class="text-muted p-3">
+                <i class="fa fa-spinner fa-spin me-2"/>Chargement de la session...
+            </div>
+            <div t-elif="!sessionId" class="alert alert-info">
+                Enregistrez d'abord la session pour saisir les contrôles.
+            </div>
+            <div t-else="" class="o_engine_session_body">
+                <!-- v28.0.23 (2026-05-17) — toolbar sticky en haut du
+                     viewport quand on scrolle (même pattern que
+                     engine_control_template_structure : position:sticky
+                     top:50px + rgba background + backdrop-filter blur).
+                     L'enregistrement se fait à chaque clic — pas de
+                     bouton Enregistrer explicite. -->
+                <div class="d-flex align-items-center gap-2 mb-3 o_engine_sticky_toolbar"
+                     t-if="!isReadonly">
+                    <button type="button"
+                            t-if="!validationLocked"
+                            class="btn btn-sm btn-success"
+                            t-att-disabled="state.saving ? 'disabled' : null"
+                            t-on-click="() => this.validateSession()"
+                            title="Valide définitivement ce contrôle qualité.">
+                        <i class="fa fa-check me-1"/>Valider le contrôle
+                    </button>
+                    <!-- v19.0.36.93.0 : CQ vilebrequin 1ère partie (valo) —
+                         pas de validation ici, saisie libre auto-enregistrée,
+                         validation au poste de rectification (§17). -->
+                    <span t-if="validationLocked" class="badge text-bg-info">
+                        <i class="fa fa-info-circle me-1"/>1ère partie — saisie libre (auto-enregistrée), validation au poste de rectification
+                    </span>
+                    <span t-if="state.saving" class="text-muted small ms-2">
+                        <i class="fa fa-spinner fa-spin me-1"/>Sauvegarde...
+                    </span>
+                </div>
+                <div t-if="isReadonly" class="alert alert-secondary py-2 small mb-3">
+                    <i class="fa fa-lock me-2"/>Session <strong t-esc="state.sessionInfo.state"/> — lecture seule.
+                </div>
+
+                <div t-if="state.sections.length === 0 and state.catchall.length === 0"
+                     class="alert alert-secondary text-center">
+                    Aucune ligne dans cette session.
+                </div>
+
+                <!-- Sections : récursives via sub-template -->
+                <t t-foreach="state.sections" t-as="section" t-key="section.id">
+                    <t t-call="octavize_check_engine.SessionSectionBand">
+                        <t t-set="renderSection" t-value="section"/>
+                    </t>
+                </t>
+
+                <!-- v29.0.11 : catchallGroups rendu désormais DANS chaque section
+                     (cf SessionSectionBand). Bloc ci-dessous gardé pour
+                     fallback legacy si jamais state.catchallGroups est posé. -->
+                <t t-if="false" t-foreach="state.catchallGroups || []" t-as="catchallGroup" t-key="catchallGroup_index">
+                    <div class="o_engine_section_band o_engine_section_band_catchall d-flex align-items-center gap-2 mt-4 mb-2">
+                        <span class="o_engine_section_band_badge">
+                            <i class="fa fa-archive me-1"/>
+                            <t t-esc="catchallGroup.name"/>
+                        </span>
+                        <span class="o_engine_section_band_counter ms-auto">
+                            <t t-esc="catchallGroup.lines.length"/> pièces
+                        </span>
+                    </div>
+                    <table class="table table-sm o_engine_dense_table mb-3">
+                        <thead>
+                            <tr>
+                                <th style="width: 55%;">PIÈCE BOM</th>
+                                <th style="width: 30%;" class="text-center">VERDICT (rapide)</th>
+                                <th style="width: 15%;" class="text-center">VERDICT</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="catchallGroup.lines" t-as="line" t-key="line.id"
+                                t-att-data-line-id="line.id"
+                                t-att-class="'o_engine_line_' + (line.verdict || 'none') + lineMissingClass(line)">
+                                <td class="align-middle o_engine_product_cell">
+                                    <span t-esc="line.name"/>
+                                    <span t-if="line.product_id"
+                                          class="badge small ms-2 text-bg-secondary"
+                                          title="Quantité BOM">
+                                        × <t t-esc="getBadgeQtyForLine(line)"/>
+                                    </span>
+                                </td>
+                                <td class="text-center align-middle">
+                                    <div class="btn-group btn-group-sm o_engine_pill_group" role="group">
+                                        <button type="button"
+                                                t-att-class="'btn o_engine_pill ' + (line.verdict === 'keep' ? 'btn-success' : 'btn-outline-success')"
+                                                t-att-disabled="isReadonly ? 'disabled' : null"
+                                                title="Garder"
+                                                t-on-click="() => this.onLineVerdictPick(line, 'keep')">
+                                            <i class="fa fa-check"/>
+                                        </button>
+                                        <button type="button"
+                                                t-att-class="'btn o_engine_pill ' + (line.verdict === 'repair' ? 'btn-warning' : 'btn-outline-warning')"
+                                                t-att-disabled="isReadonly ? 'disabled' : null"
+                                                title="Réparer"
+                                                t-on-click="() => this.onLineVerdictPick(line, 'repair')">
+                                            <i class="fa fa-wrench"/>
+                                        </button>
+                                        <button type="button"
+                                                t-att-class="'btn o_engine_pill ' + (line.verdict === 'replace' ? 'btn-danger' : 'btn-outline-danger')"
+                                                t-att-disabled="isReadonly ? 'disabled' : null"
+                                                title="Remplacer"
+                                                t-on-click="() => this.onLineVerdictPick(line, 'replace')">
+                                            <i class="fa fa-times"/>
+                                        </button>
+                                    </div>
+                                </td>
+                                <td class="text-center align-middle">
+                                    <t t-call="octavize_check_engine.SessionCellVerdict">
+                                        <t t-set="verdict" t-value="line.verdict"/>
+                                    </t>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+
+                <!-- v29.0.9 : ancien catch-all global gardé pour compat (vide si tous regroupés) -->
+                <t t-if="state.catchall.length > 0 and (!state.catchallGroups or state.catchallGroups.length === 0)">
+                    <!-- v19.0.29.0.27 : band cliquable pour toggle collapse. Search input visible si expanded.
+                         v19.0.29.0.29 : couleur dynamique selon worst verdict des lignes. -->
+                    <div t-attf-class="o_engine_section_band o_engine_section_band_catchall o_engine_section_band_catchall_{{ catchallWorstVerdict(state.catchall) }} d-flex align-items-center gap-2 mt-3 mb-2 o_engine_catchall_band"
+                         t-on-click="() => this.toggleCatchallCollapsed(null)"
+                         style="cursor: pointer;">
+                        <i t-attf-class="fa fa-chevron-{{ isCatchallCollapsed(null) ? 'right' : 'down' }} me-1"/>
+                        <span class="o_engine_section_band_badge">
+                            <i class="fa fa-cubes me-1"/>Autres pièces BOM (catch-all)
+                        </span>
+                        <input t-if="!isCatchallCollapsed(null)"
+                               type="text"
+                               class="form-control form-control-sm ms-3 o_engine_catchall_search"
+                               style="max-width: 250px;"
+                               placeholder="🔍 Rechercher dans le catch-all..."
+                               t-att-value="state.catchallSearch"
+                               t-on-input="(ev) => this.onCatchallSearchInput(ev)"
+                               t-on-click.stop=""/>
+                        <span class="o_engine_section_band_counter ms-auto">
+                            <t t-if="!isCatchallCollapsed(null)">
+                                <t t-esc="getFilteredCatchallLines().length"/>
+                                / <t t-esc="state.catchall.length"/> pièces
+                            </t>
+                            <t t-else="">
+                                <t t-esc="state.catchall.length"/> pièces
+                            </t>
+                        </span>
+                    </div>
+                    <table t-if="!isCatchallCollapsed(null)" class="table table-sm o_engine_dense_table">
+                        <thead>
+                            <tr>
+                                <th style="width: 55%;">PIÈCE BOM</th>
+                                <th style="width: 30%;" class="text-center">VERDICT (rapide)</th>
+                                <th style="width: 15%;" class="text-center">VERDICT</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="getFilteredCatchallLines()" t-as="line" t-key="line.id"
+                                t-att-data-line-id="line.id"
+                                t-att-class="'o_engine_line_' + (line.verdict || 'none') + lineMissingClass(line)">
+                                <td class="align-middle o_engine_product_cell">
+                                    <span t-esc="line.name"/>
+                                    <span t-if="line.product_id"
+                                          class="badge small ms-2 text-bg-secondary"
+                                          title="Quantité BOM">
+                                        × <t t-esc="getBadgeQtyForLine(line)"/>
+                                    </span>
+                                </td>
+                                <td class="text-center align-middle">
+                                    <div class="btn-group btn-group-sm o_engine_pill_group" role="group">
+                                        <button type="button"
+                                                t-att-class="'btn o_engine_pill ' + (line.verdict === 'keep' ? 'btn-success' : 'btn-outline-success')"
+                                                t-att-disabled="isReadonly ? 'disabled' : null"
+                                                title="Garder"
+                                                t-on-click="() => this.onLineVerdictPick(line, 'keep')">
+                                            <i class="fa fa-check"/>
+                                        </button>
+                                        <button type="button"
+                                                t-att-class="'btn o_engine_pill ' + (line.verdict === 'repair' ? 'btn-warning' : 'btn-outline-warning')"
+                                                t-att-disabled="isReadonly ? 'disabled' : null"
+                                                title="Réparer"
+                                                t-on-click="() => this.onLineVerdictPick(line, 'repair')">
+                                            <i class="fa fa-wrench"/>
+                                        </button>
+                                        <button type="button"
+                                                t-att-class="'btn o_engine_pill ' + (line.verdict === 'replace' ? 'btn-danger' : 'btn-outline-danger')"
+                                                t-att-disabled="isReadonly ? 'disabled' : null"
+                                                title="Remplacer"
+                                                t-on-click="() => this.onLineVerdictPick(line, 'replace')">
+                                            <i class="fa fa-times"/>
+                                        </button>
+                                    </div>
+                                </td>
+                                <td class="text-center align-middle">
+                                    <t t-call="octavize_check_engine.SessionCellVerdict">
+                                        <t t-set="verdict" t-value="line.verdict"/>
+                                    </t>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

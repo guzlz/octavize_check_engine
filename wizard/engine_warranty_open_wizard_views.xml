@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_warranty_open_wizard_form" model="ir.ui.view">
+        <field name="name">engine.warranty.open.wizard.form</field>
+        <field name="model">engine.warranty.open.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Ouverture dossier Garantie">
+                <sheet>
+                    <group>
+                        <field name="search_mode" widget="radio"/>
+                    </group>
+                    <group string="Identifier le moteur"
+                           invisible="search_mode != 'barcode'">
+                        <field name="motor_barcode"
+                               placeholder="EMxxxxxxxxxx"
+                               required="search_mode == 'barcode'"/>
+                        <field name="lot_id" readonly="1"
+                               invisible="not lot_id"/>
+                    </group>
+                    <group string="Identifier le moteur"
+                           invisible="search_mode != 'customer'">
+                        <field name="partner_id"
+                               required="search_mode == 'customer'"/>
+                        <field name="lot_id"
+                               required="search_mode == 'customer'"
+                               options="{'no_create': True}"
+                               domain="[('client_id', '=', partner_id)]"/>
+                    </group>
+                    <group string="Récap moteur" invisible="not lot_id">
+                        <field name="motor_info" nolabel="1" colspan="2"/>
+                        <field name="original_dossier_id" readonly="1"/>
+                        <field name="original_delivery_date" readonly="1"/>
+                    </group>
+                    <group string="Symptôme client">
+                        <field name="symptom_description" nolabel="1"
+                               placeholder="Ex: bruit anormal au démarrage, perte d'huile, ..."/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_open_dossier" type="object"
+                            string="Créer le dossier Garantie"
+                            class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_warranty_open_wizard" model="ir.actions.act_window">
+        <field name="name">Nouveau dossier Garantie</field>
+        <field name="res_model">engine.warranty.open.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

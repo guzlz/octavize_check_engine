@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.EmptyState">
+    <div class="grev-empty-state">
+        <i t-attf-class="fa {{ props.icon }} grev-empty-state-icon" aria-hidden="true"/>
+        <h4 class="grev-empty-state-title" t-esc="props.title"/>
+        <t t-if="props.message">
+            <p class="grev-empty-state-message text-muted" t-esc="props.message"/>
+        </t>
+        <t t-if="props.ctaLabel and props.onCta">
+            <button type="button" class="btn btn-primary grev-empty-state-cta" t-on-click="props.onCta">
+                <span t-esc="props.ctaLabel"/>
+            </button>
+        </t>
+    </div>
+</t>
+
+</templates>

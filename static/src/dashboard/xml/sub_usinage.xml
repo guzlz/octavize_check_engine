@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardUsinage">
+    <div class="grev-dash-sub grev-dash-sub-usinage">
+
+        <!-- v19.0.38.143.0 (Augustin 2026-06-08) — vue simplifiée sans filtres. -->
+        <header class="grev-dash-sub-header">
+            <div class="grev-dash-sub-header-title">
+                <i class="fa fa-cogs" aria-hidden="true"/>
+                <h2>Rectification</h2>
+            </div>
+            <p class="grev-dash-sub-header-subtitle text-muted">
+                Opérations de rectification à effectuer sur Bloc / Culasse / Vilebrequin et planning 7 jours.
+            </p>
+            <div t-if="state.data" class="grev-op-count-tile">
+                <span class="grev-op-count-num" t-esc="(kpis and kpis.ops_en_cours) || 0"/>
+                <span class="grev-op-count-label">opération(s) en cours</span>
+            </div>
+        </header>
+
+        <t t-if="state.loading and !state.data">
+            <div class="grev-dash-loading text-muted py-4 text-center">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                <span class="ms-2">Chargement…</span>
+            </div>
+        </t>
+
+        <t t-if="!state.loading and state.error">
+            <div class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"/>
+                <span t-esc="state.error"/>
+            </div>
+        </t>
+
+        <t t-if="state.data">
+            <!-- v19.0.30.0.20 : section "Postes de travail" toujours visible
+                 (comme sub_demontage). Drop du wrapper `<t t-if=
+                 showWorkcenterCards>` v19.0.30.0.13 — les 3 cartes Rectif
+                 Bloc/Culasse/Vilebrequin doivent rester consultables même
+                 quand la vue filtrée n'a aucun ordre actif (visibilité
+                 capacité atelier). -->
+            <t t-if="true">
+                <SectionHeader title="'Postes de travail'"
+                               icon="'fa-th-large'"
+                               subtitle="'Charge de chaque poste de rectification — cliquer sur un ordre de travail pour ouvrir sa fiche'"/>
+
+                <t t-if="!workcenters.length">
+                    <EmptyState icon="'fa-cogs'"
+                                title="'Aucune opération en attente'"
+                                message="'Pas d activité rectification en cours sur les dossiers actifs.'"/>
+                </t>
+
+                <div class="grev-workcenter-grid">
+                    <t t-foreach="workcenters" t-as="wc" t-key="wc.id">
+                        <article t-attf-class="grev-workcenter-card load-{{ wc.charge_color || 'neutral' }}">
+                            <header class="grev-workcenter-card-header">
+                                <h4 t-esc="wc.name"/>
+                                <span class="grev-workcenter-card-stats">
+                                    <span class="badge text-bg-secondary" t-esc="wc.queue_count + ' en file'"/>
+                                    <span t-if="wc.in_progress_count" class="badge text-bg-warning" t-esc="wc.in_progress_count + ' en cours'"/>
+                                </span>
+                            </header>
+
+                            <!-- v19.0.31.0.2 (2026-05-21) : Phase D refonte rectif —
+                                 entité métier = mrp.workorder filtré
+                                 is_rectif_workorder=True (drop de la couche
+                                 engine.rectif.operation). operations[] expose
+                                 directement les WO via _serialize_rectif_workorder.
+                                 La variable `wo` remplace `op` partout, mais
+                                 garde les mêmes clés payload (kit_product_name,
+                                 repair_lot_count, is_empty, etc.). workorders[]
+                                 reste exposé vide pour rétrocompat (drop futur). -->
+                            <ul class="grev-workcenter-card-wos">
+                                <t t-foreach="wc.operations || []" t-as="wo" t-key="wo.id">
+                                    <li t-attf-class="grev-wo-row state-{{ wo.state }} flow-{{ wo.flow }}">
+                                        <UnreadDot unread="wo.unread"/>
+                                        <div class="grev-wo-row-info" t-on-click="() => this.openRectifWorkorder(wo)">
+                                            <!-- v19.0.38.173.0 (Augustin 2026-06-09) — refonte LISIBLE :
+                                                 la PIÈCE à rectifier en gros (hero), le reste condensé sur
+                                                 UNE ligne meta inline (client + statut + dossier + sous-OF
+                                                 + OF + date) qui exploite la largeur. Fini le stacking
+                                                 vertical écrabouillé. -->
+                                            <div class="grev-rectif-piece">
+                                                <i class="fa fa-wrench me-2" aria-hidden="true"/>
+                                                <span t-esc="wo.kit_product_name || wo.name"/>
+                                                <span t-if="wo.repair_lot_count" class="grev-rectif-piece-qty"
+                                                      t-esc="wo.repair_lot_count + ' pc'"/>
+                                                <span t-if="wo.is_empty" class="grev-rectif-piece-qty is-empty">vide</span>
+                                            </div>
+                                            <div class="grev-rectif-meta">
+                                                <span t-if="wo.chariot_name or wo.partner_name" class="grev-rectif-client"
+                                                      t-attf-style="background-color: {{ wo.chariot_color || '#888' }};">
+                                                    <i class="fa fa-user me-1" aria-hidden="true"/>
+                                                    <t t-esc="wo.chariot_name or wo.partner_name"/>
+                                                </span>
+                                                <span t-if="wo.engine_statut_label"
+                                                      t-attf-class="grev-statut-badge tone-{{ wo.engine_statut_tone || 'secondary' }}"
+                                                      t-esc="wo.engine_statut_label"/>
+                                                <span t-if="wo.dossier_ref or wo.dossier_name" class="grev-rectif-ref">
+                                                    <i class="fa fa-folder-o me-1" aria-hidden="true"/>
+                                                    <t t-esc="wo.dossier_ref or wo.dossier_name"/>
+                                                </span>
+                                                <span t-if="wo.is_suboff" class="grev-rectif-ref grev-rectif-suboff"
+                                                      t-attf-title="Ouvrir l'OF moteur parent {{ wo.parent_of_name }}"
+                                                      t-on-click.stop="() => this.openParentOf(wo)">
+                                                    <i class="fa fa-sitemap me-1" aria-hidden="true"/>
+                                                    <span>Sous-OF <t t-esc="wo.parent_of_name"/></span>
+                                                </span>
+                                                <span t-if="wo.of_name or wo.production_name" class="grev-rectif-ref">
+                                                    <i class="fa fa-file-text-o me-1" aria-hidden="true"/>
+                                                    <t t-esc="wo.of_name or wo.production_name"/>
+                                                </span>
+                                                <span t-if="wo.date_start_fmt" class="grev-rectif-ref">
+                                                    <i class="fa fa-calendar-o me-1" aria-hidden="true"/>
+                                                    <t t-esc="wo.date_start_fmt"/>
+                                                </span>
+                                            </div>
+                                            <!-- v19.0.38.194.0 (Inc M) — RAISON du blocage : l'opérateur
+                                                 voit POURQUOI il ne peut pas démarrer (ex. « en attente de
+                                                 fourniture magasin — Zone Rectif ») sans cliquer/échouer. -->
+                                            <div t-if="wo.wo_block_reason" class="grev-wo-block-reason"
+                                                 style="color:#b35900;font-weight:600;margin-top:4px;font-size:0.9rem;">
+                                                <i class="fa fa-hand-paper-o me-1" aria-hidden="true"/>
+                                                <t t-esc="wo.wo_block_reason"/>
+                                            </div>
+                                        </div>
+                                        <div class="grev-wo-row-actions">
+                                            <t t-if="wo.state === 'ready'">
+                                                <!-- v19.0.38.201.0 (Augustin) — Démarrer masqué si le gate
+                                                     renvoie une raison de blocage : le clic ne ferait que
+                                                     lever une UserError. L'alerte wo_block_reason reste. -->
+                                                <ActionPill t-if="!wo.wo_block_reason" label="'Démarrer'" icon="'fa-play'" variant="'success'" size="'sm'"
+                                                            onClick="() => this.startWorkorder(wo)"/>
+                                            </t>
+                                            <!-- v19.0.38.142.0 (Augustin 2026-06-08) — bouton « Terminer »
+                                                 RETIRÉ : on ne termine jamais une opération depuis le
+                                                 dashboard, seul l'OF (bouton « Ouvrir ») le permet. -->
+                                            <t t-if="wo.state === 'ready' or wo.state === 'progress'">
+                                                <ActionPill label="'Ouvrir'" icon="'fa-external-link'" variant="'ghost'" size="'sm'"
+                                                            onClick="() => this.openRectifWorkorder(wo)"/>
+                                            </t>
+                                        </div>
+                                    </li>
+                                </t>
+                                <t t-if="!(wc.operations || []).length">
+                                    <li class="grev-wo-row-empty text-muted">Aucune opération active</li>
+                                </t>
+                            </ul>
+                        </article>
+                    </t>
+                </div>
+            </t>
+
+            <t t-if="state.view === 'unifie'">
+                <SectionHeader title="'Planning par type d opération — 7 jours'"
+                               icon="'fa-calendar'"
+                               subtitle="'Matrice : chaque ligne = un type d opération (Surfaçage, Alésage, Chemisage…), chaque colonne = un jour'"/>
+
+                <t t-if="!operationMatrix.length">
+                    <EmptyState icon="'fa-calendar-o'"
+                                title="'Planning vide'"
+                                message="'Aucune opération planifiée sur les 7 prochains jours.'"/>
+                </t>
+
+                <div t-if="operationMatrix.length" class="grev-usinage-matrix-wrap">
+                    <table class="grev-usinage-matrix">
+                        <thead>
+                            <tr>
+                                <th class="grev-usinage-matrix-op">Opération</th>
+                                <t t-foreach="operationMatrix[0].days" t-as="day" t-key="day.date">
+                                    <th>
+                                        <strong t-esc="day.label"/>
+                                        <span class="text-muted small d-block" t-esc="day.date"/>
+                                    </th>
+                                </t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="operationMatrix" t-as="row" t-key="row.operation_code || row.operation_name">
+                                <tr>
+                                    <td class="grev-usinage-matrix-op">
+                                        <strong t-esc="row.operation_name"/>
+                                        <span class="text-muted small d-block" t-esc="row.total_count + ' ordre(s) de travail'"/>
+                                    </td>
+                                    <t t-foreach="row.days" t-as="cell" t-key="cell.date">
+                                        <td class="grev-usinage-matrix-cell">
+                                            <t t-foreach="cell.workorders || []" t-as="wo" t-key="wo.id">
+                                                <div t-attf-class="grev-usinage-matrix-wo state-{{ wo.state }} flow-{{ wo.flow }}"
+                                                     t-on-click="() => this.openWorkorder(wo)">
+                                                    <UnreadDot unread="wo.unread"/>
+                                                    <strong class="grev-wo-row-of" t-esc="wo.production_name"/>
+                                                    <span class="grev-wo-row-meta">
+                                                        <span t-if="wo.user_name">
+                                                            <i class="fa fa-user-o" aria-hidden="true"/>
+                                                            <t t-esc="wo.user_name"/>
+                                                        </span>
+                                                        <span t-if="wo.date_start_fmt">
+                                                            <i class="fa fa-clock-o" aria-hidden="true"/>
+                                                            <t t-esc="wo.date_start_fmt"/>
+                                                        </span>
+                                                    </span>
+                                                </div>
+                                            </t>
+                                            <span t-if="!(cell.workorders || []).length"
+                                                  class="grev-usinage-matrix-empty text-muted">—</span>
+                                        </td>
+                                    </t>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+
+            <!-- v3.11.26 (2026-05-09) : Gantt natif Odoo embarqué hors
+                 t-if state.view (les chips actuels planifie/en_cours/a_livrer
+                 ne déclenchent ni par_operation ni unifie → le Gantt doit
+                 s'afficher en permanence sous les KPIs). -->
+            <SectionHeader title="'Planning Rectification'"
+                           icon="'fa-calendar'"
+                           subtitle="'Charge atelier — Gantt natif drag &amp; drop'"/>
+            <div class="grev-planning-gantt-embed">
+                <t t-if="ganttViewProps">
+                    <View t-props="ganttViewProps" t-key="'gantt-usinage-stable'"/>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

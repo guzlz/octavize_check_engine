@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_engine_plan_reception_wizard_form" model="ir.ui.view">
+        <field name="name">engine.plan.reception.wizard.form</field>
+        <field name="model">engine.plan.reception.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Planifier la réception">
+                <sheet>
+                    <div class="oe_title">
+                        <h2 invisible="type_OF == 'USINAGE'">Planifier la réception du moteur</h2>
+                        <h2 invisible="type_OF != 'USINAGE'">Planifier la réception des pièces</h2>
+                    </div>
+                    <field name="type_OF" invisible="1"/>
+                    <group>
+                        <group string="Dossier">
+                            <field name="dossier_id" readonly="1"/>
+                            <field name="partner_id" readonly="1"/>
+                            <field name="owner_id" readonly="1"
+                                   string="Propriétaire"
+                                   invisible="type_OF == 'USINAGE'"/>
+                            <field name="motor_serie_id" readonly="1"/>
+                        </group>
+                        <group string="Planification">
+                            <field name="date_planned"/>
+                            <field name="note" placeholder="Note optionnelle pour le magasinier..."/>
+                        </group>
+                    </group>
+                    <!-- v19.0.33.0.87 — affichage des pièces à recevoir
+                         pour USINAGE (le commercial voit ce qu'il planifie).
+                         v19.0.33.0.93 — wrapper en notebook page (au lieu
+                         de <group>) pour que la <list> prenne 100% largeur
+                         sans lignes vides résiduelles. -->
+                    <notebook invisible="type_OF != 'USINAGE'">
+                        <page string="Pièces à réceptionner" name="pieces_usinage">
+                            <field name="piece_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="product_id"/>
+                                    <field name="qty"/>
+                                    <field name="state"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                    <div class="alert alert-info" role="alert" invisible="type_OF == 'USINAGE'">
+                        <i class="fa fa-info-circle me-1"/>
+                        Le picking de réception sera créé en attente et apparaîtra
+                        dans le <strong>Dashboard Réception</strong> pour le magasinier.
+                        Le numéro de série sera saisi à la réception physique du moteur.
+                    </div>
+                    <div class="alert alert-info" role="alert" invisible="type_OF != 'USINAGE'">
+                        <i class="fa fa-info-circle me-1"/>
+                        Le picking de réception des pièces sera créé en attente.
+                        La logistique saisit les SN + photos via le wizard
+                        de réception. Un OF est aussi créé en brouillon sur
+                        la BOM moteur, avec seulement les pièces ci-dessus
+                        comme composants actifs (le reste des composants
+                        moteur est cancellé) — le dir prod le planifie
+                        ensuite.
+                    </div>
+                </sheet>
+                <footer>
+                    <button name="action_confirm"
+                            string="Planifier la réception"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_plan_reception_wizard" model="ir.actions.act_window">
+        <field name="name">Planifier la réception</field>
+        <field name="res_model">engine.plan.reception.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

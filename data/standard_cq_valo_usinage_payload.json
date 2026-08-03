@@ -1,0 +1,108 @@
+[
+ {
+  "model": "engine.control.template.section",
+  "name": "Diagnostic usinage",
+  "sequence": 10,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Pièce",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Observations",
+      "sequence": 10,
+      "input_type": "text",
+      "positions_mode": "single",
+      "positions_count_fixed": 1,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "État de la pièce",
+        "sequence": 10,
+        "input_type": "text",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Réparation à faire",
+        "sequence": 20,
+        "input_type": "text",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Temps nécessaire",
+        "sequence": 30,
+        "input_type": "text",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Photo (pièce jointe)",
+      "sequence": 20,
+      "input_type": "photo",
+      "positions_mode": "single",
+      "positions_count_fixed": 1,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Photo de la pièce",
+        "sequence": 10,
+        "input_type": "photo",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v3.11.12 (2026-05-09) : menu navbar "Dossiers moteur" supprimé
+             (retour client). Le dashboard OWL est l'entrée unique.
+             Les actions new_matching/new_es/new_usinage/new_warranty restent
+             (utilisées par le bouton "Nouveau" du DashboardHeader).
+             Les actions dossier_all / dossier_my / dossier_overdue ont été
+             droppées dans engine_dossier_views.xml. Une migration purge les
+             ir.model.data orphelins. -->
+    </data>
+</odoo>

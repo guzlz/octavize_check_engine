@@ -1,0 +1,386 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         VUE SÉRIE MOTEUR (product.template)
+         Accès via : Moteurs > Séries moteur
+         Rôle : configurer la famille moteur (M97, M96…) et ses variantes
+                (codes modèle M97.01, M97.02…). Vue centrée sur les infos
+                essentielles — pas la fiche produit commerciale complète.
+    ══════════════════════════════════════════════════════════════════ -->
+    <record id="product_template_engine_form_view" model="ir.ui.view">
+        <field name="name">product.template.engine.form</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <!-- Smart button Nomenclatures (engine.bom) — le bouton BOM natif a
+                 disparu a l'uninstall mrp ; on le re-expose ici.
+                 v19.0.38.76.0 — + smart button « Modèles de contrôle » (moteurs +
+                 grosses pièces rectifiables). Sur le form COMMUN (582) → apparaît
+                 sur la Série (product.template) ET le Modèle (product.product). -->
+            <!-- v19.0.38.81.0 — « Marque moteur » en Informations générales, juste
+                 après la Catégorie (classification produit). PAS dans l'onglet
+                 Achats : ce n'est pas le fournisseur. -->
+            <xpath expr="//field[@name='categ_id']" position="after">
+                <field name="marque_moteur_id"
+                       options="{'no_quick_create': True}"/>
+            </xpath>
+            <xpath expr="//div[hasclass('oe_button_box')]" position="inside">
+                <field name="is_engine_recondit" invisible="1"/>
+                <button name="action_view_engine_boms" type="object"
+                        class="oe_stat_button" icon="fa-sitemap">
+                    <field name="bom_count" widget="statinfo" string="Nomenclatures"/>
+                </button>
+                <!-- v19.0.38.253.0 (Augustin) — « Utilisé dans » : parité mrp
+                     natif (BOM où le produit est COMPOSANT). Masqué si 0. -->
+                <button name="action_view_used_in_boms" type="object"
+                        class="oe_stat_button" icon="fa-level-up"
+                        invisible="used_in_bom_count == 0">
+                    <field name="used_in_bom_count" widget="statinfo" string="Utilisé dans"/>
+                </button>
+                <button name="action_view_control_templates" type="object"
+                        class="oe_stat_button" icon="fa-check-square-o"
+                        invisible="not is_engine_recondit and not engine_rectif_mode">
+                    <field name="control_template_count" widget="statinfo"
+                           string="Modèles de contrôle"/>
+                </button>
+            </xpath>
+            <!-- v19.0.38.76.0 — Bandeau Série : alerte si AU MOINS UNE variante
+                 manque BOM et/ou modèle de contrôle (agrégat engine_any_variant_*).
+                 Posé sur le form COMMUN → visible sur la Série ; masqué sur la fiche
+                 Modèle (product.product) qui porte déjà ses bandeaux par-variante. -->
+            <xpath expr="//notebook" position="before">
+                <field name="engine_any_variant_missing_bom" invisible="1"/>
+                <field name="engine_any_variant_missing_control" invisible="1"/>
+                <div name="engine_series_missing_alert"
+                     class="alert alert-warning d-flex align-items-center py-2 mb-2"
+                     role="alert"
+                     invisible="(not engine_any_variant_missing_bom and not engine_any_variant_missing_control) or (not is_engine_recondit and not engine_rectif_mode)">
+                    <i class="fa fa-exclamation-triangle me-2"/>
+                    <span><strong>Attention</strong> — au moins une variante (modèle) de ce
+                    moteur n'a pas de <strong>nomenclature (BOM)</strong> et/ou de
+                    <strong>modèle de contrôle</strong>. Voir l'onglet « Modèles moteur
+                    (variantes) » ci-dessous : les lignes concernées sont surlignées, avec
+                    un bouton pour créer ce qui manque.</span>
+                </div>
+            </xpath>
+            <!-- Ajouter un onglet "Modèles moteur" après les onglets existants.
+                 v19.0.38.85.0 — RESTREINT aux moteurs + sous-ensembles rectifiables
+                 (BOM/contrôle par variante = comportement moteur). Masqué sur les
+                 pièces simples (chemises, etc.) qui ont des variantes mais ni BOM ni
+                 modèle de contrôle → l'onglet natif « Attributs & Variantes » suffit. -->
+            <xpath expr="//page[last()]" position="after">
+                <page name="engine_models" string="Modèles moteur (variantes)"
+                      invisible="not is_engine_recondit and not engine_rectif_mode">
+                    <div class="alert alert-info mb-2" role="alert">
+                        Chaque variante correspond à un modèle moteur spécifique
+                        (ex : M97.01, M97.02…). Ajoutez des valeurs dans l'attribut
+                        <strong>Code Moteur</strong> pour créer de nouveaux modèles.
+                        Chaque modèle peut ensuite avoir sa propre nomenclature (BOM).
+                    </div>
+                    <field name="product_variant_ids" readonly="1">
+                        <list string="Modèles" create="false"
+                              decoration-warning="engine_missing_control_template or engine_missing_bom">
+                            <field name="display_name" string="Code modèle"/>
+                            <field name="default_code" string="Référence interne"/>
+                            <field name="bom_count" string="Nomenclatures"/>
+                            <field name="engine_missing_bom" string="Sans BOM" optional="show"/>
+                            <field name="engine_missing_control_template"
+                                   string="Sans modèle de contrôle" optional="show"/>
+                            <button name="action_create_engine_bom" type="object"
+                                    icon="fa-sitemap" string="Créer nomenclature"
+                                    invisible="not engine_missing_bom"/>
+                            <button name="action_create_control_template" type="object"
+                                    icon="fa-check-square-o" string="Créer modèle de contrôle"
+                                    invisible="not engine_missing_control_template"/>
+                        </list>
+                    </field>
+                </page>
+                <!-- v3.20-e étape 2 (2026-05-12) : fusion checkbox + info implicite
+                     en 1 seul dropdown qui sert à 3 rôles à la fois (création RO
+                     + identification type rectif facturable + match RT engine.control). -->
+                <page name="engine_atelier" string="CHECK ENGINE">
+                    <group>
+                        <field name="engine_rectif_mode"/>
+                        <!-- v19.0.38.85.0 — indicateur de couverture garantie M9.
+                             Purement informatif sur les devis GARANTIE (jamais de
+                             prix automatique). -->
+                        <field name="warranty_cost_category"/>
+                    </group>
+                    <div class="text-muted">
+                        À renseigner uniquement si ce produit est un
+                        <strong>sous-ensemble rectifiable à l'accord client</strong>
+                        (Bloc / Culasse / Vilebrequin). En choisissant son mode, le
+                        système, pour chaque pièce de ce type présente dans le moteur :
+                        <ul>
+                            <li>crée l'<strong>opération de rectification</strong> à
+                            l'atelier ;</li>
+                            <li>facture la rectification via le <strong>service défini
+                            sur le type de contrôle</strong> correspondant (Rectif
+                            Bloc / Culasse / Vilebrequin) ;</li>
+                            <li>ouvre le <strong>bon contrôle qualité</strong> au
+                            démarrage de la rectification.</li>
+                        </ul>
+                        Laisser vide pour une pièce qui n'est jamais rectifiée
+                        (gardée telle quelle ou remplacée).
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         VUE MODÈLE MOTEUR (product.product)
+         Accès via : Moteurs > Modèles moteur
+         Rôle : vue opérationnelle d'un modèle spécifique (M97.01, M97.04…).
+                C'est ce qui est lié dans motor_model_id sur le dossier/moteur.
+    ══════════════════════════════════════════════════════════════════ -->
+    <!-- v3.24-l (2026-05-15) : DROP product_product_engine_form_view —
+         exposait engine_crankshaft_variant_id (model engine.crankshaft.variant
+         supprimé). La variante d'un produit moteur est désormais portée
+         nativement par product.template + product.attribute. -->
+
+    <!-- v19.0.38.51.0 — Vue VARIANTE (product.product = « modèle moteur ») :
+         (1) masque l'onglet « Modèles moteur (variantes) » hérité du form
+             template (lister les variantes n'a aucun sens SUR une variante) ;
+         (2) affiche deux bandeaux d'alerte VARIANT-AWARE en tête de fiche :
+             nomenclature (BOM) manquante + modèle de contrôle manquant. -->
+    <record id="product_product_engine_form_view" model="ir.ui.view">
+        <field name="name">product.product.engine.form</field>
+        <field name="model">product.product</field>
+        <field name="inherit_id" ref="product.product_normal_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='engine_models']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <!-- v19.0.38.76.0 — Le bandeau agrégat « une variante manque… » n'a pas
+                 de sens SUR une variante (qui porte déjà ses bandeaux dédiés) : masqué. -->
+            <xpath expr="//div[@name='engine_series_missing_alert']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//notebook" position="before">
+                <field name="engine_missing_bom" invisible="1"/>
+                <field name="engine_missing_control_template" invisible="1"/>
+                <div class="alert alert-warning d-flex align-items-center py-2 mb-2"
+                     role="alert" invisible="not engine_missing_bom">
+                    <i class="fa fa-exclamation-triangle me-2"/>
+                    <span><strong>Nomenclature (BOM) manquante</strong> — réception
+                    bloquée et reconditionnement impossible tant qu'une nomenclature
+                    n'aura pas été créée pour ce moteur.</span>
+                    <button name="action_create_engine_bom" type="object"
+                            string="Créer la nomenclature"
+                            class="btn btn-sm btn-warning ms-auto text-nowrap"/>
+                </div>
+                <div class="alert alert-warning d-flex align-items-center py-2 mb-2"
+                     role="alert" invisible="not engine_missing_control_template">
+                    <i class="fa fa-exclamation-triangle me-2"/>
+                    <span><strong>Modèle de contrôle manquant</strong> — aucun
+                    contrôle qualité ne s'ouvrira au démontage tant qu'un modèle de
+                    valorisation n'aura pas été créé pour ce moteur.</span>
+                    <button name="action_create_control_template" type="object"
+                            string="Créer le modèle de contrôle"
+                            class="btn btn-sm btn-warning ms-auto text-nowrap"/>
+                </div>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         ACTIONS
+    ══════════════════════════════════════════════════════════════════ -->
+
+    <!-- Séries moteur : fiche mère (product.template) -->
+    <record id="product_template_action" model="ir.actions.act_window">
+        <field name="name">Séries moteur</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('categ_id', 'child_of', ref('octavize_check_engine.category_engine_motor'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_motor'), 'default_type': 'consu', 'default_is_storable': True}"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Créer un nouveau type de moteur
+            </p>
+            <p>
+                Une série (ex. M97, M96) regroupe tous les modèles d'une même famille.
+                Les modèles spécifiques (M97.01, M97.02…) sont les variantes de la série.
+            </p>
+        </field>
+    </record>
+
+    <!-- Modèles moteur : variantes spécifiques (product.product) -->
+    <record id="product_product_action" model="ir.actions.act_window">
+        <field name="name">Modèles moteur</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="domain" eval="[('categ_id', 'child_of', ref('octavize_check_engine.category_engine_motor'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_motor'), 'default_type': 'consu', 'default_is_storable': True}"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucun modèle moteur trouvé
+            </p>
+            <p>
+                Les modèles (ex. M97.01, M97.04…) sont les variantes des séries moteur.
+                C'est le modèle qui est lié aux dossiers et fiches moteur.
+            </p>
+        </field>
+    </record>
+
+    <!-- Vue kanban pour les modèles moteur -->
+    <record id="product_product_motor_kanban_view" model="ir.ui.view">
+        <field name="name">product.product.motor.kanban</field>
+        <field name="model">product.product</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban sample="1">
+                <field name="display_name"/>
+                <field name="default_code"/>
+                <field name="image_128"/>
+                <field name="is_constructible"/>
+                <field name="constructible_units"/>
+                <templates>
+                    <t t-name="card" class="row g-0">
+                        <main class="col-10 pe-2">
+                            <div class="d-flex align-items-start mb-1">
+                                <span class="h5 mb-0">
+                                    <field name="display_name"/>
+                                </span>
+                                <t t-if="record.is_constructible.raw_value">
+                                    <span class="badge text-bg-success ms-auto">
+                                        <i class="fa fa-check me-1"/>Assemblable (<field name="constructible_units"/>)
+                                    </span>
+                                </t>
+                                <t t-else="">
+                                    <span class="badge text-bg-warning ms-auto">
+                                        <i class="fa fa-exclamation-triangle me-1"/>Non assemblable
+                                    </span>
+                                </t>
+                            </div>
+                            <span t-if="record.default_code.value" class="text-muted small">
+                                [<field name="default_code"/>]
+                            </span>
+                        </main>
+                        <aside class="col-2">
+                            <field name="image_128" widget="image"
+                                   options="{'img_class': 'o_image_64_contain mw-100'}"
+                                   alt="Modèle moteur"/>
+                        </aside>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="product_product_action_kanban_view" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">kanban</field>
+        <field name="view_id" ref="product_product_motor_kanban_view"/>
+        <field name="act_window_id" ref="product_product_action"/>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         ACTIONS COMPOSANTS (inchangées, juste FR)
+    ══════════════════════════════════════════════════════════════════ -->
+    <record id="product_product_engine_block_action" model="ir.actions.act_window">
+        <field name="name">Blocs moteur</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('categ_id', '=', ref('octavize_check_engine.category_engine_block'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_block'), 'default_is_storable': True, 'default_type': 'consu'}"/>
+    </record>
+    <record id="product_product_engine_head_action" model="ir.actions.act_window">
+        <field name="name">Culasses</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('categ_id', '=', ref('octavize_check_engine.category_engine_head'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_head'), 'default_is_storable': True, 'default_type': 'consu'}"/>
+    </record>
+    <record id="product_product_engine_piston_action" model="ir.actions.act_window">
+        <field name="name">Pistons</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('categ_id', '=', ref('octavize_check_engine.category_engine_piston'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_piston'), 'default_is_storable': True, 'default_type': 'consu'}"/>
+    </record>
+    <record id="product_product_engine_crankshaft_action" model="ir.actions.act_window">
+        <field name="name">Vilebrequins</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('categ_id', '=', ref('octavize_check_engine.category_engine_crankshaft'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_crankshaft'), 'default_is_storable': True, 'default_type': 'consu'}"/>
+    </record>
+    <record id="product_product_engine_ims_action" model="ir.actions.act_window">
+        <field name="name">IMS — Bearing Housing</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('categ_id', '=', ref('octavize_check_engine.category_engine_ims'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_ims'), 'default_is_storable': True, 'default_type': 'consu'}"/>
+    </record>
+    <record id="product_product_engine_accessories_action" model="ir.actions.act_window">
+        <field name="name">Accessoires</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('categ_id', '=', ref('octavize_check_engine.category_engine_accessories'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_accessories'), 'default_is_storable': True, 'default_type': 'consu'}"/>
+    </record>
+    <record id="product_product_engine_services_action" model="ir.actions.act_window">
+        <field name="name">Services</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain" eval="[('categ_id', '=', ref('octavize_check_engine.category_engine_services'))]"/>
+        <field name="context" eval="{'default_categ_id': ref('octavize_check_engine.category_engine_services'), 'default_is_storable': False, 'default_type': 'service'}"/>
+    </record>
+
+    <!-- ══════════════════════════════════════════════════════════════════
+         ÉTAT DU STOCK — toutes les pièces stockables + quantité en stock
+         (v19.0.38.97.0, retour Augustin 2026-06-07)
+         La vue « Stock » du navbar (stock.action_view_quants) ne liste que
+         les EMPLACEMENTS physiquement stockés (1 quant = 1 produit×empl×lot)
+         → un produit jamais reçu n'a pas de quant et n'apparaît pas. Ici on
+         liste les PRODUITS (product.product) stockables, qty à zéro incluse,
+         avec la quantité en main affichée par défaut. Vue NON éditable
+         (état de consultation), groupée par catégorie.
+    ══════════════════════════════════════════════════════════════════ -->
+    <record id="product_product_stock_state_list_view" model="ir.ui.view">
+        <field name="name">product.product.stock.state.list</field>
+        <field name="model">product.product</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list string="État du stock" create="false" edit="false">
+                <field name="default_code" string="Référence"/>
+                <field name="name" string="Désignation"/>
+                <field name="categ_id" string="Catégorie" optional="show"/>
+                <field name="qty_available" string="En stock" sum="Total en stock"/>
+                <field name="virtual_available" string="Prévisionnel"
+                       optional="hide" sum="Total prévisionnel"/>
+                <field name="uom_id" string="Unité"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_engine_stock_state" model="ir.actions.act_window">
+        <field name="name">État du stock</field>
+        <field name="res_model">product.product</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('is_storable', '=', True)]</field>
+        <field name="context">{'group_by': ['categ_id']}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucune pièce stockable
+            </p>
+            <p>
+                Cette liste affiche toutes les pièces stockables et leur
+                quantité actuellement en stock (zéro inclus). Une quantité à
+                zéro est normale tant que la pièce n'a pas encore été reçue ou
+                fabriquée.
+            </p>
+        </field>
+    </record>
+
+    <record id="action_engine_stock_state_list" model="ir.actions.act_window.view">
+        <field name="sequence" eval="1"/>
+        <field name="view_mode">list</field>
+        <field name="view_id" ref="product_product_stock_state_list_view"/>
+        <field name="act_window_id" ref="action_engine_stock_state"/>
+    </record>
+
+</odoo>

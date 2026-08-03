@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v19.0.36.3.0 (2026-05-29) Sprint 2, GAR-L1 / R1 — seed matrice M9.
+         Source : Garantie_M9_FR_29.09.25.docx.
+         Start (12m) : couvre bloc + organes internes + étanchéité ; exclut
+         joints externes. Power (36m) : tout Start + joints externes.
+         Drive (24m) : tier conservé mais NON seedé ici (R1, attente doc). -->
+    <data noupdate="1">
+        <!-- ===== M9 Start ===== -->
+        <record id="cov_start_rectif_bloc" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_start"/>
+            <field name="category_op">rectif_bloc</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_start_rectif_culasse" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_start"/>
+            <field name="category_op">rectif_culasse</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_start_rectif_vilo" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_start"/>
+            <field name="category_op">rectif_vilo</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_start_sablage" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_start"/>
+            <field name="category_op">sablage</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_start_piece_neuve" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_start"/>
+            <field name="category_op">piece_neuve</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_start_main_oeuvre" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_start"/>
+            <field name="category_op">main_oeuvre</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_start_joints_externes" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_start"/>
+            <field name="category_op">joints_externes</field>
+            <field name="covered" eval="False"/>
+        </record>
+        <record id="cov_start_transport" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_start"/>
+            <field name="category_op">transport</field>
+            <field name="covered" eval="False"/>
+        </record>
+
+        <!-- ===== M9 Power (tout Start + joints externes) ===== -->
+        <record id="cov_power_rectif_bloc" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_power"/>
+            <field name="category_op">rectif_bloc</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_power_rectif_culasse" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_power"/>
+            <field name="category_op">rectif_culasse</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_power_rectif_vilo" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_power"/>
+            <field name="category_op">rectif_vilo</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_power_sablage" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_power"/>
+            <field name="category_op">sablage</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_power_piece_neuve" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_power"/>
+            <field name="category_op">piece_neuve</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_power_main_oeuvre" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_power"/>
+            <field name="category_op">main_oeuvre</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_power_joints_externes" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_power"/>
+            <field name="category_op">joints_externes</field>
+            <field name="covered" eval="True"/>
+        </record>
+        <record id="cov_power_transport" model="engine.warranty.coverage">
+            <field name="tier_id" ref="warranty_tier_power"/>
+            <field name="category_op">transport</field>
+            <field name="covered" eval="True"/>
+        </record>
+    </data>
+</odoo>

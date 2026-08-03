@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardDirectionProduction">
+    <div class="grev-dash-sub grev-dash-sub-direction-production">
+
+        <header class="grev-dash-sub-header">
+            <div class="grev-dash-sub-header-title">
+                <i class="fa fa-sitemap" aria-hidden="true"/>
+                <h2>Direction production</h2>
+            </div>
+            <p class="grev-dash-sub-header-subtitle text-muted">
+                Pilotage de la chaîne atelier : planification, démontage, magasin, usinage et assemblage.
+            </p>
+        </header>
+
+        <SmartFilterBar
+            chips="tabChips"
+            activeChip="state.activeTab"
+            onChipChange.bind="onTabChange"/>
+
+        <t t-if="state.loading and !state.data">
+            <div class="grev-dash-loading text-muted py-4 text-center">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                <span class="ms-2">Chargement...</span>
+            </div>
+        </t>
+
+        <t t-if="!state.loading and state.error">
+            <div class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"/>
+                <span t-esc="state.error"/>
+            </div>
+        </t>
+
+        <t t-if="state.data">
+            <!-- Sprint 14.24 Lot 2.3 : Alertes urgence/retard ES + Matching
+                 centralisees ici. Visibles sur tous les onglets pour que la
+                 direction n'ait pas a switcher pour reagir. -->
+            <t t-if="esMatchingAlerts.length">
+                <SectionHeader title="'Alertes ES + Matching à traiter'"
+                               icon="'fa-exclamation-circle'"
+                               subtitle="'Dossiers ES/Matching en retard ou urgents — réagir avant escalade'"
+                               count="esMatchingAlerts.length"/>
+                <div class="grev-dirprod-alerts">
+                    <t t-foreach="esMatchingAlerts" t-as="alert" t-key="alert.id">
+                        <article t-attf-class="grev-dirprod-alert signal-{{ alert.signal }}"
+                                 t-on-click="() => this.openDossier(alert)">
+                            <UnreadDot unread="alert.unread"/>
+                            <span t-attf-class="badge text-bg-{{ alert.type_OF === 'ES' ? 'light' : 'warning' }}"
+                                  t-esc="alert.type_OF"/>
+                            <strong t-esc="alert.name"/>
+                            <span class="text-muted" t-esc="alert.partner_name"/>
+                            <span t-attf-class="badge text-bg-danger" t-esc="alert.label"/>
+                        </article>
+                    </t>
+                </div>
+            </t>
+
+            <!-- v3.11.16 (2026-05-09) : onglet "À planifier" — dossiers que le
+                 dir prod doit planifier. Click → page de planification.
+                 v19.0.38.173.0 (Augustin 2026-06-09) : déclenchée à l'ACCORD
+                 CLIENT (le scope des opérations est figé par le Go). Colonne
+                 "Dossiers à revoir" supprimée (concept fondu dans cette
+                 planification unique post-accord) → liste pleine largeur. -->
+            <t t-if="state.activeTab === 'a_planifier'">
+                <SectionHeader title="'Dossiers à planifier'"
+                               icon="'fa-clipboard'"
+                               count="dossiersToPlan.length"
+                               subtitle="'Accord client validé — planifier les opérations atelier en regardant la charge sur le Gantt'"/>
+
+                <t t-if="!dossiersToPlan.length">
+                    <EmptyState icon="'fa-check-circle'"
+                                title="'Tout est planifié'"
+                                message="'Aucun dossier en attente de planification.'"/>
+                </t>
+
+                <div class="grev-dirprod-toplan-list">
+                    <t t-foreach="dossiersToPlan" t-as="d" t-key="d.id">
+                        <article t-attf-class="grev-dirprod-toplan-card flow-{{ d.flow }}"
+                                 t-on-click="() => this.openDossierPlanification(d.id)">
+                            <div class="grev-dirprod-toplan-card-head">
+                                <strong t-esc="d.name or d.ref"/>
+                                <span t-attf-class="badge type-{{ (d.type_OF or '').toLowerCase() }}"
+                                      t-esc="d.type_OF"/>
+                                <t t-if="d.is_blocked">
+                                    <span class="badge text-bg-danger" title="Point bloquant">
+                                        <i class="fa fa-exclamation-triangle"/>
+                                    </span>
+                                </t>
+                            </div>
+                            <div class="grev-dirprod-toplan-card-body">
+                                <span><i class="fa fa-user-o me-1"/><t t-esc="d.partner_name or '—'"/></span>
+                                <span><i class="fa fa-cog me-1"/><t t-esc="d.motor_name or '—'"/></span>
+                                <span><i class="fa fa-flag-o me-1"/>État : <t t-esc="d.state_label"/></span>
+                            </div>
+                            <div class="grev-dirprod-toplan-card-footer">
+                                <span class="grev-dirprod-toplan-progress">
+                                    <i class="fa fa-calendar-o me-1"/>
+                                    <strong t-esc="d.slot_count"/> slot(s) à planifier
+                                </span>
+                                <button class="btn btn-sm btn-primary">
+                                    <i class="fa fa-edit me-1"/>Planifier
+                                </button>
+                            </div>
+                        </article>
+                    </t>
+                </div>
+            </t>
+
+            <!-- v3.11.75 (2026-05-09) : tab Planning — Gantt natif global. -->
+            <t t-if="state.activeTab === 'planning'">
+                <SectionHeader title="'Planning atelier'"
+                               icon="'fa-calendar'"
+                               subtitle="'Vue Gantt globale de toute la charge atelier (drag &amp; drop pour ajuster).'"/>
+                <div class="grev-planning-gantt-embed">
+                    <View t-props="ganttViewProps" t-key="'gantt-dirprod-stable'"/>
+                </div>
+            </t>
+
+            <!-- v19.0.38.61.0 (Augustin 2026-06-05) — Réassort : planificateur
+                 des règles de réassort (Commander / Fabriquer en stock).
+                 v19.0.38.62.0 — aucun filtre par défaut ; l'utilisateur filtre
+                 Moteurs / Pièces via ses favoris. -->
+            <t t-if="state.activeTab === 'reassort_moteurs'">
+                <SectionHeader title="'Réassort'"
+                               icon="'fa-industry'"
+                               subtitle="'Règles de réassort — Fabriquer en stock / Commander directement. Filtrez par Moteurs / Pièces et enregistrez vos favoris.'"/>
+                <div class="grev-planning-gantt-embed">
+                    <t t-if="orderpointMotorsViewProps">
+                        <View t-props="orderpointMotorsViewProps" t-key="'orderpoint-motors-stable'"/>
+                    </t>
+                </div>
+            </t>
+
+            <!-- v19.0.38.205.0 (Inc M) — TOUR DE CONTRÔLE : OF bloqués tous flux.
+                 1 ligne / opération qui ne peut pas démarrer, avec la RAISON (gate
+                 dynamique) + l'ACTEUR à solliciter. Click → ouvre l'OF parent. -->
+            <t t-if="state.activeTab === 'of_bloques'">
+                <SectionHeader title="'Dossiers moteur bloqués'"
+                               icon="'fa-exclamation-triangle'"
+                               count="ofBloquesGroupes.length"
+                               subtitle="'Dossiers dont au moins une opération ne peut pas démarrer. Les OF bloqués sont regroupés par raison. Cliquez un OF pour l’ouvrir.'"/>
+                <t t-if="!ofBloquesGroupes.length">
+                    <EmptyState icon="'fa-check-circle'"
+                                title="'Aucun dossier bloqué'"
+                                message="'Toutes les opérations prêtes peuvent démarrer.'"/>
+                </t>
+                <!-- v19.0.38.221.0 (Augustin) — 1 carte/DOSSIER, blocages regroupés
+                     par RAISON (une raison répétée = affichée une fois + liste des
+                     OF). Sobre : 1 puce de couleur par raison, pas de gros badges. -->
+                <div class="grev-dirprod-bloque-grid">
+                    <t t-foreach="ofBloquesGroupes" t-as="grp" t-key="grp.key">
+                        <article class="grev-dirprod-bloque-card">
+                            <header class="grev-dirprod-bloque-card-head">
+                                <span class="grev-dirprod-bloque-client">
+                                    <i class="fa fa-user me-1" aria-hidden="true"/>
+                                    <t t-esc="grp.partner_name or 'Client ?'"/>
+                                </span>
+                                <span class="grev-dirprod-bloque-flux"
+                                      t-attf-style="background-color: {{ grp.flux_color }};"
+                                      t-esc="grp.type_OF"/>
+                                <span class="grev-dirprod-bloque-count">
+                                    <t t-esc="grp.op_count"/> OF bloqué(s)
+                                </span>
+                            </header>
+                            <div class="grev-dirprod-bloque-ref">
+                                <i class="fa fa-folder-o me-1" aria-hidden="true"/>
+                                <t t-esc="grp.dossier_ref"/>
+                            </div>
+                            <t t-foreach="grp.reasons" t-as="rg" t-key="rg_index">
+                                <div class="grev-dirprod-bloque-reason">
+                                    <div class="grev-dirprod-bloque-reason-head"
+                                         t-att-title="rg.block_reason_full">
+                                        <i class="fa fa-lock"/>
+                                        <span class="grev-dirprod-bloque-reason-label" t-esc="rg.block_short"/>
+                                        <span class="grev-dirprod-bloque-reason-actor">
+                                            <i class="fa fa-user me-1"/><t t-esc="rg.block_actor"/>
+                                        </span>
+                                    </div>
+                                    <ul class="list-unstyled mb-0">
+                                        <li t-foreach="rg.ops" t-as="wo" t-key="wo.id"
+                                            class="grev-dirprod-bloque-opline"
+                                            t-on-click="() => this.openWorkorder(wo)">
+                                            <i class="fa fa-angle-right me-1"/><t t-esc="wo.operation_name"/>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </t>
+                        </article>
+                    </t>
+                </div>
+            </t>
+
+            <!-- v3.11.75 : tabs Valorisation/Magasin/Rectification/Fabrication
+                 droppés (redondants avec les sub-vues sidebar dédiées).
+                 Bloc legacy conservé en t-if false pour reference. -->
+            <t t-if="false">
+                <SectionHeader title="'Overview démontage'"
+                               icon="'fa-wrench'"
+                               subtitle="'Ordres de fabrication à planifier, ordres de travail à dater et planning démontage 7 jours'"/>
+                <div class="grev-direction-production-columns">
+                    <section>
+                        <h3>Ordres de fabrication à planifier</h3>
+                        <ul class="grev-direction-production-list">
+                            <t t-foreach="moToPlan" t-as="mo" t-key="mo.id">
+                                <li class="grev-direction-production-row" t-on-click="() => this.openMo(mo)">
+                                    <UnreadDot unread="mo.unread"/>
+                                    <strong t-esc="mo.name"/>
+                                    <span class="text-muted" t-esc="mo.product_name || mo.motor_ref || ''"/>
+                                    <span class="badge text-bg-warning" t-esc="mo.scheduling_state || mo.state"/>
+                                </li>
+                            </t>
+                            <t t-if="!moToPlan.length">
+                                <li class="grev-direction-production-row text-muted">Aucun ordre de fabrication à planifier</li>
+                            </t>
+                        </ul>
+                    </section>
+                    <section>
+                        <h3>Ordres de travail à planifier</h3>
+                        <ul class="grev-direction-production-list">
+                            <t t-foreach="woToPlan" t-as="wo" t-key="wo.id">
+                                <li t-attf-class="grev-direction-production-row state-{{ wo.state }}"
+                                    t-on-click="() => this.openWorkorder(wo)">
+                                    <UnreadDot unread="wo.unread"/>
+                                    <strong t-esc="wo.workcenter_name + ' - ' + wo.name"/>
+                                    <span class="text-muted" t-esc="wo.production_name"/>
+                                    <span t-attf-class="badge {{ wo.state === 'ready' ? 'text-bg-success' : (wo.state === 'progress' ? 'text-bg-info' : 'text-bg-secondary') }}" t-esc="wo.state"/>
+                                </li>
+                            </t>
+                            <t t-if="!woToPlan.length">
+                                <li class="grev-direction-production-row text-muted">Aucun ordre de travail à dater</li>
+                            </t>
+                        </ul>
+                    </section>
+                </div>
+
+                <SectionHeader title="'Planning valorisation'"
+                               icon="'fa-calendar'"
+                               subtitle="'Vue Gantt drag and drop : glissez pour changer date ou employé assigné'"/>
+                <div class="grev-planning-gantt-cta">
+                    <button type="button" class="btn btn-primary" t-on-click="openPlanningGantt">
+                        <i class="fa fa-calendar" aria-hidden="true"/>
+                        Ouvrir le planning Gantt
+                    </button>
+                </div>
+            </t>
+
+            <t t-if="false"><!-- legacy magasin -->
+                <SectionHeader title="'Constructibilité et stock'"
+                               icon="'fa-archive'"
+                               subtitle="'Moteurs ES disponibles + alertes stock magasin'"/>
+                <div class="grev-direction-production-columns">
+                    <section>
+                        <h3>Stock Échange Standard</h3>
+                        <p class="text-muted small mb-2">
+                            Moteurs disponibles à la vente en Échange Standard (combien on peut en assembler maintenant avec les pièces en stock magasin).
+                        </p>
+                        <ul class="grev-direction-production-list">
+                            <t t-foreach="magasin.constructible_models || []" t-as="model" t-key="model.id">
+                                <li class="grev-direction-production-row" t-on-click="() => this.openMotor(model)">
+                                    <UnreadDot unread="model.unread"/>
+                                    <strong t-esc="model.name"/>
+                                    <span class="text-muted" t-esc="model.default_code"/>
+                                    <span t-attf-class="badge {{ model.is_constructible ? 'text-bg-success' : 'text-bg-secondary' }}"
+                                          t-att-title="model.is_constructible ? 'Assemblable maintenant' : 'Pièces manquantes'"
+                                          t-esc="model.constructible_units + ' assemblable(s)'"/>
+                                </li>
+                            </t>
+                            <t t-if="!(magasin.constructible_models || []).length">
+                                <li class="grev-direction-production-row text-muted">Aucun moteur ES configuré</li>
+                            </t>
+                        </ul>
+                    </section>
+                    <section>
+                        <h3>Alertes stock</h3>
+                        <ul class="grev-direction-production-list">
+                            <t t-foreach="magasin.stock_alerts || []" t-as="alert" t-key="alert.id">
+                                <li class="grev-direction-production-row" t-on-click="() => this.openMotor(alert)">
+                                    <UnreadDot unread="alert.unread"/>
+                                    <strong t-esc="alert.name"/>
+                                    <span class="text-muted" t-esc="alert.default_code || ''"/>
+                                    <span class="badge text-bg-danger" t-esc="'-' + alert.delta"/>
+                                </li>
+                            </t>
+                            <t t-if="!(magasin.stock_alerts || []).length">
+                                <li class="grev-direction-production-row text-muted">Aucune alerte stock</li>
+                            </t>
+                        </ul>
+                    </section>
+                </div>
+                <!-- Augustin 2026-05-03 : sections "Chariots en cours" + "Pièces à réparer"
+                     retirées (déjà visibles dans Magasin > onglet Chariots et
+                     Usinage > Pièces en usinage). Direction prod = vue
+                     pilotage haut niveau, pas répétition de listes. -->
+            </t>
+
+            <t t-if="false"><!-- legacy usinage -->
+                <SectionHeader title="'Rectification'"
+                               icon="'fa-cogs'"
+                               subtitle="'Ordres de rectification à dispatcher et à planifier'"/>
+                <div class="grev-direction-production-columns">
+                    <section>
+                        <h3>À dispatcher / dater</h3>
+                        <ul class="grev-direction-production-list">
+                            <t t-foreach="usinage.to_dispatch || []" t-as="wo" t-key="wo.id">
+                                <li t-attf-class="grev-direction-production-row state-{{ wo.state }}"
+                                    t-on-click="() => this.openWorkorder(wo)">
+                                    <UnreadDot unread="wo.unread"/>
+                                    <strong t-esc="(wo.workcenter_name ? wo.workcenter_name + ' - ' : '') + wo.name"/>
+                                    <span class="text-muted" t-esc="wo.production_name"/>
+                                    <span t-attf-class="badge {{ wo.state === 'ready' ? 'text-bg-success' : (wo.state === 'progress' ? 'text-bg-info' : 'text-bg-secondary') }}" t-esc="wo.state"/>
+                                </li>
+                            </t>
+                            <t t-if="!(usinage.to_dispatch || []).length">
+                                <li class="grev-direction-production-row text-muted">Aucun usinage à dispatcher</li>
+                            </t>
+                        </ul>
+                    </section>
+                    <section>
+                        <h3>Tous les ordres actifs</h3>
+                        <ul class="grev-direction-production-list">
+                            <t t-foreach="usinage.orders || []" t-as="wo" t-key="wo.id">
+                                <li class="grev-direction-production-row" t-on-click="() => this.openWorkorder(wo)">
+                                    <UnreadDot unread="wo.unread"/>
+                                    <strong t-esc="wo.workcenter_name + ' - ' + wo.name"/>
+                                    <span class="text-muted" t-esc="wo.production_name"/>
+                                    <span class="badge text-bg-secondary" t-esc="wo.state"/>
+                                </li>
+                            </t>
+                        </ul>
+                    </section>
+                </div>
+
+                <SectionHeader title="'Planning Rectification'"
+                               icon="'fa-calendar'"
+                               subtitle="'Vue Gantt drag and drop : glissez pour changer date ou employé assigné'"/>
+                <div class="grev-planning-gantt-cta">
+                    <button type="button" class="btn btn-primary" t-on-click="openPlanningGantt">
+                        <i class="fa fa-calendar" aria-hidden="true"/>
+                        Ouvrir le planning Gantt
+                    </button>
+                </div>
+            </t>
+
+            <t t-if="false"><!-- legacy assemblage -->
+                <SectionHeader title="'Fabrication'"
+                               icon="'fa-puzzle-piece'"
+                               subtitle="'Ordres de fabrication à assembler, en cours, CQ final et planning de sortie'"/>
+                <div class="grev-stat-card-grid">
+                    <StatCard icon="'fa-list-ol'" label="'À assembler'" value="assemblage.kpis.a_assembler" signal="'neutral'"/>
+                    <StatCard icon="'fa-cogs'" label="'En fabrication'" value="assemblage.kpis.en_cours" signal="'good'"/>
+                    <StatCard icon="'fa-check-circle'" label="'CQ final'" value="assemblage.kpis.en_cq_final" signal="'good'"/>
+                    <StatCard icon="'fa-truck'" label="'Prêt à livrer'" value="assemblage.kpis.pret_livrer" signal="'good'"/>
+                </div>
+                <ul class="grev-direction-production-list">
+                    <t t-foreach="assemblage.dossiers || []" t-as="dos" t-key="dos.id">
+                        <li class="grev-direction-production-row" t-on-click="() => this.openDossier(dos)">
+                            <UnreadDot unread="dos.unread"/>
+                            <strong t-esc="dos.name"/>
+                            <span class="text-muted" t-esc="dos.motor_ref || dos.partner_name || ''"/>
+                            <span t-attf-class="badge text-bg-{{ dos.state_color || 'secondary' }}" t-esc="dos.state_label"/>
+                        </li>
+                    </t>
+                    <t t-if="!(assemblage.dossiers || []).length">
+                        <li class="grev-direction-production-row text-muted">Aucun dossier de fabrication actif</li>
+                    </t>
+                </ul>
+
+                <SectionHeader title="'Planning Fabrication'"
+                               icon="'fa-calendar'"
+                               subtitle="'Vue Gantt drag and drop : glissez pour changer date ou employé assigné'"/>
+                <div class="grev-planning-gantt-cta">
+                    <button type="button" class="btn btn-primary" t-on-click="openPlanningGantt">
+                        <i class="fa fa-calendar" aria-hidden="true"/>
+                        Ouvrir le planning Gantt
+                    </button>
+                </div>
+            </t>
+        </t>
+    </div>
+</t>
+
+</templates>

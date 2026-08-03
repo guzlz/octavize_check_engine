@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardHeader">
+    <div class="grev-dash-header grev-dash-header-check-engine">
+        <div class="grev-dash-brand">
+            <i class="fa fa-cog grev-dash-brand-icon" title="CHECK ENGINE" aria-label="CHECK ENGINE"/>
+            <span class="grev-dash-title">
+                <span class="grev-dash-title-check">CHECK</span><span class="grev-dash-title-engine">ENGINE</span>
+            </span>
+        </div>
+
+        <!-- v19.0.32.0.3 — "Nouveau dossier" déplacé à gauche de la barre
+             de recherche (retour client : action prioritaire en 1er). -->
+        <div class="grev-dash-new-wrapper">
+            <button class="grev-dash-btn grev-dash-btn-new"
+                    t-on-click="() => this.toggleNew()"
+                    aria-label="Nouveau dossier">
+                <i class="fa fa-plus" title="" aria-label=""/>
+                <span>Nouveau</span>
+                <i class="fa fa-caret-down" title="" aria-label=""/>
+            </button>
+            <t t-if="state.newOpen">
+                <div class="grev-dash-new-menu">
+                    <!-- v3.11.12 (2026-05-09) : labels + ordre alignés sur les onglets
+                         dashboard (Matching/ES/Garantie/Usinage) — retours client. -->
+                    <button class="grev-dash-new-item type-matching"
+                            t-on-click="() => this.pickNew('matching')">Nouveau Matching</button>
+                    <button class="grev-dash-new-item type-es"
+                            t-on-click="() => this.pickNew('es')">Nouveau ES</button>
+                    <button class="grev-dash-new-item type-garantie"
+                            t-on-click="() => this.pickNew('garantie')">Nouveau Garantie</button>
+                    <button class="grev-dash-new-item type-usinage"
+                            t-on-click="() => this.pickNew('usinage')">Nouveau Usinage</button>
+                </div>
+            </t>
+        </div>
+
+        <!-- v19.0.36.53.0 — recherche header custom RETIRÉE : remplacée par la
+             SearchBar native Odoo intégrée dans le corps du dashboard. -->
+        <div class="grev-dash-header-spacer"/>
+
+        <button class="grev-dash-btn grev-dash-btn-scan"
+                t-on-click="() => this.props.onScanOpen()"
+                title="Scanner un code-barres (Ctrl+B)"
+                aria-label="Scanner un code-barres">
+            <i class="fa fa-barcode" title="" aria-label=""/>
+            <span>Scan</span>
+        </button>
+
+        <!-- v19.0.32.0.4 — Bouton Gantt droppé (retour client : pas utilisé). -->
+
+        <!-- v19.0.32.0.2 — Accès direct aux devis et factures CHECK ENGINE
+             depuis le dashboard commerce. Retour client : visibilité
+             immédiate sur l'historique commercial de l'atelier moteur. -->
+        <button class="grev-dash-btn grev-dash-btn-quotes"
+                t-on-click="() => this.openCheckEngineQuotes()"
+                title="Tous les devis CHECK ENGINE"
+                aria-label="Tous les devis CHECK ENGINE">
+            <i class="fa fa-file-text-o" title="" aria-label=""/>
+            <span>Devis</span>
+        </button>
+
+        <button class="grev-dash-btn grev-dash-btn-invoices"
+                t-on-click="() => this.openCheckEngineInvoices()"
+                title="Toutes les factures CHECK ENGINE"
+                aria-label="Toutes les factures CHECK ENGINE">
+            <i class="fa fa-euro" title="" aria-label=""/>
+            <span>Factures</span>
+        </button>
+
+        <div class="grev-dash-advisor-wrapper">
+            <button class="grev-dash-btn grev-dash-btn-advisor"
+                    t-on-click="() => this.toggleAdvisor()"
+                    title="Filtrer par conseiller"
+                    aria-label="Filtrer par conseiller">
+                <i class="fa fa-user-circle-o" title="" aria-label=""/>
+                <span t-esc="advisorLabel"/>
+                <i class="fa fa-caret-down" title="" aria-label=""/>
+            </button>
+            <t t-if="state.advisorOpen">
+                <div class="grev-dash-advisor-menu">
+                    <button class="grev-dash-advisor-item"
+                            t-att-class="!props.selectedAdvisor ? 'active' : ''"
+                            t-on-click="() => this.pickAdvisor(null)">
+                        Tous les dossiers
+                    </button>
+                    <button class="grev-dash-advisor-item"
+                            t-att-class="props.selectedAdvisor === 'me' ? 'active' : ''"
+                            t-on-click="() => this.pickAdvisor('me')">
+                        Mes dossiers
+                    </button>
+                    <div class="grev-dash-advisor-sep"/>
+                    <t t-foreach="state.advisors" t-as="adv" t-key="adv.id">
+                        <button class="grev-dash-advisor-item"
+                                t-att-class="props.selectedAdvisor === adv.id ? 'active' : ''"
+                                t-on-click="() => this.pickAdvisor(adv.id)">
+                            <t t-esc="adv.name"/>
+                        </button>
+                    </t>
+                </div>
+            </t>
+        </div>
+
+        <!-- Augustin 2026-05-03 (S2bis) : bouton refresh déplacé dans la
+             sidebar primaire (en bas à gauche). Voir DashboardPrimarySidebar. -->
+        <span t-if="props.lastRefresh" class="grev-dash-refresh-label-inline text-muted">
+            MAJ <t t-esc="props.lastRefresh"/>
+        </span>
+    </div>
+</t>
+
+</templates>

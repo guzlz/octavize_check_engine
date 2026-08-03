@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_scan_step_list" model="ir.ui.view">
+        <field name="name">engine.scan.step.list</field>
+        <field name="model">engine.scan.step</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="barcode_type"/>
+                <field name="type_of_filter"/>
+                <field name="target_workcenter_id"/>
+                <field name="workcenter_state_filter"/>
+                <field name="action_type"/>
+                <field name="next_workcenter_id"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_engine_scan_step_form" model="ir.ui.view">
+        <field name="name">engine.scan.step.form</field>
+        <field name="model">engine.scan.step</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        Définit une étape du workflow scan-driven. Le handler
+                        <code>engine.scan.handler.scan(barcode)</code> évalue
+                        les étapes par <strong>séquence croissante</strong> et
+                        exécute la première dont les filtres matchent le
+                        contexte courant (type de barcode + flux +
+                        état du WO ciblé).
+                    </div>
+                    <group>
+                        <group string="Identité">
+                            <field name="name"/>
+                            <field name="sequence"/>
+                            <field name="active"/>
+                        </group>
+                        <group string="Filtres de match">
+                            <field name="barcode_type"/>
+                            <field name="type_of_filter"/>
+                            <field name="target_workcenter_id"/>
+                            <field name="workcenter_state_filter"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="Action">
+                            <field name="action_type"/>
+                            <field name="next_workcenter_id"
+                                   invisible="action_type != 'finish_and_start_next'"/>
+                            <field name="open_wizard_xml_id"
+                                   invisible="action_type != 'open_subassembly_wizard'"/>
+                        </group>
+                        <group string="Retour utilisateur">
+                            <field name="success_message"/>
+                            <field name="error_if_no_match"/>
+                        </group>
+                    </group>
+                    <separator string="Description"/>
+                    <field name="description" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_scan_step" model="ir.actions.act_window">
+        <field name="name">Étapes de scan</field>
+        <field name="res_model">engine.scan.step</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Configurer le workflow scan-driven
+            </p>
+            <p>
+                Définissez ici les étapes (séquence + filtres + action) qui
+                régissent le comportement du dispatcher de scan unifié.
+                Chaque scan QR du dashboard appelle
+                <code>engine.scan.handler.scan(barcode)</code> qui parcourt
+                ces étapes dans l'ordre et exécute la première qui match.
+            </p>
+        </field>
+    </record>
+
+</odoo>

@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="cron_engine_dossier_archive" model="ir.cron">
+            <field name="name">Engine: Archive dossiers livres &gt; 30j</field>
+            <field name="model_id" ref="model_engine_dossier"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_archive_old_delivered()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- Plan 01 §1bis.8 — alerte 24h sur chariot en attente magasin -->
+        <record id="cron_engine_pending_magasin_arrivals" model="ir.cron">
+            <field name="name">Engine: Alerte chariots en attente réception magasin (24h)</field>
+            <field name="model_id" ref="model_engine_dossier"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_check_pending_magasin_arrivals()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <record id="cron_engine_constructibility_precompute" model="ir.cron">
+            <field name="name">Engine: Precompute constructibility</field>
+            <field name="model_id" ref="product.model_product_template"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_precompute_constructibility()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active" eval="True"/>
+        </record>
+
+        <!-- v19.0.33.0.58 (B0) — Libère les réservations moteurs ES
+             dont la validity_date est dépassée. Daily à 02:00. -->
+        <record id="cron_clear_expired_motor_reservations" model="ir.cron">
+            <field name="name">Engine: Libère réservations moteurs ES expirées</field>
+            <field name="model_id" ref="sale.model_sale_order"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_clear_expired_motor_reservations()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">days</field>
+            <field name="active" eval="True"/>
+        </record>
+    </data>
+</odoo>

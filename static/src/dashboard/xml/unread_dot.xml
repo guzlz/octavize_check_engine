@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.UnreadDot">
+    <span t-if="props.unread"
+          class="grev-unread-dot"
+          aria-label="Non lu"
+          t-att-title="props.title"/>
+</t>
+
+</templates>

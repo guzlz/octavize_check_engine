@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!--
+            Seed data : workflow scan-driven Matching tel que decrit par
+            l'utilisateur (Augustin / Flat Experts).
+
+            Sequence des scans :
+            1. Scan QR moteur sur banc demontage (pas de chariot affecte)
+               -> Ouvre wizard d'affectation chariot
+            2. Scan QR chariot dans wizard
+               -> Affecte chariot au dossier (handle par le wizard, pas une
+                  step separee — laisse pour ref)
+            3. Re-scan QR moteur (chariot affecte, WO Demontage ready)
+               -> button_start WO Demontage
+            4. Re-scan QR moteur (WO Demontage progress)
+               -> Ouvre wizard sous-ensembles a conserver
+                  (le wizard finira le WO Demontage + start Metrologie)
+            5. Re-scan QR moteur (WO Demontage done, WO Metrologie progress)
+               -> button_finish WO Metrologie + button_start WO QC
+            6. Re-scan QR moteur (WO Metrologie done, WO QC progress)
+               -> button_finish WO QC
+            (puis attente accord client, hors scan)
+        -->
+
+        <!-- v19.0.38.160.0 (Lot 3b drop chariots) — 2 scan steps SUPPRIMÉS :
+               - scan_step_matching_open_chariot (action open_chariot_wizard vers le
+                 wizard d'affectation chariot, supprimé) ;
+               - scan_step_matching_start_demontage (gaté requires_chariot=yes, jamais
+                 satisfiable sans chariot logiciel).
+             Le démarrage des opérations par scan sera recâblé en Inc 4 (sans chariot,
+             gate présence par owner natif). -->
+
+        <!-- Etape 4 (DROP v3.18.0 2026-05-11) : record
+             scan_step_matching_finish_demontage supprimé. Le wizard legacy
+             engine.disassembly.verdict.wizard a été retiré ; l'enchaînement
+             fin Valorisation → start Métrologie sera reconstruit avec le
+             nouveau moteur de contrôle (engine.control.*) ultérieurement. -->
+
+        <!-- v3.24-g (2026-05-15) : scan_step_matching_finish_metro et
+             scan_step_matching_finish_qc supprimés. Les WC
+             workcenter_metrology_moteur et workcenter_test_qualite ont été
+             supprimés du module (METR consolidé dans Valorisation, CQ Final
+             géré via engine.control.type sur WC Fabrication). -->
+
+        <!-- v19.0.38.160.0 (Lot 3b drop chariots) — scan_step_extraction_cart_to_warehouse
+             SUPPRIMÉ : il déclenchait open_cart_to_warehouse_wizard (transfert
+             chariot extraction → magasin) sur barcode_type=chariot. Plus de chariot
+             logiciel ni de QR chariot. -->
+
+        <!-- v19.0.38.25.0 — Réception magasin : record XML SUPPRIMÉ.
+             L'ancien step (barcode=motor, workcenter_state_filter=any) se
+             déclenchait trop tôt (avant que le sablage soit done → validation
+             prématurée) et n'était pas re-seedé après wipe (noupdate=1). Il est
+             remplacé par le seed SELF-PROVISIONNÉ
+             res.company._ensure_engine_scan_steps_for_company (barcode=chariot,
+             gaté sur le poste Sablage 'done', multi-société-safe) — câblé dans
+             la chaîne d'install + migration 19.0.38.25.0. Cf Augustin 2026-06-04
+             (scan = magasin uniquement) + feedback_module_self_provision_install. -->
+
+    </data>
+</odoo>

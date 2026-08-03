@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardCommercial">
+    <div class="grev-dash-app o_action" t-att-style="flowColorStyle">
+        <DashboardHeader
+            searchQuery="state.searchQuery"
+            searchResults="state.searchResults"
+            searchOpen="state.searchOpen"
+            onSearchInput="onSearchInput"
+            onSearchResult="onSearchResult"
+            onScanOpen="onScanOpen"
+            onNewDossier="onNewDossier"
+            onRefresh="manualRefresh"
+            onAdvisorChange="onAdvisorChange"
+            selectedAdvisor="state.selectedAdvisor"
+            lastRefresh="lastRefreshLabel"
+            loading="state.loading"/>
+
+        <DashboardTabs
+            tabs="tabs"
+            activeTab="state.activeTab"
+            counts="tabCounts"
+            notifications="props.notifications"
+            scopePrefix="'commercial'"
+            onTabChange="onTabChange"/>
+
+        <!-- v3.11.2 (2026-05-08) : SmartFilterBar (bandeau "Période") retiré
+             sur Commerce — retours client. Le filtrage temps se fera via les
+             SLA dossier (delai_status / business_priority) directement. -->
+
+        <!-- v19.0.36.54.0 — la SearchBar native est désormais GLOBALE (niveau
+             shell, fixe en haut). Plus de barre dans le corps commercial. -->
+
+        <div t-attf-class="grev-dash-body tab-{{ state.activeTab }} {{ state.sidebarOpen ? 'sidebar-open' : 'sidebar-collapsed' }}">
+
+            <t t-if="state.error">
+                <div class="grev-dash-error">
+                    <i class="fa fa-exclamation-triangle" title="Erreur" aria-label="Erreur"/>
+                    <span t-esc="state.error"/>
+                    <button class="btn btn-sm btn-link" t-on-click="manualRefresh">Réessayer</button>
+                </div>
+            </t>
+
+            <t t-if="state.loading and !state.data">
+                <div class="grev-dash-loading">
+                    <i class="fa fa-spinner fa-spin" title="Chargement" aria-label="Chargement"/>
+                    <span>Chargement du dashboard…</span>
+                </div>
+            </t>
+
+            <t t-if="state.data">
+
+                <!-- v3.11.2 : tab "general" droppé. Sidebar affichée pour tous tabs. -->
+                <t t-if="state.sidebar">
+                    <DashboardSidebar
+                        sidebar="state.sidebar"
+                        tab="state.activeTab"
+                        filters="state.filters"
+                        onFilter="onSidebarFilter"/>
+                </t>
+
+                <div class="grev-dash-main">
+
+                    <DashboardKpis
+                        tab="state.activeTab"
+                        kpis="kpis"
+                        stageBuckets="stageBuckets"/>
+
+                    <t t-if="state.activeTab === 'es' and state.constructibility">
+                        <DashboardConstructibility
+                            items="state.constructibility"
+                            onAction="onConstructibilityAction"/>
+                    </t>
+
+                    <!-- Barre d'outils : toggle Filtres + bascule Grille/Kanban -->
+                    <div class="grev-dash-toolbar">
+                        <button t-attf-class="grev-dash-filters-toggle {{ state.sidebarOpen ? 'active' : '' }}"
+                                t-on-click="toggleSidebar"
+                                title="Afficher / masquer les filtres"
+                                aria-label="Afficher ou masquer les filtres">
+                            <i class="fa fa-sliders" title="" aria-label=""/>
+                            <span>Filtres</span>
+                            <i t-attf-class="fa {{ state.sidebarOpen ? 'fa-angle-left' : 'fa-angle-right' }} grev-dash-filters-chevron"
+                               title="" aria-label=""/>
+                        </button>
+
+                        <div class="grev-dash-viewtoggle">
+                            <button t-attf-class="grev-dash-viewtoggle-btn {{ state.viewMode === 'grid' ? 'active' : '' }}"
+                                    t-on-click="() => this.setViewMode('grid')"
+                                    title="Vue grille" aria-label="Vue grille">
+                                <i class="fa fa-th-large" title="" aria-label=""/>
+                                <span>Grille</span>
+                            </button>
+                            <button t-attf-class="grev-dash-viewtoggle-btn {{ state.viewMode === 'kanban' ? 'active' : '' }}"
+                                    t-on-click="() => this.setViewMode('kanban')"
+                                    title="Vue kanban par phase" aria-label="Vue kanban par phase">
+                                <i class="fa fa-columns" title="" aria-label=""/>
+                                <span>Kanban</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Vue cartes : grille (mosaïque) ou kanban (5 macro-phases),
+                         selon state.viewMode. t-if/t-elif/t-else consécutifs
+                         sans commentaire intercalé (contrainte OWL). -->
+                    <t t-if="state.cards.length === 0">
+                        <div class="grev-dash-empty">
+                            <i class="fa fa-folder-open-o" title="Aucun dossier" aria-label="Aucun dossier"/>
+                            <p>Aucun dossier à afficher pour cet onglet.</p>
+                        </div>
+                    </t>
+                    <t t-elif="state.viewMode === 'grid'">
+                        <div class="grev-dash-cards">
+                            <t t-foreach="state.cards" t-as="dossier" t-key="dossier.id">
+                                <DashboardDossierCard
+                                    dossier="dossier"
+                                    onClick="onCardClick"
+                                    onReports="onCardReports"/>
+                            </t>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <div class="grev-dash-kanban">
+                            <t t-foreach="cardColumns" t-as="col" t-key="col.key">
+                                <div class="grev-dash-kanban-col">
+                                    <div class="grev-dash-kanban-col-header"
+                                         t-attf-style="--col-color: {{ col.color }}">
+                                        <span class="grev-dash-kanban-col-title" t-esc="col.label"/>
+                                        <span class="grev-dash-kanban-col-count" t-esc="col.cards.length"/>
+                                    </div>
+                                    <div class="grev-dash-kanban-col-body">
+                                        <t t-if="col.cards.length === 0">
+                                            <div class="grev-dash-kanban-empty">Aucun dossier</div>
+                                        </t>
+                                        <t t-foreach="col.cards" t-as="dossier" t-key="dossier.id">
+                                            <DashboardDossierCard
+                                                dossier="dossier"
+                                                onClick="onCardClick"
+                                                onReports="onCardReports"/>
+                                        </t>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </div>
+
+        <DashboardScanPopup
+            open="state.scanOpen"
+            onClose="onScanClose"
+            onSubmit="onScanSubmit"/>
+    </div>
+</t>
+
+</templates>

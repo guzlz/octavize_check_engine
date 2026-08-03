@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- v3.23-q2 : refonte template (admin) en tableau dense — même UI que la
+         session mais en mode édition (inputs editable, boutons + visibles).
+         Structure : section (récursive) > table dense ligne par contrôle
+         single-position + bloc table par subsection multi-positions. -->
+
+    <!-- Sub-template : cellule "Tolérances" pour measure single-position (admin).
+         v3.23-q13 : labels visibles + dropdown unité au lieu d'inputs cryptiques. -->
+    <t t-name="octavize_check_engine.TemplateCellTolerances">
+        <t t-if="line.input_type === 'measure'">
+            <!-- v3.24-w (2026-05-15) : sur les types rectif/CQ
+                 (verdict_on_lines=false), drop Marge rép. (pas de verdict
+                 3 niveaux). Restent : Cote min, Cote max, Unité. Sur
+                 valorisation : 4 colonnes (Norm min/max + Marge rép + Unité). -->
+            <div class="o_engine_tol_grid">
+                <div class="o_engine_tol_field">
+                    <label class="o_engine_tol_label"
+                           t-att-title="state.verdictOnLines ? 'Borne inférieure de la côte normale (cote conforme = Garder)' : 'Borne inférieure de la cote normale (cote conforme).'">
+                        <t t-if="state.verdictOnLines">Norm. min</t>
+                        <t t-else="">Cote min</t>
+                    </label>
+                    <input type="number" step="0.01"
+                           class="form-control form-control-sm"
+                           t-att-value="line.tolerance_keep_min"
+                           t-on-change="(ev) => this.onLineChange(line, 'tolerance_keep_min', ev)"/>
+                </div>
+                <div class="o_engine_tol_field">
+                    <label class="o_engine_tol_label"
+                           t-att-title="state.verdictOnLines ? 'Borne supérieure de la côte normale (cote conforme = Garder)' : 'Borne supérieure de la cote normale (cote conforme).'">
+                        <t t-if="state.verdictOnLines">Norm. max</t>
+                        <t t-else="">Cote max</t>
+                    </label>
+                    <input type="number" step="0.01"
+                           class="form-control form-control-sm"
+                           t-att-value="line.tolerance_keep_max"
+                           t-on-change="(ev) => this.onLineChange(line, 'tolerance_keep_max', ev)"/>
+                </div>
+                <div t-if="state.verdictOnLines" class="o_engine_tol_field">
+                    <label class="o_engine_tol_label" title="Marge max au-delà de la côte normale pour rester en 'Réparer' (au-delà : Remplacer)">Marge rép.</label>
+                    <input type="number" step="0.01"
+                           class="form-control form-control-sm"
+                           t-att-value="line.tolerance_repair_max"
+                           t-on-change="(ev) => this.onLineChange(line, 'tolerance_repair_max', ev)"/>
+                </div>
+                <div class="o_engine_tol_field">
+                    <label class="o_engine_tol_label">Unité</label>
+                    <select class="form-select form-select-sm"
+                            t-on-change="(ev) => this.onLineChange(line, 'unit', ev)">
+                        <t t-foreach="UNIT_OPTIONS" t-as="u" t-key="u">
+                            <option t-att-value="u"
+                                    t-att-selected="(line.unit || 'mm') === u">
+                                <t t-esc="u"/>
+                            </option>
+                        </t>
+                    </select>
+                </div>
+            </div>
+        </t>
+        <t t-elif="line.input_type === 'selection'">
+            <span class="badge text-bg-light">
+                <t t-esc="line.option_count || 0"/> options
+            </span>
+        </t>
+        <t t-else="">
+            <span class="text-muted small">—</span>
+        </t>
+    </t>
+
+    <!-- Sub-template : combo dropdown recherche produit BOM (réutilise pattern v3.23-p) -->
+    <t t-name="octavize_check_engine.TemplateProductCombo">
+        <div class="o_engine_combo position-relative">
+            <input class="form-control form-control-sm"
+                   placeholder="(aucun produit)"
+                   t-att-value="isComboOpen(pg, 'product_id') ? state.comboSearch : (pg.product_id ? pg.product_id[1] : '')"
+                   t-on-focus="() => this.openComboBox(pg, 'product_id')"
+                   t-on-blur="() => this.closeComboBox()"
+                   t-on-input="(ev) => this.onComboBoxInput(ev)"/>
+            <ul t-if="isComboOpen(pg, 'product_id')"
+                class="dropdown-menu show o_engine_combo_dropdown">
+                <li t-if="getFilteredOptions('product_id', pg).length === 0">
+                    <span class="dropdown-item-text text-muted small fst-italic">
+                        Aucun résultat.
+                    </span>
+                </li>
+                <li t-foreach="getFilteredOptions('product_id', pg)" t-as="opt" t-key="opt.id">
+                    <button type="button"
+                            t-att-class="'dropdown-item ' + (pg.product_id and pg.product_id[0] === opt.id ? 'active' : '')"
+                            t-on-mousedown="() => this.pickComboBoxOption(pg, 'product_id', opt)">
+                        <t t-esc="opt.display_name"/>
+                    </button>
+                </li>
+            </ul>
+        </div>
+    </t>
+
+    <!-- Sub-template : récursif rendu section
+         v3.23-q20 : drag-and-drop natif (handles à gauche). 3 niveaux :
+         - Sections : handle dans le bandeau, scope = même parent
+         - Produits (PGs) : 1 table par PG, handle sur 1ère row, scope = même section
+         - Lignes : handle par row, scope = même subsection (tbody par sub)
+         Les anciens boutons flèches up/down ont été retirés. -->
+    <t t-name="octavize_check_engine.TemplateSectionBand">
+        <div class="o_engine_sortable_section" t-att-data-section-id="renderSection.id">
+            <!-- Bandeau section : drag handle + name editable + boutons +/delete -->
+            <div class="o_engine_section_band d-flex align-items-center gap-2 mt-3 mb-2">
+                <button type="button"
+                        class="btn btn-sm o_engine_section_handle"
+                        title="Glisser pour déplacer cette section (au sein de son niveau)">
+                    <i class="fa fa-arrows"/>
+                </button>
+                <span class="o_engine_section_band_badge">
+                    <i t-if="renderSection.level === 1" class="fa fa-folder-open me-1"/>
+                    <i t-elif="renderSection.level === 2" class="fa fa-folder me-1"/>
+                </span>
+                <input class="form-control form-control-sm flex-grow-1"
+                       t-att-value="renderSection.name"
+                       placeholder="Nom de la section (CULASSE / BLOC / ...)"
+                       t-on-blur="(ev) => this.onSectionNameBlur(renderSection, ev)"/>
+                <button class="btn btn-sm btn-outline-info" title="Ajouter une sous-section (niv 2)"
+                        t-on-click="() => this.addChildSection(renderSection.id)">
+                    <i class="fa fa-sitemap me-1"/>+ sous-section
+                </button>
+                <button class="btn btn-sm btn-link text-danger" title="Supprimer cette section"
+                        t-on-click="() => this.deleteSection(renderSection.id)">
+                    <i class="fa fa-trash"/>
+                </button>
+            </div>
+
+            <!-- v19.0.29.0.32 (2026-05-19) — DROP du bandeau "Kit ciblé".
+                 Décision Augustin : le template ne scope plus par sub-BOM via
+                 section.source_bom_id. Les sections sont des libellés visuels
+                 purs. Le scope BOM se fait au niveau template.bom_id et le
+                 catchall est désormais GLOBAL (1 catchall à la fin = leaves
+                 cascade - leaves couvertes par PG). Pour cibler une sub-BOM
+                 (ex Short Bloc), créer un autre template avec bom_id=BOM-SB. -->
+
+            <!-- Sections enfants : récursion dans un container drag-scope (parent_id) -->
+            <div class="o_engine_section_children"
+                 t-att-data-section-group="renderSection.id">
+                <t t-foreach="renderSection.children" t-as="child" t-key="child.id">
+                    <t t-call="octavize_check_engine.TemplateSectionBand">
+                        <t t-set="renderSection" t-value="child"/>
+                        <t t-set="parentSection" t-value="renderSection"/>
+                    </t>
+                </t>
+            </div>
+
+            <!-- v3.23-q20 : 1 table par PG (sortable, scope = section), 1 tbody
+                 par subsection (sortable lignes, scope = subsection). Header
+                 partagé en haut via colgroup identique pour widths cohérentes.
+                 v3.23-q49 : filtre aussi les PG sans contenu (subsections vides
+                 ou sans lignes) pour éviter un header orphelin. -->
+            <t t-set="pgList" t-value="(renderSection.product_groups || []).filter((p) => !p.is_catchall and (p.subsections || []).some((s) => (s.lines || []).length &gt; 0))"/>
+            <t t-if="pgList.length &gt; 0">
+                <!-- Header table (sans body)
+                     v3.23-q50 : colgroup rééquilibré pour respirer sur tablette
+                     portrait (~810px). PRODUIT BOM passe de 33→26%, NOM de 14→16%,
+                     TOLÉRANCES gagne 21→24% pour mieux loger la grille auto-fit,
+                     ACTIONS passe de 4→6% (place pour les 2 boutons sans overlap).
+                     v3.24-p (2026-05-15) : si verdict_on_lines=false (rectif/CQ),
+                     la colonne PRODUIT BOM disparaît (pas de produit sur les
+                     lignes). Le NOM CONTRÔLE prend la largeur. -->
+                <table class="table table-sm o_engine_dense_table o_engine_dense_header mb-0">
+                    <colgroup>
+                        <col t-if="state.verdictOnLines" style="width: 22%;"/>
+                        <col t-att-style="state.verdictOnLines ? 'width: 14%;' : 'width: 22%;'"/>
+                        <col t-att-style="state.verdictOnLines ? 'width: 14%;' : 'width: 18%;'"/>
+                        <col t-att-style="state.verdictOnLines ? 'width: 28%;' : 'width: 32%;'"/>
+                        <col t-att-style="state.verdictOnLines ? 'width: 16%;' : 'width: 20%;'"/>
+                        <col style="width: 6%;"/>
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th t-if="state.verdictOnLines">PRODUIT BOM</th>
+                            <th>NOM CONTRÔLE</th>
+                            <th class="text-center">TYPE</th>
+                            <th class="text-center">TOLÉRANCES / OPTIONS</th>
+                            <th class="text-center">REQUIS</th>
+                            <th class="text-center">ACTIONS</th>
+                        </tr>
+                    </thead>
+                </table>
+
+                <!-- Container drag PG (scope = section) -->
+                <div class="o_engine_pg_list"
+                     t-att-data-pg-group="renderSection.id">
+                    <t t-foreach="pgList" t-as="pg" t-key="pg.id">
+                        <div class="o_engine_pg_wrapper o_engine_sortable_pg mb-2"
+                             t-att-data-pg-id="pg.id"
+                             t-att-class="'o_engine_pg_' + (pg.id % 2 === 0 ? 'even' : 'odd')">
+                        <table class="table table-sm o_engine_dense_table mb-0">
+                            <colgroup>
+                                <col t-if="state.verdictOnLines" style="width: 22%;"/>
+                                <col t-att-style="state.verdictOnLines ? 'width: 14%;' : 'width: 22%;'"/>
+                                <col t-att-style="state.verdictOnLines ? 'width: 14%;' : 'width: 18%;'"/>
+                                <col t-att-style="state.verdictOnLines ? 'width: 28%;' : 'width: 32%;'"/>
+                                <col t-att-style="state.verdictOnLines ? 'width: 16%;' : 'width: 20%;'"/>
+                                <col style="width: 6%;"/>
+                            </colgroup>
+                            <!-- v3.23-r : PG header row stable (en thead, pas dans le foreach
+                                 lignes). Porte le combo produit + handle PG ✥ + qty + toggle.
+                                 Ne se vide jamais quand l'opérateur réordonne les lignes.
+                                 v3.24-p : header PG simplifié si verdict_on_lines=false
+                                 (pas de combo produit ni qty/toggle, juste handle + trash). -->
+                            <thead>
+                                <tr class="o_engine_pg_header_row">
+                                    <td class="align-middle"
+                                        t-att-colspan="state.verdictOnLines ? 5 : 4">
+                                        <t t-set="bomQty" t-value="getBomQtyForPG(pg)"/>
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <button type="button"
+                                                    class="btn btn-sm o_engine_pg_handle"
+                                                    title="Glisser pour déplacer ce groupe dans la section">
+                                                <i class="fa fa-arrows"/>
+                                            </button>
+                                            <t t-if="state.verdictOnLines">
+                                                <t t-call="octavize_check_engine.TemplateProductCombo"/>
+                                                <span t-if="pg.product_id"
+                                                      class="badge text-bg-secondary small"
+                                                      title="Quantité de ce produit dans la BOM du moteur">
+                                                    × <t t-esc="bomQty"/>
+                                                </span>
+                                                <label t-if="bomQty > 1"
+                                                       class="d-inline-flex align-items-center gap-1 small text-muted mb-0"
+                                                       title="Coché : N saisies en parallèle (1 par pièce, visibles d'un coup). Décoché : 1 saisie par défaut, l'opérateur ajoute manuellement les saisies suivantes via un bouton + (jusqu'à N max)."
+                                                       style="white-space: nowrap; cursor: pointer;">
+                                                    <input type="checkbox"
+                                                           class="form-check-input mt-0"
+                                                           t-att-checked="pg.positions_are_separate_parts ? 'checked' : null"
+                                                           t-on-change="(ev) => this.onTogglePgSeparateParts(pg, ev)"/>
+                                                    <span>Contrôle par pièce</span>
+                                                </label>
+                                                <!-- v19.0.31.0.57 : toggle "Critère pliable" DROPÉ —
+                                                     le mode compact (1 ligne par critère avec les N
+                                                     pièces côte à côte) est désormais le seul rendu
+                                                     pour "Contrôle par pièce". -->
+                                            </t>
+                                            <t t-else="">
+                                                <!-- v3.24-q (2026-05-15) : label adapté selon verdictOnLines.
+                                                     Sur les rapports rectif/CQ/garantie, on n'a pas de produit
+                                                     sur les lignes — afficher juste "Contrôles" (cas normal).
+                                                     Sur valorisation sans produit choisi : message d'incitation. -->
+                                                <span t-if="!state.verdictOnLines"
+                                                      class="text-muted small fst-italic">
+                                                    Contrôles
+                                                </span>
+                                                <span t-else=""
+                                                      class="text-warning small fst-italic">
+                                                    ⚠ À configurer (sélectionner un produit BOM)
+                                                </span>
+                                            </t>
+                                        </div>
+                                    </td>
+                                    <td class="align-middle text-center">
+                                        <button class="btn btn-sm o_engine_action_delete"
+                                                title="Supprimer ce groupe (avec ses contrôles)"
+                                                t-on-click="() => this.deleteProductGroup(pg.id)">
+                                            <i class="fa fa-trash"/>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </thead>
+                            <t t-foreach="pg.subsections || []" t-as="sub" t-key="sub.id">
+                                <tbody class="o_engine_sub_group"
+                                       t-att-data-sub-group="sub.id">
+                                    <tr t-foreach="sub.lines || []" t-as="line" t-key="line.id"
+                                        class="o_engine_sortable_row"
+                                        t-att-data-line-id="line.id"
+                                        t-att-data-sub-id="sub.id">
+                                        <!-- Col PRODUIT BOM : bouton handle ≡ visible (style
+                                             btn-sm) + ↳ visuel pour indiquer le sous-contrôle.
+                                             v3.24-p : la cellule PRODUIT BOM disparaît si
+                                             verdict_on_lines=false (le handle de drag remonte
+                                             dans la colonne NOM CONTRÔLE pour rester accessible). -->
+                                        <td t-if="state.verdictOnLines"
+                                            class="align-middle o_engine_line_indent_cell">
+                                            <div class="d-inline-flex align-items-center gap-2">
+                                                <button type="button"
+                                                        class="btn btn-sm o_engine_line_handle"
+                                                        title="Glisser pour réordonner cette ligne dans le produit">
+                                                    <i class="fa fa-arrows"/>
+                                                </button>
+                                                <span class="text-muted small">↳</span>
+                                            </div>
+                                        </td>
+                                        <td class="align-middle">
+                                            <div class="d-inline-flex align-items-center gap-2 w-100">
+                                                <button t-if="!state.verdictOnLines"
+                                                        type="button"
+                                                        class="btn btn-sm o_engine_line_handle flex-shrink-0"
+                                                        title="Glisser pour réordonner cette ligne">
+                                                    <i class="fa fa-arrows"/>
+                                                </button>
+                                                <input class="form-control form-control-sm flex-grow-1"
+                                                       t-att-value="line.name"
+                                                       t-on-blur="(ev) => this.onLineChange(line, 'name', ev)"/>
+                                            </div>
+                                        </td>
+                                        <td class="align-middle text-center">
+                                            <!-- v3.23-q50 : drop max-width inline 250px qui empêchait
+                                                 le select TYPE de prendre toute la largeur dispo
+                                                 sur tablette/smartphone (colonne devenait illisible).
+                                                 v3.24-p : INPUT_TYPE_OPTIONS_VISIBLE filtre "selection"
+                                                 si verdict_on_lines=false. -->
+                                            <div class="d-flex align-items-center gap-1 w-100">
+                                                <select class="form-select form-select-sm flex-grow-1"
+                                                        t-on-change="(ev) => this.onChangeLineInputType(line, ev)">
+                                                    <t t-foreach="INPUT_TYPE_OPTIONS_VISIBLE" t-as="opt" t-key="opt[0]">
+                                                        <option t-att-value="opt[0]"
+                                                                t-att-selected="line.input_type === opt[0]">
+                                                            <t t-esc="opt[1]"/>
+                                                        </option>
+                                                    </t>
+                                                </select>
+                                                <!-- v3.24-a (2026-05-15) : "Pts N" éditable pour TOUS
+                                                     les input_types (mesure, selection, boolean, text,
+                                                     photo). Permet N saisies par pièce (ex: 3 verdicts
+                                                     pour 3 cylindres, 3 photos pour 3 angles).
+                                                     v19.0.29.0.33 (2026-05-19) : caché si le PG est en
+                                                     mode "Contrôle par pièce" — positions_count_fixed=1
+                                                     est forcé automatiquement (chaque ligne = 1 pièce
+                                                     physique → 1 measure unique). -->
+                                                <t t-if="!pg.positions_are_separate_parts">
+                                                    <span class="text-muted small flex-shrink-0">Pts</span>
+                                                    <input type="number" min="1" max="20"
+                                                           class="form-control form-control-sm o_engine_pos_count_input flex-shrink-0"
+                                                           t-att-value="line.position_count"
+                                                           title="Nombre de saisies SUR UNE PIÈCE pour CE contrôle (ex: 3 mesures sur 3 cylindres, 3 verdicts, 3 photos angles). 1 = saisie unique. Propre à cette ligne : ne touche pas les lignes voisines. Pour répliquer sur N pièces séparées, utiliser le toggle 'Contrôle par pièce' à côté du produit BOM."
+                                                           t-on-change="(ev) => this.onChangeLinePositions(line, ev)"/>
+                                                </t>
+                                            </div>
+                                        </td>
+                                        <td class="align-middle text-center">
+                                            <t t-call="octavize_check_engine.TemplateCellTolerances">
+                                                <t t-set="line" t-value="line"/>
+                                                <t t-set="sub" t-value="sub"/>
+                                            </t>
+                                        </td>
+                                        <!-- v3.24-x (2026-05-15) : colonne dédiée REQUIS (toggle +
+                                             Min positions). ACTIONS ne contient plus que les
+                                             boutons + et trash. -->
+                                        <td class="align-middle text-center">
+                                            <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-center">
+                                                <label class="d-inline-flex align-items-center gap-1 small text-muted mb-0"
+                                                       title="Si coché, l'opérateur doit saisir cette ligne pour finaliser la session."
+                                                       style="white-space: nowrap; cursor: pointer;">
+                                                    <input type="checkbox"
+                                                           class="form-check-input mt-0"
+                                                           t-att-checked="(line.required_min || 0) &gt; 0 ? 'checked' : null"
+                                                           t-on-change="(ev) => this.onToggleLineRequired(line, ev)"/>
+                                                    <span>Requis</span>
+                                                </label>
+                                                <label t-if="line.position_count &gt; 1 and (line.required_min || 0) &gt; 0"
+                                                       class="d-inline-flex align-items-center gap-1 small text-muted mb-0"
+                                                       title="Nombre de positions mini à remplir pour valider"
+                                                       style="white-space: nowrap;">
+                                                    <span>Min</span>
+                                                    <input type="number" min="1"
+                                                           t-att-max="line.position_count"
+                                                           class="form-control form-control-sm o_engine_required_min_input"
+                                                           t-att-value="line.required_min || 1"
+                                                           t-on-change="(ev) => this.onChangeLineRequiredMin(line, ev)"/>
+                                                </label>
+                                            </div>
+                                        </td>
+                                        <td class="align-middle text-center">
+                                            <div class="o_engine_row_actions">
+                                                <!-- v3.24-p : "+ Sur ce produit" caché si pas de
+                                                     produit BOM ciblé (verdict_on_lines=false).
+                                                     Le user utilise le bouton global "+ Ajouter
+                                                     un contrôle" en bas de section. -->
+                                                <button t-if="state.verdictOnLines"
+                                                        class="btn btn-sm o_engine_action_add"
+                                                        title="Ajouter une nouvelle ligne de contrôle sur ce produit (même PG, type selection par défaut, édition inline)"
+                                                        t-on-click="() => this.addLineForProduct(renderSection, pg.product_id ? pg.product_id[0] : false, pg.product_id ? pg.product_id[1] : pg.name, line.input_type)">
+                                                    <i class="fa fa-plus-circle"/>
+                                                </button>
+                                                <button class="btn btn-sm o_engine_action_delete"
+                                                        title="Supprimer cette ligne"
+                                                        t-on-click="() => this.deleteLine(line.id)">
+                                                    <i class="fa fa-trash"/>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </t>
+                        </table>
+                        </div>
+                    </t>
+                </div>
+            </t>
+
+            <!-- v19.0.29.0.33 (2026-05-19) — DROP du bandeau "Autres pièces du kit".
+                 Cohérent avec drop du concept Kit ciblé par section : le catchall
+                 est désormais GLOBAL à la fin du template (pas par section). Plus
+                 d'encart par section. -->
+
+        <!-- v3.23-q30 : Bloc 2 multi-positions séparé droppé (était dead code
+             depuis q4, getMultiPositionBlocksForSection() retourne []). Le
+             multi-pos est rendu inline dans la table dense via 'Pos [N]'. -->
+
+            <!-- Boutons d'ajout en bas de section
+                 v3.23-q30 : drop du bouton 'bloc multi-positions' — le N positions
+                 se gère désormais directement via le champ 'Pos' sur chaque ligne
+                 de type Mesure (col TYPE). -->
+            <div t-if="!renderSection.children or renderSection.children.length === 0"
+                 class="mt-2 mb-3 d-flex gap-2 flex-wrap">
+                <button class="btn btn-sm btn-outline-success"
+                        title="Ajouter une ligne simple (visuel, GO/NO-GO, mesure, etc.). Pour du multi-positions, met le N dans 'Pos' sur la ligne après création."
+                        t-on-click="() => this.promptAddSimpleLine(renderSection)">
+                    <i class="fa fa-plus me-1"/>+ Ajouter un contrôle
+                </button>
+            </div>
+        </div>
+    </t>
+
+    <!-- Template racine admin -->
+    <t t-name="octavize_check_engine.EngineControlTemplateStructure">
+        <div class="o_engine_control_structure">
+            <div t-if="state.loading" class="text-muted p-3">
+                <i class="fa fa-spinner fa-spin me-2"/>Chargement de la structure...
+            </div>
+            <div t-elif="!templateId" class="alert alert-info">
+                Enregistre d'abord le template (Save) pour pouvoir éditer sa structure.
+            </div>
+            <div t-elif="isReadonly" class="alert alert-secondary py-2 small mb-2">
+                <i class="fa fa-lock me-2"/>Template <strong>actif</strong> — cliquer "Remettre en brouillon" pour modifier.
+            </div>
+            <div t-else="" class="o_engine_structure_body">
+                <!-- v3.23-q32 : toolbar sticky en haut du viewport quand on
+                     scrolle (boutons Annuler/Enregistrer toujours visibles). -->
+                <div class="d-flex align-items-center gap-2 mb-2 o_engine_sticky_toolbar">
+                    <button class="btn btn-primary btn-sm"
+                            t-on-click="() => this.addSection()">
+                        <i class="fa fa-plus me-1"/>Ajouter une section racine
+                    </button>
+                    <!-- v3.23-q18 : pile d'undo riche (deletes + updates + adds), max 20 actions -->
+                    <button t-if="state.undoStack.length > 0"
+                            class="btn btn-warning btn-sm"
+                            t-att-title="state.undoStack[state.undoStack.length - 1].label + ' (Ctrl+Z)'"
+                            t-on-click="() => this.undoLastAction()">
+                        <i class="fa fa-undo me-1"/>
+                        Annuler (<t t-esc="state.undoStack.length"/>)
+                    </button>
+                    <!-- v3.23-q31 : bouton "Enregistrer" symétrique à "Annuler".
+                         Les modifications sont déjà persistées en temps réel ;
+                         ce bouton clear la pile d'undo (= fige l'état actuel,
+                         plus moyen de revenir en arrière). -->
+                    <button t-if="state.undoStack.length > 0"
+                            class="btn btn-success btn-sm"
+                            title="Confirmer et figer l'état actuel. Vide la pile d'annulation. Note : toutes les modifications sont déjà enregistrées en temps réel."
+                            t-on-click="() => this.confirmAndClearUndo()">
+                        <i class="fa fa-check me-1"/>
+                        Enregistrer
+                    </button>
+                    <span t-if="!state.saving and state.undoStack.length === 0"
+                          class="text-success small">
+                        <i class="fa fa-check-circle me-1"/>Enregistré
+                    </span>
+                    <span t-if="state.saving" class="text-muted small">
+                        <i class="fa fa-spinner fa-spin me-1"/>Sauvegarde...
+                    </span>
+                </div>
+
+                <div t-if="state.sections.length === 0"
+                     class="alert alert-secondary text-center">
+                    Aucune section. <a href="#" t-on-click.prevent="() => this.addSection()">Créer la première</a>.
+                </div>
+
+                <!-- v3.23-q20 : container drag des sections racines.
+                     Pour les sections enfants, leur conteneur est dans
+                     TemplateSectionBand avec data-section-group=<parent_id>. -->
+                <div class="o_engine_section_list" data-section-group="root"
+                     t-ref="rootContainer">
+                    <t t-foreach="state.sections" t-as="section" t-key="section.id">
+                        <t t-call="octavize_check_engine.TemplateSectionBand">
+                            <t t-set="renderSection" t-value="section"/>
+                            <t t-set="parentSection" t-value="null"/>
+                        </t>
+                    </t>
+                </div>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_warranty_problem_wizard_form" model="ir.ui.view">
+        <field name="name">engine.warranty.problem.wizard.form</field>
+        <field name="model">engine.warranty.problem.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Problème trouvé — Diagnostic Garantie">
+                <sheet>
+                    <group>
+                        <field name="dossier_id" readonly="1"/>
+                    </group>
+                    <group string="Pièce fautive identifiée">
+                        <field name="available_lot_ids" invisible="1"/>
+                        <field name="piece_identified_id"
+                               options="{'no_create': True}"/>
+                        <field name="cause_identified"
+                               nolabel="1" colspan="2"
+                               placeholder="Décrire la cause du défaut"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_confirm" type="object"
+                            string="Confirmer le diagnostic"
+                            class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_warranty_problem_wizard" model="ir.actions.act_window">
+        <field name="name">Problème trouvé</field>
+        <field name="res_model">engine.warranty.problem.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

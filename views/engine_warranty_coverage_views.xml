@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v19.0.36.3.0 (2026-05-29) Sprint 2 — Matrice couverture garantie M9. -->
+    <record id="engine_warranty_coverage_list" model="ir.ui.view">
+        <field name="name">engine.warranty.coverage.list</field>
+        <field name="model">engine.warranty.coverage</field>
+        <field name="arch" type="xml">
+            <list string="Couverture garantie M9" editable="bottom">
+                <field name="tier_id"/>
+                <field name="category_op"/>
+                <field name="category_piece_id" optional="show"/>
+                <field name="covered" widget="boolean_toggle"/>
+                <field name="note" optional="hide"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="engine_warranty_coverage_form" model="ir.ui.view">
+        <field name="name">engine.warranty.coverage.form</field>
+        <field name="model">engine.warranty.coverage</field>
+        <field name="arch" type="xml">
+            <form string="Règle de couverture garantie">
+                <sheet>
+                    <group>
+                        <field name="tier_id"/>
+                        <field name="category_op"/>
+                        <field name="category_piece_id"/>
+                        <field name="covered"/>
+                        <field name="active"/>
+                        <field name="note"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_warranty_coverage" model="ir.actions.act_window">
+        <field name="name">Matrice de couverture M9</field>
+        <field name="res_model">engine.warranty.coverage</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Configurez la couverture par palier</p>
+            <p>Aide à la décision pour le devis GARANTIE : indique, par palier et
+               catégorie d'opération/pièce, ce qui est pris en charge. N'auto-cale
+               pas les prix — le commercial reste maître du devis.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_engine_config_warranty_coverage"
+              name="Matrice couverture M9"
+              parent="menu_engine_config_of_warranty"
+              action="action_engine_warranty_coverage"
+              sequence="25"/>
+</odoo>

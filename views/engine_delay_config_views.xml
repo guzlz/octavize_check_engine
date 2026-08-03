@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v38.141 (2026-06-08) : PAGE UNIQUE de réglage du dashboard.
+         Tous les réglages (délais client par type d'OF + seuils d'échéance +
+         seuils atelier + rafraîchissement) sont rapatriés ici, sur un seul
+         formulaire. Le drawer « Paramètres dashboard » a été supprimé et son
+         engrenage rebranché vers cette page. -->
+
+    <!-- Liste éditable des délais par type d'OF, embarquée dans le form ci-dessous
+         (et utilisable seule au besoin). Types figés : pas de création/suppression. -->
+    <record id="view_engine_delay_config_list" model="ir.ui.view">
+        <field name="name">engine.delay.config.list</field>
+        <field name="model">engine.delay.config</field>
+        <field name="arch" type="xml">
+            <list editable="bottom" create="false" delete="false"
+                  string="Délais client par type d'OF">
+                <field name="sequence" widget="handle"/>
+                <field name="type_OF"/>
+                <field name="sla_days"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Page consolidée : formulaire res.company dédié aux réglages dashboard. -->
+    <record id="view_engine_dashboard_settings_form" model="ir.ui.view">
+        <field name="name">res.company.engine.dashboard.settings.form</field>
+        <field name="model">res.company</field>
+        <field name="arch" type="xml">
+            <form string="Délais &amp; seuils dashboard">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            Réglages dashboard —
+                            <field name="name" readonly="1" class="oe_inline"/>
+                        </h1>
+                    </div>
+                    <div class="alert alert-info" role="status">
+                        Cette page regroupe TOUS les réglages du dashboard CHECK ENGINE.
+                        Les délais ci-dessous fixent l'échéance annoncée au client par
+                        type d'OF ; le dossier passe en orange puis en rouge selon les
+                        seuils définis plus bas. Cliquez sur « Sauvegarder » pour appliquer.
+                    </div>
+
+                    <!-- Hors <group> = pleine largeur (une one2many dans un group
+                         est bridée à la demi-colonne). -->
+                    <separator string="Délais client par type d'OF (en jours)"/>
+                    <field name="engine_delay_config_ids" nolabel="1"
+                           context="{'default_company_id': id}">
+                        <list editable="bottom" create="false" delete="false">
+                            <field name="sequence" widget="handle"/>
+                            <field name="type_OF"/>
+                            <field name="sla_days"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </list>
+                    </field>
+
+                    <group>
+                        <group string="Seuils d'échéance des dossiers (couleurs)">
+                            <field name="engine_dashboard_delay_warning_pct"/>
+                            <field name="engine_dashboard_delay_danger_pct"/>
+                        </group>
+                        <group string="Seuils atelier">
+                            <field name="engine_dashboard_blocked_alert_hours"/>
+                            <field name="engine_dashboard_wc_load_warning"/>
+                            <field name="engine_dashboard_wc_load_danger"/>
+                        </group>
+                    </group>
+
+                    <group string="Rafraîchissement automatique">
+                        <field name="engine_dashboard_polling_minutes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Server action : ouvre le form ci-dessus sur la société courante. -->
+    <record id="action_engine_dashboard_settings" model="ir.actions.server">
+        <field name="name">Délais par type d'OF</field>
+        <field name="model_id" ref="base.model_res_company"/>
+        <field name="state">code</field>
+        <field name="code">action = env.company.action_open_engine_dashboard_settings()</field>
+    </record>
+
+    <!-- Menu Réglages > OF & garantie > Délais par type d'OF (repointé v38.141). -->
+    <menuitem id="menu_engine_delay_config"
+              name="Délais par type d'OF"
+              parent="menu_engine_config_of_warranty"
+              action="action_engine_dashboard_settings"
+              sequence="20"/>
+</odoo>

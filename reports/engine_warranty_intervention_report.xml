@@ -1,0 +1,299 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--
+            Rapport Garantie intervention final (Plan 04 §3.5).
+            Trigger: dossier en state='livre' avec type_OF='GARANTIE' uniquement
+            (filtre conditionnel via type_OF_filter sur l'engine.document.template).
+            Contenu: ref dossier garantie + dossier d'origine, symptôme client,
+            démontage effectué (lots des sous-ensembles via checklist), cause
+            identifiée + pièce fautive, actions réalisées, couverture warranty
+            (full/partial/none) + note décision, montant facturé.
+            Couleur d'accent: bleu (#1976d2) — V4 Garantie.
+        -->
+        <record id="engine_warranty_intervention_report_action" model="ir.actions.report">
+            <field name="name">Warranty Intervention Report</field>
+            <field name="model">engine.dossier</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">octavize_check_engine.engine_warranty_intervention</field>
+            <field name="print_report_name">'Warranty Intervention - %s' % (object.ref or object.id)</field>
+            <field name="paperformat_id" ref="base.paperformat_euro"/>
+        </record>
+
+        <template id="engine_warranty_intervention">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" style="font-size: 10px;">
+
+                            <t t-set="dd" t-value="dossier_data[doc.id]"/>
+                            <t t-set="motor" t-value="dd['motor']"/>
+                            <t t-set="original_dossier" t-value="dd['original_dossier']"/>
+                            <t t-set="dismantled_lots" t-value="dd['dismantled_lots']"/>
+                            <t t-set="actions_performed" t-value="dd['actions_performed']"/>
+                            <t t-set="invoiced_amount" t-value="dd['invoiced_amount']"/>
+                            <t t-set="currency" t-value="dd['currency']"/>
+
+                            <!-- Header -->
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                <div>
+                                    <h2 style="color: #1976d2; margin: 0;">WARRANTY INTERVENTION REPORT</h2>
+                                    <p style="margin: 2px 0; color: #555;">
+                                        Final synthesis of the warranty intervention
+                                    </p>
+                                </div>
+                                <div style="text-align: right;">
+                                    <h3 style="color: #333; margin: 0;">
+                                        <t t-esc="doc.ref or doc.name or ''"/>
+                                    </h3>
+                                    <p style="margin: 0; font-size: 9px;">
+                                        <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <table style="width:100%; margin-top: 12px; border-collapse: collapse;">
+                                <tr>
+                                    <td style="padding: 4px;">
+                                        <strong>Customer:</strong>
+                                        <t t-esc="doc.partner_id.name if doc.partner_id else ''"/>
+                                    </td>
+                                    <td style="padding: 4px;">
+                                        <strong>Motor S/N:</strong>
+                                        <t t-esc="motor.name if motor else (doc.barcode or '-')"/>
+                                    </td>
+                                    <td style="padding: 4px;">
+                                        <strong>Series / Model:</strong>
+                                        <t t-esc="doc.motor_serie_id.name if doc.motor_serie_id else ''"/>
+                                        <t t-if="doc.motor_model_id"> / <t t-esc="doc.motor_model_id.display_name"/></t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 4px;">
+                                        <strong>Sales rep:</strong>
+                                        <t t-esc="doc.user_id.name if doc.user_id else ''"/>
+                                    </td>
+                                    <td style="padding: 4px;">
+                                        <strong>Type:</strong> GARANTIE
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Original dossier -->
+                            <h3 style="color: #1976d2; margin-top: 14px; border-bottom: 2px solid #1976d2; padding-bottom: 4px;">
+                                ORIGINAL DOSSIER
+                            </h3>
+                            <table style="width:100%; border-collapse: collapse; margin-top: 4px;">
+                                <tr>
+                                    <td style="padding: 4px; width: 30%;"><strong>Reference</strong></td>
+                                    <td style="padding: 4px;">
+                                        <t t-esc="original_dossier.ref if original_dossier else '-'"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 4px;"><strong>Initial reconditioning</strong></td>
+                                    <td style="padding: 4px;">
+                                        <t t-esc="original_dossier.type_OF if original_dossier else '-'"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 4px;"><strong>Initial dossier created on</strong></td>
+                                    <td style="padding: 4px;">
+                                        <t t-if="original_dossier and original_dossier.create_date">
+                                            <t t-esc="original_dossier.create_date.strftime('%d/%m/%Y')"/>
+                                        </t>
+                                        <t t-else="">-</t>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Customer symptom -->
+                            <h3 style="color: #1976d2; margin-top: 14px; border-bottom: 2px solid #1976d2; padding-bottom: 4px;">
+                                CUSTOMER SYMPTOM
+                            </h3>
+                            <p style="padding: 8px; background: #f7f7f7; border: 1px solid #e0e0e0; white-space: pre-wrap;">
+                                <t t-esc="doc.symptom_description or '-'"/>
+                            </p>
+
+                            <!-- Disassembly performed -->
+                            <h3 style="color: #1976d2; margin-top: 14px; border-bottom: 2px solid #1976d2; padding-bottom: 4px;">
+                                DISASSEMBLY PERFORMED
+                            </h3>
+                            <p style="margin: 4px 0;">
+                                <strong>Scope:</strong>
+                                <t t-if="doc.partial_disassembly">Partial disassembly</t>
+                                <t t-else="">Full disassembly</t>
+                            </p>
+                            <t t-if="dismantled_lots">
+                                <table style="width:100%; border-collapse: collapse; margin-top: 4px;">
+                                    <thead>
+                                        <tr style="background: #f0f0f0;">
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left; width: 110px;">Lot / Serial</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left;">Sub-assembly</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left; width: 110px;">Created on</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="dismantled_lots" t-as="lot">
+                                            <tr>
+                                                <td style="border: 1px solid #eee; padding: 4px; font-family: monospace;">
+                                                    <t t-esc="lot.name or '-'"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px;">
+                                                    <t t-esc="lot.product_id.display_name if lot.product_id else ''"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px;">
+                                                    <t t-if="lot.create_date">
+                                                        <t t-esc="lot.create_date.strftime('%d/%m/%Y %H:%M')"/>
+                                                    </t>
+                                                    <t t-else="">-</t>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </t>
+                            <t t-if="not dismantled_lots">
+                                <p style="font-style: italic; color: #757575;">
+                                    No sub-assembly recorded for this dossier.
+                                </p>
+                            </t>
+
+                            <!-- Identified cause -->
+                            <h3 style="color: #1976d2; margin-top: 14px; border-bottom: 2px solid #1976d2; padding-bottom: 4px;">
+                                IDENTIFIED CAUSE
+                            </h3>
+                            <table style="width:100%; border-collapse: collapse; margin-top: 4px;">
+                                <tr>
+                                    <td style="padding: 4px; width: 30%;"><strong>Faulty piece</strong></td>
+                                    <td style="padding: 4px;">
+                                        <t t-if="doc.piece_identified_id">
+                                            <span style="font-family: monospace;">
+                                                <t t-esc="doc.piece_identified_id.name"/>
+                                            </span>
+                                            <t t-if="doc.piece_identified_id.product_id">
+                                                — <t t-esc="doc.piece_identified_id.product_id.display_name"/>
+                                            </t>
+                                        </t>
+                                        <t t-else="">-</t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 4px; vertical-align: top;"><strong>Cause</strong></td>
+                                    <td style="padding: 4px; white-space: pre-wrap;">
+                                        <t t-esc="doc.cause_identified or '-'"/>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Actions performed -->
+                            <h3 style="color: #1976d2; margin-top: 14px; border-bottom: 2px solid #1976d2; padding-bottom: 4px;">
+                                ACTIONS PERFORMED
+                            </h3>
+                            <t t-if="actions_performed">
+                                <table style="width:100%; border-collapse: collapse; margin-top: 4px;">
+                                    <thead>
+                                        <tr style="background: #f0f0f0;">
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left; width: 130px;">Workorder / MO</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left;">Designation</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:right; width: 90px;">Duration (min)</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left; width: 80px;">State</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="actions_performed" t-as="wo">
+                                            <tr>
+                                                <td style="border: 1px solid #eee; padding: 4px; font-family: monospace;">
+                                                    <t t-esc="wo['mo_name']"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px;">
+                                                    <t t-esc="wo['name']"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px; text-align: right;">
+                                                    <t t-esc="'%.1f' % wo['duration']"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px;">
+                                                    <t t-esc="wo['state']"/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </t>
+                            <t t-if="not actions_performed">
+                                <p style="font-style: italic; color: #757575;">
+                                    No workorder recorded on this dossier.
+                                </p>
+                            </t>
+
+                            <!-- Warranty coverage -->
+                            <h3 style="color: #1976d2; margin-top: 14px; border-bottom: 2px solid #1976d2; padding-bottom: 4px;">
+                                WARRANTY COVERAGE
+                            </h3>
+                            <table style="width:100%; border-collapse: collapse; margin-top: 4px;">
+                                <tr>
+                                    <td style="padding: 4px; width: 30%;"><strong>Decision</strong></td>
+                                    <td style="padding: 4px;">
+                                        <t t-if="doc.warranty_coverage == 'full'">
+                                            <span style="color: #27ae60; font-weight: bold;">FULL COVERAGE</span>
+                                            (Flat covers the intervention)
+                                        </t>
+                                        <t t-elif="doc.warranty_coverage == 'partial'">
+                                            <span style="color: #e67e22; font-weight: bold;">PARTIAL COVERAGE</span>
+                                            (some operations invoiced to the customer)
+                                        </t>
+                                        <t t-elif="doc.warranty_coverage == 'none'">
+                                            <span style="color: #c0392b; font-weight: bold;">OUT OF WARRANTY</span>
+                                            (full intervention invoiced)
+                                        </t>
+                                        <t t-else="">-</t>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 4px; vertical-align: top;"><strong>Decision note</strong></td>
+                                    <td style="padding: 4px; white-space: pre-wrap;">
+                                        <t t-esc="doc.warranty_decision_note or '-'"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 4px;"><strong>Invoiced amount (excl. tax)</strong></td>
+                                    <td style="padding: 4px;">
+                                        <t t-if="invoiced_amount">
+                                            <strong>
+                                                <span t-esc="invoiced_amount" t-options='{"widget": "monetary", "display_currency": currency}'/>
+                                            </strong>
+                                        </t>
+                                        <t t-else="">
+                                            <span style="color: #757575;">No invoice issued</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Footer -->
+                            <div style="margin-top: 22px; border-top: 1px solid #ccc; padding-top: 8px;">
+                                <table style="width: 100%;">
+                                    <tr>
+                                        <td style="vertical-align: top; padding-top: 12px;">
+                                            <strong>Workshop manager:</strong>
+                                        </td>
+                                        <td style="text-align: center; vertical-align: top; padding-top: 12px;">
+                                            <strong>Sales rep:</strong>
+                                        </td>
+                                        <td style="text-align: right; vertical-align: top; padding-top: 12px;">
+                                            <strong>Customer:</strong>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                            <p style="margin-top: 12px; font-size: 9px; color: #888;">
+                                Document archived in the Motor Technical Dossier (DTM) — visible in the full intervention history of the motor.
+                            </p>
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+    </data>
+</odoo>

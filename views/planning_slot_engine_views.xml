@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v19.0.35.0.29 (Augustin 2026-05-27) — group_by Gantt par défaut
+             "Ressource > Dossier moteur". Permet de voir d'un coup tous les
+             slots planifiés d'un opérateur (ou ressource) avec sous-
+             regroupement par dossier moteur. Validé par Augustin sur le
+             Gantt direction prod screenshot 27/05 matin.
+             Avant : engine_dossier_id,engine_workcenter_id,resource_id.
+             Remplacé pour aligner la vue par défaut sur la vision
+             "qui fait quoi quel jour" attendue côté chef d'atelier. -->
+        <record id="planning_view_gantt_engine_inherit" model="ir.ui.view">
+            <field name="name">planning.slot.gantt.engine</field>
+            <field name="model">planning.slot</field>
+            <field name="inherit_id" ref="planning.planning_view_gantt"/>
+            <field name="arch" type="xml">
+                <xpath expr="//gantt" position="attributes">
+                    <attribute name="default_group_by">resource_id,engine_dossier_id</attribute>
+                </xpath>
+                <xpath expr="//gantt" position="inside">
+                    <field name="engine_workcenter_id" invisible="1"/>
+                    <field name="engine_dossier_id" invisible="1"/>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- v3.12.30 (2026-05-10) : surcharge la vue form du popup Gantt
+             pour ajouter le champ engine_employee_id (Many2one hr.employee).
+             Plus intuitif pour le dir prod que le resource_id natif (qui
+             mélange employés et ressources matérielles). -->
+        <record id="planning_view_form_engine_inherit" model="ir.ui.view">
+            <field name="name">planning.slot.form.engine</field>
+            <field name="model">planning.slot</field>
+            <field name="inherit_id" ref="planning.planning_view_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//field[@name='resource_id']" position="before">
+                    <field name="engine_employee_id"
+                           options="{'no_create': True}"/>
+                </xpath>
+                <xpath expr="//field[@name='resource_id']" position="attributes">
+                    <attribute name="invisible">1</attribute>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- v3.12.31 (2026-05-10) : action serveur "Valider la planification"
+             accessible depuis le menu Actions du Gantt planning.slot. Le dir
+             prod la déclenche depuis le Gantt même (pas besoin de revenir
+             sur le dossier). Lit le context.focus_dossier_id et appelle
+             engine.dossier.action_validate_planification. -->
+        <record id="action_validate_planification_server" model="ir.actions.server">
+            <field name="name">Valider la planification (dir. prod.)</field>
+            <field name="model_id" ref="planning.model_planning_slot"/>
+            <field name="binding_model_id" ref="planning.model_planning_slot"/>
+            <field name="binding_view_types">gantt</field>
+            <field name="state">code</field>
+            <field name="code">
+focus_id = env.context.get('focus_dossier_id')
+if not focus_id:
+    raise UserError(_(
+        "Cette action n'est disponible que sur le Gantt filtré "
+        "d'un dossier (ouvert via le bouton 'Planifier (dir. prod.)' "
+        "depuis la fiche dossier)."
+    ))
+dossier = env['engine.dossier'].browse(int(focus_id))
+action = dossier.action_validate_planification()
+            </field>
+        </record>
+    </data>
+</odoo>

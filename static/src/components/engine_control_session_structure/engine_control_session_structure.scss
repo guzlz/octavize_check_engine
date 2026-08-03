@@ -1,0 +1,683 @@
+/* v3.23-q : refonte session en tableau dense par section */
+
+.o_engine_control_session_structure {
+
+    /* v28.0.23 (2026-05-17) — toolbar sticky en haut du viewport quand on
+       scrolle (même pattern que engine_control_template_structure). top:50px
+       pour se placer sous le header form Odoo (.o_form_statusbar fait ~49px).
+       Background rgba neutre + backdrop-filter blur = dark-mode safe. */
+    .o_engine_sticky_toolbar {
+        position: sticky;
+        top: 50px;
+        z-index: 5;
+        background-color: rgba(128, 128, 128, 0.12);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        padding: 6px 8px;
+        border-radius: 4px;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.25);
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+
+    /* v29.0.16 — Style typographique épuré (Notion/GitHub-like).
+       Pas de fond, pas de bordure latérale colorée. Juste une
+       hiérarchie typographique nette + séparateurs horizontaux subtils.
+       Couleurs neutres (inherit) → s'adapte automatiquement
+       light/dark sans choix arbitraire. */
+    .o_engine_section_band {
+        padding: 0 0 6px 0;
+        margin-top: 28px;
+        margin-bottom: 14px;
+        background: transparent;
+        color: inherit;
+        border: none;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.3);
+        border-radius: 0;
+        box-shadow: none;
+
+        .o_engine_section_band_badge {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: -0.2px;
+            color: inherit;
+            text-transform: none;
+
+            i.fa {
+                margin-right: 10px;
+                font-size: 1.15rem;
+                opacity: 0.55;
+            }
+        }
+
+        .o_engine_section_band_counter {
+            font-size: 0.82rem;
+            font-weight: 400;
+            color: inherit;
+            opacity: 0.55;
+        }
+
+        .o_engine_catchall_search {
+            background: transparent;
+            border-color: rgba(128, 128, 128, 0.35);
+            color: inherit;
+            font-size: 0.82rem;
+
+            &::placeholder { color: inherit; opacity: 0.5; }
+            &:focus {
+                background: rgba(128, 128, 128, 0.08);
+                border-color: rgba(128, 128, 128, 0.55);
+                box-shadow: none;
+            }
+        }
+
+        /* Niveau 2 = sous-section. Indentation + typographie plus
+           petite. Pas de fond, séparateur très discret. */
+        &.o_engine_section_band_level2 {
+            margin-left: 20px;
+            margin-top: 18px;
+            margin-bottom: 8px;
+            padding-bottom: 4px;
+            border-bottom-color: rgba(128, 128, 128, 0.18);
+
+            .o_engine_section_band_badge {
+                font-size: 1.05rem;
+                font-weight: 600;
+                letter-spacing: 0.2px;
+                color: inherit;
+                text-transform: none;
+
+                i.fa {
+                    font-size: 0.95rem;
+                    opacity: 0.5;
+                }
+            }
+        }
+
+        /* v19.0.29.0.28 — Catchall visible et cliquable, ne se rate pas même
+           collapsed. Couleur orange marquée + bord gauche épais + padding
+           généreux + hover/active. Toggle au clic sur la barre entière.
+           v19.0.29.0.29 — couleur dynamique selon worst verdict des lignes :
+            - none (aucune saisie) → orange (catchall neutre, default)
+            - keep (toutes OK)     → vert
+            - repair (réparer)     → orange foncé
+            - replace (à changer)  → rouge */
+        &.o_engine_section_band_catchall {
+            --catchall-accent: #ff9800;
+            --catchall-bg: rgba(255, 152, 0, 0.18);
+            --catchall-bg-hover: rgba(255, 152, 0, 0.28);
+            --catchall-counter-bg: rgba(255, 152, 0, 0.25);
+
+            margin-left: 0;
+            margin-top: 16px;
+            margin-bottom: 8px;
+            padding: 10px 14px;
+            background: var(--catchall-bg);
+            border-left: 5px solid var(--catchall-accent);
+            border-radius: 6px;
+            border-bottom: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            transition: background 0.15s ease, box-shadow 0.15s ease;
+
+            &:hover {
+                background: var(--catchall-bg-hover);
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+            }
+
+            &.o_engine_section_band_catchall_keep {
+                --catchall-accent: #2e7d32;
+                --catchall-bg: rgba(46, 125, 50, 0.18);
+                --catchall-bg-hover: rgba(46, 125, 50, 0.28);
+                --catchall-counter-bg: rgba(46, 125, 50, 0.25);
+            }
+            &.o_engine_section_band_catchall_repair {
+                --catchall-accent: #f57c00;
+                --catchall-bg: rgba(245, 124, 0, 0.20);
+                --catchall-bg-hover: rgba(245, 124, 0, 0.30);
+                --catchall-counter-bg: rgba(245, 124, 0, 0.28);
+            }
+            &.o_engine_section_band_catchall_replace {
+                --catchall-accent: #c62828;
+                --catchall-bg: rgba(198, 40, 40, 0.20);
+                --catchall-bg-hover: rgba(198, 40, 40, 0.30);
+                --catchall-counter-bg: rgba(198, 40, 40, 0.28);
+            }
+
+            > i.fa-chevron-right,
+            > i.fa-chevron-down {
+                color: var(--catchall-accent);
+                font-size: 0.95rem;
+                font-weight: 700;
+                width: 14px;
+                text-align: center;
+            }
+
+            .o_engine_section_band_badge {
+                font-size: 0.95rem;
+                font-weight: 700;
+                color: inherit;
+                opacity: 1;
+                text-transform: uppercase;
+                letter-spacing: 0.4px;
+
+                i.fa {
+                    font-size: 0.9rem;
+                    opacity: 0.85;
+                    color: var(--catchall-accent);
+                    margin-right: 6px;
+                }
+            }
+
+            .o_engine_section_band_counter {
+                font-size: 0.88rem;
+                font-weight: 600;
+                color: inherit;
+                opacity: 0.85;
+                background: var(--catchall-counter-bg);
+                padding: 2px 10px;
+                border-radius: 12px;
+            }
+        }
+    }
+
+    /* v29.0.15 — Headers de table (PRODUIT BOM / CONTRÔLE / SAISIE /
+       VERDICT PRODUIT) plus contrastés pour bien repérer les colonnes. */
+    .o_engine_dense_table thead th {
+        background: rgba(128, 128, 128, 0.25) !important;
+        font-weight: 700 !important;
+        font-size: 0.78rem !important;
+        opacity: 1 !important;
+        color: inherit !important;
+        border-bottom: 2px solid rgba(128, 128, 128, 0.4);
+    }
+
+    /* v29.0.13b — Pas de coloration de fond sur les lignes/PG. Pour
+       distinguer les groupes de sous-contrôles d'une même pièce, on
+       utilise seulement un séparateur épais entre PGs (cf
+       .o_engine_pg_first plus bas). Padding plus grand sur la 1ère ligne
+       du PG pour donner du souffle au nom de la pièce. */
+    .o_engine_dense_table tbody tr.o_engine_pg_header td {
+        font-weight: 600;
+        padding-top: 10px !important;
+        padding-bottom: 6px !important;
+    }
+
+    /* v29.0.13b — Cellules PRODUIT BOM / NOM CONTRÔLE sans fond, juste
+       hiérarchie typographique (nom bold, ref italic, contrôle italic). */
+    .o_engine_dense_table tbody td.o_engine_product_cell {
+        font-weight: 600;
+        font-size: 0.92rem;
+        color: inherit;
+
+        .o_engine_product_name {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+        .o_engine_product_ref {
+            font-size: 0.82rem;
+            opacity: 0.7;
+            font-style: italic;
+        }
+
+        /* v29.0.18 — badge ×N (quantité BOM) bien visible, contrasté,
+           inline avec le nom de la pièce. white-space:nowrap pour ne
+           pas couper "× 12". */
+        .badge {
+            font-size: 0.82rem !important;
+            font-weight: 700 !important;
+            padding: 2px 8px !important;
+            white-space: nowrap;
+            vertical-align: middle;
+
+            &.text-bg-info,
+            &.text-bg-secondary {
+                background-color: rgba(31, 78, 120, 0.85) !important;
+                color: #ffffff !important;
+            }
+        }
+    }
+    .o_engine_dense_table tbody td.o_engine_control_cell {
+        font-weight: 500;
+        font-size: 0.9rem;
+        color: inherit;
+        font-style: italic;
+        opacity: 0.95;
+    }
+
+    /* Table dense lignes simples + catchall */
+    /* v3.23-q51 : table-layout fixed + width 100% pour que la table respecte
+       strictement les largeurs colgroup au lieu de gonfler à cause des inputs
+       internes. Sinon sur iPhone portrait (~390px), le tableau déborde du
+       viewport et les cellules SAISIE (CYL 2 etc.) sortent hors champ. */
+    .o_engine_dense_table {
+        background: transparent;
+        color: inherit;
+        table-layout: fixed;
+        width: 100%;
+
+        thead th {
+            background: rgba(128, 128, 128, 0.18);
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: inherit;
+            opacity: 0.85;
+            padding: 4px 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 4px 8px;
+            vertical-align: middle;
+            font-size: 0.88rem;
+            background: transparent;
+            /* v3.23-q51 : autorise wrap multi-ligne dans la cellule pour
+               afficher les longs noms produit en plusieurs lignes verticales
+               plutôt que déborder. */
+            word-break: break-word;
+        }
+
+        /* v29.0.13b — drop alternance odd/even : user veut pas de
+           coloration sur les lignes, seulement les sections + séparateur
+           épais entre PGs. */
+        tr.o_engine_pg_odd td,
+        tr.o_engine_pg_even td {
+            background-color: transparent;
+        }
+
+        /* Verdict row decoration */
+        tr.o_engine_line_keep td {
+            background-color: rgba(76, 175, 80, 0.13) !important;
+        }
+        tr.o_engine_line_repair td {
+            background-color: rgba(255, 152, 0, 0.16) !important;
+        }
+        tr.o_engine_line_replace td {
+            background-color: rgba(244, 67, 54, 0.16) !important;
+        }
+
+        input.form-control-sm {
+            border-color: rgba(128, 128, 128, 0.3);
+            background: transparent;
+            color: inherit;
+            /* v3.23-q51 : min-width 70px → 0 + max-width 100% pour que les
+               inputs single-input rétrécissent jusqu'à leur cellule sur
+               smartphone. La cellule garde sa largeur via colgroup +
+               table-layout fixed. */
+            min-width: 0;
+            max-width: 100%;
+            width: 100%;
+
+            &:hover {
+                border-color: rgba(128, 128, 128, 0.5);
+                background: rgba(128, 128, 128, 0.08);
+            }
+            &:focus {
+                border-color: var(--bs-primary, #875A7B);
+                background: rgba(128, 128, 128, 0.08);
+                box-shadow: 0 0 0 0.15rem rgba(135, 90, 123, 0.15);
+            }
+        }
+
+        input[type="number"] {
+            text-align: center;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* v3.24-l-sexies (2026-05-15) : input number mono-position aligné
+           sur la taille des inputs multipos (60px fixe), centré dans la
+           cellule. Avant : prenait toute la largeur de la colonne SAISIE,
+           ce qui dénotait visuellement par rapport aux multipos. */
+        input.o_engine_single_input {
+            width: 60px;
+            margin: 0 auto;
+            display: block;
+        }
+
+        /* v3.24-l-septies (2026-05-15) : affichage unité (mm, μm…) à côté
+           de l'input number pour la vue opérateur. Petit, gris, à droite
+           de l'input.
+           v3.24-v (2026-05-15) : flex-shrink: 0 pour empêcher l'unité de
+           rétrécir / wraper sous l'input sur tablette portrait. */
+        .o_engine_unit {
+            font-size: 0.75rem;
+            line-height: 1;
+            white-space: nowrap;
+            opacity: 0.75;
+            flex-shrink: 0;
+        }
+
+        /* v3.24-v (2026-05-15) : wrapper input + unité (mm/μm) en flex
+           strictement nowrap. Avant : sur tablette portrait, le span "mm"
+           pouvait wraper sous l'input (cellule trop étroite) ou créer des
+           cellules de tailles inégales. Le gap est réduit à 2px (au lieu
+           de 4px) pour gagner en compacité, et l'input est verrouillé en
+           largeur (flex-shrink: 0) pour garder ses 60px. */
+        .o_engine_measure_inline {
+            flex-wrap: nowrap !important;
+            gap: 2px;
+
+            input.form-control-sm {
+                flex-shrink: 0;
+            }
+        }
+
+        /* v3.24-r (2026-05-15) : affichage des normes keep_min → keep_max
+           sous l'input pour que l'opérateur sache la cible (cf rectif).
+           Petit, gris, centré sous l'input. */
+        .o_engine_norm_range {
+            font-size: 0.7rem;
+            line-height: 1.1;
+            opacity: 0.65;
+            white-space: nowrap;
+            margin-top: 2px;
+        }
+    }
+
+    /* v3.24-r (2026-05-15) : règle globale .o_engine_norm_range pour le
+       bloc métrologie multi-positions séparé (norme affichée dans la
+       colonne Cote, pas sous l'input). */
+    .o_engine_norm_range {
+        font-size: 0.7rem;
+        line-height: 1.1;
+        opacity: 0.65;
+        white-space: nowrap;
+        margin-top: 2px;
+    }
+
+    /* Bloc métrologie multi-positions */
+    .o_engine_metro_block {
+        margin-left: 1rem;
+        padding: 6px 10px;
+        border-left: 3px solid rgba(64, 144, 192, 0.5);
+        background: rgba(64, 144, 192, 0.05);
+        border-radius: 4px;
+
+        .o_engine_metro_title {
+            color: inherit;
+            opacity: 0.85;
+        }
+
+        .o_engine_metro_table {
+            background: transparent;
+            color: inherit;
+
+            thead th {
+                background: rgba(128, 128, 128, 0.15);
+                font-size: 0.72rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                color: inherit;
+                opacity: 0.85;
+                padding: 3px 6px;
+            }
+
+            tbody td {
+                padding: 3px 6px;
+                vertical-align: middle;
+                background: transparent;
+            }
+
+            tr.o_engine_line_keep td {
+                background-color: rgba(76, 175, 80, 0.10) !important;
+            }
+            tr.o_engine_line_repair td {
+                background-color: rgba(255, 152, 0, 0.12) !important;
+            }
+            tr.o_engine_line_replace td {
+                background-color: rgba(244, 67, 54, 0.12) !important;
+            }
+
+            input.form-control-sm {
+                border-color: rgba(128, 128, 128, 0.3);
+                background: transparent;
+                color: inherit;
+                /* v3.23-q51 : min-width 55px → 0 cohérent avec dense_table */
+                min-width: 0;
+                max-width: 100%;
+                width: 100%;
+
+                &:hover {
+                    border-color: rgba(128, 128, 128, 0.5);
+                    background: rgba(128, 128, 128, 0.08);
+                }
+                &:focus {
+                    border-color: var(--bs-primary, #875A7B);
+                    background: rgba(128, 128, 128, 0.08);
+                    box-shadow: 0 0 0 0.15rem rgba(135, 90, 123, 0.15);
+                }
+            }
+
+            input[type="number"] {
+                text-align: center;
+                font-variant-numeric: tabular-nums;
+            }
+        }
+    }
+
+    /* v3.23-q6 : verdict consolidé par produit (rowspan sur 1ère ligne PG) */
+    .o_engine_verdict_consolidated {
+        border-left: 1px solid rgba(128, 128, 128, 0.25);
+        background: rgba(128, 128, 128, 0.06);
+        vertical-align: middle !important;
+        font-weight: 500;
+
+        .badge {
+            font-size: 0.85rem;
+            padding: 0.4em 0.7em;
+        }
+    }
+
+    /* v3.23-q9 + v29.0.13b : séparation MARQUÉE entre groupes produit
+       (= entre pièces différentes). Trait épais purple Odoo + ombre légère
+       au-dessus pour bien voir où chaque pièce commence. */
+    tr.o_engine_pg_first td {
+        border-top: 3px solid rgba(135, 90, 123, 0.75) !important;
+        padding-top: 8px !important;
+    }
+    /* Petit margin-top entre pièces via spacer pseudo : Bootstrap table
+       ne supporte pas margin sur tr → on simule via padding-top sur la
+       1ère row du PG. */
+    /* v3.23-q47+q48 : séparateur entre pièces individuelles d'un même PG
+       "Contrôle par pièce". Plus discret que le séparateur de PG mais
+       visible. Couleur cohérente avec le séparateur de PG (purple Odoo)
+       mais opacité plus faible pour montrer la hiérarchie. */
+    tr.o_engine_piece_separator td {
+        border-top: 2px solid rgba(135, 90, 123, 0.35) !important;
+    }
+    /* Label de la pièce (Piston 1, Piston 2...) — bold uniquement, pas de
+       changement de couleur pour matcher le reste de l'UI. */
+    .o_engine_piece_label {
+        font-size: 0.92rem;
+    }
+    /* Bordures internes au groupe (entre lignes du même PG) :
+       plus discrètes pour bien voir le groupement */
+    .o_engine_dense_table tbody tr:not(.o_engine_pg_first):not(.o_engine_piece_separator) td {
+        border-top: 1px dashed rgba(128, 128, 128, 0.2);
+    }
+
+    /* v3.23-q8 : multi-positions inline — flexbox adaptatif.
+       1-8 cellules tiennent sur 1 ligne (flex partage l'espace), 9-12+
+       wraps en 2 lignes (6+6 pour 12) via flex-wrap. */
+    /* v3.23-q51 : flex → display: grid auto-fit, cohérent avec l'admin
+       (tolérances). Sur iPhone portrait (cellule SAISIE ~140px après
+       table-layout fixed), 2 cellules CYL tiennent (60px chacune), les
+       autres wrappent en grille N×M sans déborder horizontalement.
+       Cohérent visuellement entre admin/session. */
+    /* v3.24-l-decies (2026-05-15) : grille auto-fit responsive (cf JS
+       getMultiposGridStyle inline style). Si la place dispo permet, toutes
+       les cellules sur 1 ligne. Sinon wrap auto. Row-gap (14px) > col-gap
+       (8px) pour aérer visuellement quand wrap. Petit séparateur visuel
+       entre rangées via box-shadow inset sur les cellules de la 2ème
+       rangée et au-delà : on ne sait pas en CSS pur quelles cellules
+       wrappent, mais le row-gap 14px + un border-top discret sur TOUTES
+       les cellules suffisent à créer un trait fin entre les rangées. */
+    .o_engine_multipos_row {
+        display: grid;
+        align-items: flex-start;
+        justify-content: center;
+
+        .o_engine_multipos_cell {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 0;
+
+            .o_engine_pos_label {
+                font-size: 0.7rem;
+                text-transform: uppercase;
+                letter-spacing: 0.3px;
+                margin-bottom: 1px;
+                line-height: 1;
+                white-space: nowrap;
+            }
+
+            /* v3.24-l-quinquies : inputs number REDUITS (avant width:100%
+               étirait sur toute la cellule). Largeur fixe 60px → 6 inputs
+               tiennent sur 360px = ok tablette portrait. */
+            input.form-control-sm {
+                width: 60px;
+                padding: 2px 4px;
+                font-size: 0.85rem;
+                font-variant-numeric: tabular-nums;
+                text-align: center;
+            }
+
+            /* v3.24-l-quater (2026-05-15) : pills compactes IDENTIQUES aux
+               mono (.o_engine_pill). Taille FIXE (pas de flex stretch),
+               seul l'espacement / wrap dans le multipos_row change. */
+            .o_engine_pill_group_compact {
+                display: inline-flex;
+                flex-direction: row;
+                gap: 4px;
+                justify-content: center;
+
+                .o_engine_pill_compact {
+                    padding: 2px 8px;
+                    font-size: 0.85rem;
+                    line-height: 1.1;
+                    border-radius: 5px !important;
+                    border-width: 2px;
+                    min-width: 30px;
+                    min-height: 24px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    white-space: nowrap;
+
+                    i.fa { font-size: 0.9rem; }
+
+                    &.btn-success,
+                    &.btn-warning,
+                    &.btn-danger {
+                        color: white;
+                    }
+                }
+            }
+        }
+    }
+
+    /* v3.24-l-ter (2026-05-15) : pills mono LÉGÈREMENT RÉDUITES pour
+       s'aligner sur le style compact des cellules multi-position
+       (cohérence visuelle sur tout le formulaire). Avant : padding 3/10
+       font 0.95 min 36×26. Maintenant : padding 2/8 font 0.85 min 30×24
+       (≈15% plus petit). */
+    .o_engine_pill_group {
+        display: inline-flex;
+        gap: 4px;
+        flex-wrap: wrap;
+        justify-content: center;
+
+        .o_engine_pill {
+            padding: 2px 8px;
+            font-size: 0.85rem;
+            line-height: 1.1;
+            border-radius: 5px !important;
+            min-width: 30px;
+            min-height: 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+            transition: all 0.1s ease;
+            border-width: 2px;
+
+            i.fa { font-size: 0.9rem; }
+
+            &:hover:not(:disabled) {
+                transform: translateY(-1px);
+                box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+            }
+
+            &.btn-success,
+            &.btn-warning,
+            &.btn-danger {
+                color: white;
+            }
+        }
+    }
+
+    /* v19.0.31.0.19 (2026-05-22) — Highlight rouge des lignes requises
+       non saisies après un clic "Valider le contrôle" qui a échoué le
+       pré-check côté serveur. Appliqué via la classe
+       o_engine_line_required_missing posée sur <tr> par le helper JS
+       lineMissingClass(line). Pulse 2 fois pour attirer l'œil puis
+       reste rouge tant que la ligne n'a pas été saisie.
+
+       v19.0.31.0.64 — En mode COMPACT (Contrôle par pièce), encadrer
+       UNIQUEMENT la cellule de position incomplète (P1, P2, ...) via la
+       classe .o_engine_position_missing posée sur .o_engine_multipos_cell,
+       PAS toutes les boutons de la row entière (sinon toutes les pills
+       P1..P6 paraissent en erreur même si seule P5 manque). Le fond
+       rouge translucide reste sur la <tr> entière pour repérage rapide. */
+    .o_engine_line_required_missing {
+        background-color: rgba(220, 53, 69, 0.08) !important;
+        border-left: 3px solid #dc3545 !important;
+
+        td {
+            background-color: rgba(220, 53, 69, 0.05);
+        }
+
+        /* Mode non-compact : encadrer les inputs/selects/btns de la row.
+           En mode compact, ces sélecteurs s'appliqueraient à toutes les
+           pieces P1..PN → on neutralise ci-dessous via :not. */
+        > td:not(:has(.o_engine_multipos_row)) {
+            .btn,
+            input,
+            select,
+            .o_widget_many2many_tags {
+                box-shadow: 0 0 0 2px rgba(220, 53, 69, 0.4);
+                border-radius: 4px;
+            }
+        }
+
+        animation: engine-missing-pulse 1.5s ease-in-out 2;
+    }
+
+    /* v19.0.31.0.64 — Position individuelle (P1..PN) en mode COMPACT.
+       Encadre toute la cellule de la pièce concernée (label + input/pills)
+       plutôt que les boutons individuels. */
+    .o_engine_multipos_cell.o_engine_position_missing {
+        border: 2px solid #dc3545;
+        border-radius: 6px;
+        padding: 4px;
+        background-color: rgba(220, 53, 69, 0.12);
+
+        .o_engine_pos_label {
+            color: #dc3545 !important;
+            font-weight: 600;
+        }
+    }
+
+    @keyframes engine-missing-pulse {
+        0%, 100% {
+            background-color: rgba(220, 53, 69, 0.08);
+        }
+        50% {
+            background-color: rgba(220, 53, 69, 0.22);
+        }
+    }
+}

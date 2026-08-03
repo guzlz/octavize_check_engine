@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v3.27.11.18 (2026-05-09) : engine.motor → stock.lot fusion.
+             La règle multi-company sur engine.motor est dropée (stock.lot
+             a déjà ses règles natives Odoo). -->
+
+        <record id="engine_state_history_readonly_rule" model="ir.rule">
+            <field name="name">Engine state history readonly</field>
+            <field name="model_id" ref="model_engine_state_history"/>
+            <field name="global" eval="True"/>
+            <field name="perm_read" eval="True"/>
+            <field name="perm_write" eval="False"/>
+            <field name="perm_unlink" eval="False"/>
+            <field name="perm_create" eval="False"/>
+            <field name="domain_force">[('lot_id.company_id', 'in', user.company_ids.ids)]</field>
+        </record>
+    </data>
+</odoo>

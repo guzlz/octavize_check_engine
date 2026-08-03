@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v3.18.9 (2026-05-11) — Manuel d'utilisation CHECK ENGINE.
+             Form minimaliste pleine hauteur : pas de sheet, pas de titre,
+             pas de boutons → le widget pdf_viewer occupe tout l'espace.
+             PDF lu depuis ir.attachment cache (généré 1× post_init/upgrade). -->
+
+        <record id="view_engine_manual_form" model="ir.ui.view">
+            <field name="name">engine.manual.form</field>
+            <field name="model">engine.manual</field>
+            <field name="arch" type="xml">
+                <form string="Manuel d'utilisation"
+                      create="0" delete="0" edit="0"
+                      class="o_engine_manual_form">
+                    <field name="pdf_filename" invisible="1"/>
+                    <field name="pdf_content"
+                           widget="pdf_viewer"
+                           filename="pdf_filename"
+                           nolabel="1"
+                           readonly="1"/>
+                </form>
+            </field>
+        </record>
+
+        <!-- CSS : voir static/src/css/engine_manual.css (chargé via le
+             glob "octavize_check_engine/static/src/css/**/*" du manifest). -->
+
+        <!-- Action serveur : ouvre le singleton manuel (auto-créé si absent +
+             auto-régénère le PDF si version module changée). -->
+        <record id="action_engine_manual_open" model="ir.actions.server">
+            <field name="name">Manuel d'utilisation</field>
+            <field name="model_id" ref="model_engine_manual"/>
+            <field name="state">code</field>
+            <field name="code">action = env['engine.manual']._get_or_create_singleton().action_open_manual()</field>
+        </record>
+
+        <menuitem id="menu_engine_manual"
+            name="Manuel d'utilisation"
+            parent="menu_engine_root"
+            action="action_engine_manual_open"
+            sequence="99"/>
+    </data>
+</odoo>

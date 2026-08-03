@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Override Notebook template to add tooltip on BOM Structure tab -->
+    <t t-name="web.Notebook" t-inherit="web.Notebook" t-inherit-mode="extension">
+        <xpath expr="//a[@class='nav-link']" position="attributes">
+            <attribute name="t-att-data-tooltip">navItem[1].name === 'bom_structure' ? this.octBomStructureTooltip : undefined</attribute>
+        </xpath>
+    </t>
+
+</templates>

@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v3.22.27 (2026-05-12) : configuration des produits par défaut
+             à pré-remplir sur un devis créé depuis un dossier, paramétrable
+             par type d'OF (Matching / ES / Usinage / Garantie). Remplace
+             le hardcoding dans engine_dossier._prepare_quotation_context. -->
+
+        <record id="view_engine_quotation_default_list" model="ir.ui.view">
+            <field name="name">engine.quotation.default.line.list</field>
+            <field name="model">engine.quotation.default.line</field>
+            <field name="arch" type="xml">
+                <list string="Produits par défaut sur devis"
+                      editable="bottom"
+                      multi_edit="1"
+                      default_order="type_OF, sequence">
+                    <field name="sequence" widget="handle"/>
+                    <field name="type_OF" string="Type d'OF"/>
+                    <field name="product_source" string="Source"/>
+                    <field name="product_id" string="Produit"
+                           options="{'no_create': True}"
+                           readonly="product_source in ('dossier_motor_model', 'note')"
+                           required="product_source == 'fixed'"/>
+                    <field name="product_uom_qty" string="Quantité"/>
+                    <field name="note" string="Note" optional="show"/>
+                    <field name="active" string="Actif" widget="boolean_toggle"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_engine_quotation_default_form" model="ir.ui.view">
+            <field name="name">engine.quotation.default.line.form</field>
+            <field name="model">engine.quotation.default.line</field>
+            <field name="arch" type="xml">
+                <form>
+                    <sheet>
+                        <widget name="web_ribbon" title="Archivée"
+                                bg_color="text-bg-danger" invisible="active"/>
+                        <group>
+                            <group>
+                                <field name="type_OF"/>
+                                <field name="sequence"/>
+                                <field name="active"/>
+                            </group>
+                            <group>
+                                <field name="product_source"/>
+                                <field name="product_id"
+                                       readonly="product_source in ('dossier_motor_model', 'note')"
+                                       required="product_source == 'fixed'"
+                                       options="{'no_create': True}"/>
+                                <field name="product_uom_qty"/>
+                            </group>
+                        </group>
+                        <group string="Note">
+                            <field name="note" nolabel="1"/>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_engine_quotation_default_search" model="ir.ui.view">
+            <field name="name">engine.quotation.default.line.search</field>
+            <field name="model">engine.quotation.default.line</field>
+            <field name="arch" type="xml">
+                <search>
+                    <field name="type_OF"/>
+                    <field name="product_id"/>
+                    <separator/>
+                    <filter string="Archivées" name="archived"
+                            domain="[('active', '=', False)]"/>
+                    <group>
+                        <filter string="Type d'OF" name="group_type_of"
+                                domain="[]" context="{'group_by': 'type_OF'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_engine_quotation_default" model="ir.actions.act_window">
+            <field name="name">Devis — produits par défaut par type d'OF</field>
+            <field name="res_model">engine.quotation.default.line</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_engine_quotation_default_search"/>
+            <field name="context">{"search_default_group_type_of": 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Aucune configuration de produits par défaut.
+                </p>
+                <p>
+                    Définir les produits ajoutés automatiquement à un nouveau
+                    devis créé depuis un dossier, par type d'OF
+                    (Matching / Échange Standard / Usinage / Garantie).
+                </p>
+                <p>
+                    Choisir <strong>Produit fixe</strong> pour figer un produit
+                    (ex : Reconditionnement, Reprise moteur) ou
+                    <strong>Moteur du dossier</strong> pour substituer
+                    dynamiquement par le variant moteur du dossier (utile en
+                    Échange Standard).
+                </p>
+            </field>
+        </record>
+
+        <!-- v6 (2026-05-27) : reparenté sous Réglages > OF & garantie. -->
+        <menuitem id="menu_engine_quotation_default"
+                  name="Devis par type d'OF"
+                  parent="menu_engine_config_of_warranty"
+                  action="action_engine_quotation_default"
+                  sequence="10"/>
+    </data>
+</odoo>

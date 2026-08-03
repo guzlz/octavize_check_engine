@@ -1,0 +1,609 @@
+[
+ {
+  "model": "engine.control.template.section",
+  "name": "Surfaçage",
+  "sequence": 10,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Recification (max 0,2 mm)",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 10,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Hauteur initiale (Rectif max 0,2 mm)",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 20,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Hauteur Finale",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "model": "engine.control.template.section",
+  "name": "Guide et Siège",
+  "sequence": 20,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Hauteur Dep guide ADM",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 10,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Hauteur Dep guide ADM",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 20,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Hauteur Dep guide ECH",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 30,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Hauteur Dep soupape ADM",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 40,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Hauteur Dep soupape ECH",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 50,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Hauteur Ressort ADM",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 60,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Hauteur Ressort  ECH",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "model": "engine.control.template.section",
+  "name": "Contrôle dépression Final",
+  "sequence": 40,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Admission",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 10,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Admission",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Mesure de cote (mm/Nm/mbar...)",
+      "sequence": 20,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 8,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Echappement",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "model": "engine.control.template.section",
+  "name": "Contrôle qualité final",
+  "sequence": 40,
+  "parent_id": false,
+  "children": [
+   {
+    "model": "engine.control.template.section",
+    "name": "Esthetique",
+    "sequence": 10,
+    "parent_id": 198,
+    "children": [],
+    "product_groups": [
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Sablage",
+      "sequence": 10,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Vérification OK/NOK (GO/NO GO)",
+        "sequence": 10,
+        "input_type": "boolean",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Sablage",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Casse / Fissure",
+          "sequence": 20,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "model": "engine.control.template.section",
+    "name": "Conformité",
+    "sequence": 10,
+    "parent_id": 198,
+    "children": [],
+    "product_groups": [
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Appairage",
+      "sequence": 10,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Vérification OK/NOK (GO/NO GO)",
+        "sequence": 10,
+        "input_type": "boolean",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Appairage",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Correspondance des pièces",
+          "sequence": 20,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "model": "engine.control.template.section",
+    "name": "Fonctionnel",
+    "sequence": 10,
+    "parent_id": 198,
+    "children": [],
+    "product_groups": [
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Filetage - profondeur",
+      "sequence": 10,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Vérification OK/NOK (GO/NO GO)",
+        "sequence": 10,
+        "input_type": "boolean",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Filetage - profondeur",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "model": "engine.control.template.section",
+    "name": "Critique",
+    "sequence": 10,
+    "parent_id": 198,
+    "children": [],
+    "product_groups": [
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Soupape (demi-lune – joint – hauteur –  ressort)",
+      "sequence": 10,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Vérification OK/NOK (GO/NO GO)",
+        "sequence": 10,
+        "input_type": "boolean",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Soupape (demi-lune – joint – hauteur –  ressort)",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Porte poussoir",
+          "sequence": 20,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "AAC + palier + cible",
+          "sequence": 30,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Couvre culasse",
+          "sequence": 40,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 0,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "product_groups": []
+ }
+]

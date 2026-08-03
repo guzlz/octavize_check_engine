@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <!-- Ligne récursive -->
+    <t t-name="octavize_check_engine.EngineComponentTreeItem">
+        <t t-foreach="items" t-as="item" t-key="item.id">
+            <div t-attf-class="d-flex align-items-center border-bottom py-1 gap-3 {{ item.is_subassembly ? 'fw-bold' : '' }} {{ (!item.is_subassembly and item.qty_on_chariot == 0 and item.status != 'to_scrap') ? 'text-muted' : '' }}"
+                 t-attf-style="padding-left: {{ (item.level * 22) + 8 }}px;">
+                <!-- Toggle -->
+                <t t-if="item.hasChildren">
+                    <i t-on-click="() => component.toggleNode(item.node_key)"
+                       t-attf-class="fa fa-fw me-2 cursor-pointer {{ component.isNodeFolded(item.node_key) ? 'fa-caret-right' : 'fa-caret-down' }}"/>
+                </t>
+                <t t-else="">
+                    <span class="me-2" style="width: 14px;"/>
+                </t>
+                <!-- Composant -->
+                <div class="flex-grow-1 text-truncate pe-2" t-att-title="item.display_name">
+                    <span t-esc="item.display_name"/>
+                </div>
+                <!-- Lot / N° série -->
+                <div class="text-truncate flex-shrink-0" style="width: 170px;"
+                     t-att-title="item.lot_names">
+                    <small class="text-muted" t-esc="item.lot_names"/>
+                </div>
+                <!-- Qté BOM -->
+                <div class="text-end flex-shrink-0" style="width: 80px;">
+                    <span t-esc="component.fmt(item.expected_qty)"/>
+                </div>
+                <!-- Qté chariot -->
+                <div class="text-end flex-shrink-0" style="width: 110px;">
+                    <span t-attf-class="{{ item.qty_on_chariot > 0 ? 'fw-bold' : 'text-muted' }}"
+                          t-esc="component.fmt(item.qty_on_chariot)"/>
+                </div>
+                <!-- Statut -->
+                <div class="text-center flex-shrink-0 pe-2" style="width: 140px;">
+                    <span t-if="item.status"
+                          t-attf-class="badge {{ component.statusClass(item.status) }}"
+                          t-att-title="item.status_detail"
+                          t-esc="item.status_label"/>
+                    <small t-elif="item.status_detail" class="text-muted text-truncate d-block"
+                           t-att-title="item.status_detail"
+                           t-esc="item.status_detail"/>
+                </div>
+            </div>
+            <t t-if="item.hasChildren and !component.isNodeFolded(item.node_key)">
+                <t t-call="octavize_check_engine.EngineComponentTreeItem">
+                    <t t-set="items" t-value="item.children"/>
+                    <t t-set="component" t-value="component"/>
+                </t>
+            </t>
+        </t>
+    </t>
+
+    <!-- Racine -->
+    <t t-name="octavize_check_engine.EngineComponentTree">
+        <div class="o_engine_component_tree w-100">
+            <t t-if="treeData.length">
+                <div class="d-flex align-items-center border-bottom fw-bold py-1 gap-3" style="padding-left: 8px;">
+                    <i t-on-click="toggleExpandAll"
+                       t-att-title="state.expandAll ? 'Tout replier' : 'Tout déplier'"
+                       t-attf-class="fa fa-fw me-2 cursor-pointer {{ state.expandAll ? 'fa-caret-down' : 'fa-caret-right' }}"
+                       style="width: 14px;"/>
+                    <div class="flex-grow-1 pe-2">Composant</div>
+                    <div class="flex-shrink-0" style="width: 170px;">Lot / N° série</div>
+                    <div class="text-end flex-shrink-0" style="width: 80px;">Qté BOM</div>
+                    <!-- v19.0.38.230.0 — « Qté présente » → « Qté disponible » : la
+                         qté lue = pièces réellement disponibles à l'emplacement
+                         actuel de la pièce (quants WIP owner). -->
+                    <div class="text-end flex-shrink-0" style="width: 110px;"
+                         title="Quantité réellement disponible à l'emplacement actuel de la pièce">Qté disponible</div>
+                    <div class="text-center flex-shrink-0 pe-2" style="width: 140px;">Statut</div>
+                </div>
+                <t t-call="octavize_check_engine.EngineComponentTreeItem">
+                    <t t-set="items" t-value="treeData"/>
+                    <t t-set="component" t-value="this"/>
+                </t>
+            </t>
+            <div t-else="" class="text-muted p-3">
+                Aucun composant (nomenclature non résolue ou OF non confirmé).
+            </div>
+        </div>
+    </t>
+
+</templates>

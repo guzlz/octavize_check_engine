@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v3.14.3 (2026-05-11) — RESET HARD du context des actions natives
+         Sales au défaut Odoo natif. Toute trace de `create: False` ou de
+         filtre custom est dropée. Permet d'afficher le bouton "Nouveau"
+         partout (Sales > Quotations, Sales > Orders, et l'écran général
+         d'onboarding). -->
+    <function model="ir.actions.act_window" name="write" eval="[
+        ref('sale.action_orders'),
+        {'context': '{}'}
+    ]"/>
+    <function model="ir.actions.act_window" name="write" eval="[
+        ref('sale.action_quotations'),
+        {'context': '{}'}
+    ]"/>
+    <function model="ir.actions.act_window" name="write" eval="[
+        ref('sale.action_quotations_with_onboarding'),
+        {'context': '{}'}
+    ]"/>
+
+    <record id="view_order_form_engine" model="ir.ui.view">
+        <field name="name">sale.order.form.engine</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="sale.view_order_form" />
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='partner_id']" position="after">
+                <field name="motor_category_id" invisible="1" />
+                <field name="motor_model_domain" invisible="1" />
+                <field name="product_line_domain" invisible="1" />
+                <field name="type_OF" string="Type d'OF"
+                    readonly="1"/>
+                <field name="motor_serie_id" string="Type de moteur"
+                    readonly="1" options="{'no_create': True}"
+                    domain="[('categ_id','=',motor_category_id)]"/>
+                <field name="motor_model_id" string="Modèle moteur"
+                    readonly="1" domain="motor_model_domain"
+                    options="{'no_create': True}"/>
+                <field name="has_paid_downpayment" invisible="1" />
+                <field name="engine_motor_stock_alert" invisible="1" />
+                <field name="engine_motor_stock_alert_level" invisible="1" />
+            </xpath>
+            <!-- v19.0.33.0.58 (B0) — Bandeau warning si moteur ES indispo
+                 ou réservé sur un autre devis. Affiché en haut de la
+                 fiche devis pour que le commercial voie l'alerte AVANT
+                 le confirm. -->
+            <xpath expr="//sheet" position="before">
+                <div class="alert alert-warning" role="alert"
+                     invisible="not engine_motor_stock_alert or engine_motor_stock_alert_level != 'warning'">
+                    <i class="fa fa-exclamation-triangle me-2"/>
+                    <strong>Attention — moteur(s) déjà réservé(s)</strong>
+                    <field name="engine_motor_stock_alert" readonly="1"
+                           nolabel="1"
+                           class="d-block mt-1"/>
+                </div>
+                <div class="alert alert-danger" role="alert"
+                     invisible="not engine_motor_stock_alert or engine_motor_stock_alert_level != 'danger'">
+                    <i class="fa fa-times-circle me-2"/>
+                    <strong>Bloquant — moteur indisponible en stock</strong>
+                    <field name="engine_motor_stock_alert" readonly="1"
+                           nolabel="1"
+                           class="d-block mt-1"/>
+                    <span class="d-block mt-1 small">
+                        Le devis ne pourra pas être confirmé tant qu'un moteur
+                        n'est pas disponible. Lance la fabrication d'un moteur
+                        urgent via le bouton « Lancer fabrication urgente » (B4)
+                        ou ajuste la ligne devis.
+                    </span>
+                </div>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list" position="inside">
+                <field name="product_line_domain_ids" column_invisible="1" />
+                <field name="product_template_line_domain_ids" column_invisible="1" />
+                <!-- v19.0.38.85.0 — Indicateur de couverture garantie M9
+                     (aide à la décision, jamais d'auto-prix). Visible uniquement
+                     sur les devis GARANTIE. -->
+                <field name="warranty_coverage_state"
+                       string="Couverture garantie"
+                       widget="badge"
+                       decoration-success="warranty_coverage_state == 'covered'"
+                       decoration-danger="warranty_coverage_state == 'not_covered'"
+                       decoration-warning="warranty_coverage_state == 'unknown'"
+                       column_invisible="parent.type_OF != 'GARANTIE'"
+                       readonly="1" />
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list//field[@name='product_id']"
+                position="attributes">
+                <attribute name="domain">[('id','in',product_line_domain_ids)]</attribute>
+                <attribute name="options">{'no_create':True,'no_quick_create':True}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list//field[@name='product_template_id']"
+                position="attributes">
+                <attribute name="domain">[('id','in',product_template_line_domain_ids)]</attribute>
+                <attribute name="options">{'no_create':True,'no_quick_create':True}</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/form//field[@name='product_id']"
+                position="attributes">
+                <attribute name="domain">[('id','in',product_line_domain_ids)]</attribute>
+            </xpath>
+            <xpath expr="//form/header" position="inside">
+                <!-- v19.0.33.0.104 (Augustin 2026-05-25) — bouton "Lancer
+                     fabrication urgente" déplacé du dossier vers le devis ES.
+                     Visible UNIQUEMENT si toutes les conditions remplies
+                     (cf sale_order.engine_show_emergency_mo_button). -->
+                <field name="engine_show_emergency_mo_button" invisible="1"/>
+                <button name="action_launch_emergency_mo" type="object"
+                        string="Lancer fabrication urgente"
+                        class="btn-secondary"
+                        invisible="not engine_show_emergency_mo_button"
+                        confirm="Lancer une MO Fabrication urgente (priorité 3) pour reconstituer un moteur stock pour ce devis ES ?"/>
+                <field name="pre_of_id" invisible="1" />
+                <field name="pre_of_state" invisible="1" />
+                <!-- v3.11.17 (2026-05-09) : remplace pre_of_code_statut_metier
+                     par pre_of_dossier_state (Char related dossier.state). -->
+                <field name="pre_of_dossier_state" invisible="1" />
+                <button string="Go client (valider diagnostic)"
+                    name="action_validate_pre_of"
+                    type="object"
+                    class="oe_highlight"
+                    invisible="pre_of_dossier_state != 'attente_client'" />
+                <button string="Refus diagnostic"
+                    name="action_reject_pre_of"
+                    type="object"
+                    class="btn-danger"
+                    invisible="pre_of_dossier_state != 'attente_client'" />
+            </xpath>
+        </field>
+    </record>
+</odoo>

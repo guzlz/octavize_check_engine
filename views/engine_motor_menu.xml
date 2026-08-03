@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ================================================================
+             v19.0.35.0.15 (2026-05-27) — REFONTE NAVBAR V6
+             ================================================================
+             Ce fichier crée TOUS les parents top-level et sous-parents
+             intermédiaires de la navbar CHECK ENGINE. Charge en PREMIER dans
+             le manifest pour que tous les menuitems des autres fichiers (qui
+             chargent après) puissent référencer leur parent sans ParseError.
+
+             Arbre (v19.0.38.178 — navbar « SPLIT cockpit / back-office », retour
+             Augustin : le dashboard est le cockpit quotidien de TOUS les rôles ;
+             la navbar = back-office / données complètes / admin, sans doublonner
+             les worklists du dashboard) :
+               CHECK ENGINE (root → ouvre le dashboard = cockpit)
+               ├─ Ordres de reconditionnement (menu_engine_magasin_mo — liste TABLEAU + création OF de zéro)
+               ├─ Commercial                  (menu_engine_navbar_commercial — devis/factures/contacts/prix)
+               ├─ Achats & Stock              (menu_engine_navbar_magasin — Achats / Stock / Avancé)
+               ├─ Catalogue & BOM             (menu_engine_referentiels — Moteurs / Pièces & nomenclatures)
+               ├─ Qualité                     (menu_engine_control — Types / Modèles / Historique)
+               ├─ Réglages                    (menu_engine_configuration)
+               │   ├─ Atelier & process       (menu_engine_config_atelier)
+               │   ├─ Entrepôt & flux         (menu_engine_config_warehouse)
+               │   ├─ Catégories & attributs  (menu_engine_config_catalogue)
+               │   ├─ OF & garantie           (menu_engine_config_of_warranty)
+               │   ├─ Documents               (menu_engine_config_documents)
+               │   └─ Activités & étiquettes  (menu_engine_config_activities)
+               └─ Manuel d'utilisation        (créé dans engine_manual_views.xml)
+
+             v19.0.38.178 (split back-office) — « Magasin & Achats » → « Achats &
+             Stock » ; « Catalogue » → « Catalogue & BOM ». « Ordres de
+             reconditionnement » top-level CONSERVÉ (liste tableau + création OF
+             de zéro — non couvert par les cartes du dashboard).
+
+             v19.0.37.0.21 (2026-06-01) — REFONTE NAVBAR : l'onglet top-level
+             « Atelier » (menu_engine_atelier) DISPARAÎT. Tout son contenu
+             (config) descend sous Réglages > « Atelier & process »
+             (menu_engine_config_atelier).
+             ================================================================ -->
+
+        <!-- Top-level application menu — clic ouvre le dashboard atelier. -->
+        <menuitem id="menu_engine_root"
+            name="CHECK ENGINE"
+            web_icon="octavize_check_engine,static/description/icon.png"
+            action="action_engine_dashboard_atelier"
+            sequence="45" />
+
+        <!-- ============================================================ -->
+        <!-- TOP-LEVEL ONGLETS                                             -->
+        <!-- ============================================================ -->
+
+        <!-- Commercial — gaté rôle Commercial + Admin (v19.0.38.178, Option B). -->
+        <menuitem id="menu_engine_navbar_commercial"
+            name="Commercial"
+            parent="menu_engine_root"
+            groups="group_role_commercial,group_role_admin,group_addon_commercial"
+            sequence="20"/>
+
+        <!-- Catalogue (ex « Moteurs & pièces ») — moteurs, pièces, nomenclatures.
+             v19.0.38.x : renommé « Catalogue » + sectionné (cf engine_navbar_v3).
+             Les modèles de contrôle qualité + historique CQ partent vers l'onglet
+             « Qualité » (menu_engine_control). -->
+        <menuitem id="menu_engine_referentiels"
+            name="Catalogue &amp; BOM"
+            parent="menu_engine_root"
+            sequence="40"/>
+
+        <!-- v19.0.37.0.21 (2026-06-01) — menu_engine_atelier (top-level « Atelier »)
+             SUPPRIMÉ. Son contenu config descend sous Réglages > « Atelier &
+             process » (menu_engine_config_atelier, défini plus bas). -->
+
+        <!-- Achats & Stock (ex « Magasin & Achats ») — back-office achats + accès
+             données stock complètes. Le travail magasinier quotidien (à ranger /
+             mon stock / à fournir) vit dans l'onglet Magasin du DASHBOARD (Inc 5). -->
+        <menuitem id="menu_engine_navbar_magasin"
+            name="Achats &amp; Stock"
+            parent="menu_engine_root"
+            groups="group_role_magasin,group_role_admin,group_addon_magasin"
+            sequence="30"/>
+
+        <!-- Réglages — gaté rôle Admin seul (v19.0.38.178, Option B). -->
+        <menuitem id="menu_engine_configuration"
+            name="Réglages"
+            parent="menu_engine_root"
+            groups="group_role_admin"
+            sequence="80" />
+
+        <!-- ============================================================ -->
+        <!-- SOUS-PARENTS RÉGLAGES (créés ici pour résoudre les parents     -->
+        <!-- depuis les fichiers qui chargent avant engine_navbar_v3).     -->
+        <!-- ============================================================ -->
+
+        <!-- Atelier & process (NEW v19.0.37.0.21) — reçoit tout le contenu
+             de l'ancien onglet top-level « Atelier » : Postes / Routings /
+             Raisons blocage / Chariots / Étapes scan / Process Usinage /
+             Plans de process. -->
+        <menuitem id="menu_engine_config_atelier"
+            name="Atelier &amp; process"
+            parent="menu_engine_configuration"
+            sequence="15"/>
+
+        <menuitem id="menu_engine_config_warehouse"
+            name="Entrepôt &amp; flux"
+            parent="menu_engine_configuration"
+            sequence="20"/>
+
+        <!-- v19.0.38.x : renommé « Catégories & attributs » pour ne pas
+             doublonner l'onglet top-level « Catalogue » (menu_engine_referentiels). -->
+        <menuitem id="menu_engine_config_catalogue"
+            name="Catégories &amp; attributs"
+            parent="menu_engine_configuration"
+            sequence="30"/>
+
+        <menuitem id="menu_engine_config_of_warranty"
+            name="OF &amp; garantie"
+            parent="menu_engine_configuration"
+            sequence="40"/>
+
+        <!-- Documents (NEW v19.0.37.0.21) — reçoit « Templates de documents ». -->
+        <menuitem id="menu_engine_config_documents"
+            name="Documents"
+            parent="menu_engine_configuration"
+            sequence="50"/>
+
+        <menuitem id="menu_engine_config_activities"
+            name="Activités &amp; étiquettes"
+            parent="menu_engine_configuration"
+            sequence="60"/>
+
+        <!-- Étapes de scan (Réglages > Atelier & process) -->
+        <menuitem id="menu_engine_scan_step"
+            name="Étapes de scan"
+            parent="menu_engine_config_atelier"
+            action="action_engine_scan_step"
+            sequence="21" />
+    </data>
+</odoo>

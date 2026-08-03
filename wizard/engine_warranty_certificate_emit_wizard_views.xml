@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_warranty_certificate_emit_wizard_form" model="ir.ui.view">
+        <field name="name">engine.warranty.certificate.emit.wizard.form</field>
+        <field name="model">engine.warranty.certificate.emit.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Émettre certificat garantie">
+                <sheet>
+                    <field name="is_warranty_reprint" invisible="1"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not is_warranty_reprint">
+                        Dossier garantie : réimpression du certificat d'origine.
+                        La garantie n'est <b>pas</b> prolongée par la réparation —
+                        la date de début reste celle de la livraison initiale du moteur.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="dossier_id" readonly="1"/>
+                            <field name="lot_id" readonly="1"/>
+                        </group>
+                        <group>
+                            <field name="tier_id" options="{'no_create': True}"/>
+                            <field name="duration_months"/>
+                            <field name="start_date"/>
+                            <field name="has_liners"/>
+                        </group>
+                    </group>
+                    <group string="Note complémentaire">
+                        <field name="additional_note" nolabel="1"
+                               placeholder="Notes spécifiques à inscrire sur le certificat..."/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_emit" type="object"
+                            string="Émettre le certificat"
+                            class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_warranty_certificate_emit_wizard" model="ir.actions.act_window">
+        <field name="name">Émettre certificat garantie</field>
+        <field name="res_model">engine.warranty.certificate.emit.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v19.0.38.169.0 (Lot F) — Réclamations garantie (RMA).
+         Couche additive AU-DESSUS du dossier GARANTIE : trace la demande
+         client (panne → validation → prise en charge) et regroupe les
+         dossiers GARANTIE ouverts pour la traiter. -->
+
+    <record id="view_engine_guarantee_claim_list" model="ir.ui.view">
+        <field name="name">engine.guarantee.claim.list</field>
+        <field name="model">engine.guarantee.claim</field>
+        <field name="arch" type="xml">
+            <list string="Réclamations garantie"
+                  decoration-info="state == 'new'"
+                  decoration-success="state == 'approved'"
+                  decoration-muted="state in ('rejected', 'closed')">
+                <field name="name"/>
+                <field name="date_claim"/>
+                <field name="partner_id"/>
+                <field name="lot_id"/>
+                <field name="motor_model_id" optional="show"/>
+                <field name="warranty_tier_id" optional="show"/>
+                <field name="dossier_count" string="Dossiers"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'new'"
+                       decoration-success="state == 'approved'"
+                       decoration-danger="state == 'rejected'"
+                       decoration-muted="state == 'closed'"/>
+                <field name="company_id" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_engine_guarantee_claim_form" model="ir.ui.view">
+        <field name="name">engine.guarantee.claim.form</field>
+        <field name="model">engine.guarantee.claim</field>
+        <field name="arch" type="xml">
+            <form string="Réclamation garantie">
+                <header>
+                    <button name="action_approve" type="object"
+                            string="Prendre en charge" class="btn-primary"
+                            invisible="state != 'new'"/>
+                    <button name="action_reject" type="object"
+                            string="Refuser"
+                            invisible="state != 'new'"/>
+                    <button name="action_close" type="object"
+                            string="Clôturer" class="btn-primary"
+                            invisible="state != 'approved'"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="new,approved,closed"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_dossiers" type="object"
+                                class="oe_stat_button" icon="fa-folder-open">
+                            <field name="dossier_count" widget="statinfo"
+                                   string="Dossiers"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name" readonly="1"/>
+                        </h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="partner_id"/>
+                            <field name="lot_id"/>
+                            <field name="motor_model_id"/>
+                            <field name="warranty_tier_id"
+                                   options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="date_claim"/>
+                            <field name="origin_dossier_id"
+                                   options="{'no_create': True}"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="currency_id" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="Panne signalée">
+                        <field name="symptom_description" nolabel="1"
+                               placeholder="Description du défaut signalé par le client..."/>
+                    </group>
+                    <notebook>
+                        <page string="Pièces / défauts" name="lines">
+                            <field name="claim_line_ids">
+                                <list editable="bottom">
+                                    <field name="product_id"/>
+                                    <field name="description"/>
+                                    <field name="lot_id"/>
+                                    <field name="company_id" column_invisible="1"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Décision &amp; coûts" name="decision">
+                            <group>
+                                <group string="Décision">
+                                    <field name="decision_note"
+                                           placeholder="Motifs de la prise en charge / du refus..."/>
+                                </group>
+                                <group string="Coûts">
+                                    <field name="estimated_cost"/>
+                                    <field name="actual_cost"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_engine_guarantee_claim_search" model="ir.ui.view">
+        <field name="name">engine.guarantee.claim.search</field>
+        <field name="model">engine.guarantee.claim</field>
+        <field name="arch" type="xml">
+            <search string="Réclamations garantie">
+                <field name="name"/>
+                <field name="partner_id"/>
+                <field name="lot_id"/>
+                <field name="motor_model_id"/>
+                <filter name="filter_new" string="Nouvelles"
+                        domain="[('state', '=', 'new')]"/>
+                <filter name="filter_approved" string="Prises en charge"
+                        domain="[('state', '=', 'approved')]"/>
+                <filter name="filter_rejected" string="Refusées"
+                        domain="[('state', '=', 'rejected')]"/>
+                <filter name="filter_closed" string="Clôturées"
+                        domain="[('state', '=', 'closed')]"/>
+                <separator/>
+                <group>
+                    <filter name="group_state" string="État"
+                            context="{'group_by': 'state'}"/>
+                    <filter name="group_partner" string="Client"
+                            context="{'group_by': 'partner_id'}"/>
+                    <filter name="group_tier" string="Palier de garantie"
+                            context="{'group_by': 'warranty_tier_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_engine_guarantee_claim" model="ir.actions.act_window">
+        <field name="name">Réclamations garantie</field>
+        <field name="res_model">engine.guarantee.claim</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_engine_guarantee_claim_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Aucune réclamation garantie</p>
+            <p>Une réclamation (RMA) trace une panne signalée par un client sur
+               un moteur livré : validation de la prise en charge, puis
+               regroupement des dossiers GARANTIE ouverts pour la traiter.
+               Une réclamation se crée automatiquement à l'ouverture d'un
+               dossier GARANTIE (scan du moteur livré).</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_engine_guarantee_claim"
+              name="Réclamations garantie"
+              parent="menu_engine_config_of_warranty"
+              action="action_engine_guarantee_claim"
+              sequence="20"/>
+</odoo>

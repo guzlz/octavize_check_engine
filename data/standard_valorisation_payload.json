@@ -1,0 +1,2468 @@
+[
+ {
+  "model": "engine.control.template.section",
+  "name": "Culasses",
+  "sequence": 10,
+  "parent_id": false,
+  "children": [
+   {
+    "model": "engine.control.template.section",
+    "name": "Culasse Banc 1",
+    "sequence": 10,
+    "parent_id": 242,
+    "children": [],
+    "product_groups": [
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Culasse nue (Banc 1)",
+      "sequence": 10,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Test pression épreuve",
+        "sequence": 20,
+        "input_type": "boolean",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Épreuve culasse",
+          "sequence": 20,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Érosion chambre",
+          "sequence": 30,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Métrologie sièges",
+        "sequence": 20,
+        "input_type": "measure",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 3,
+        "position_label_template": "Cyl {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Siège Hauteur ADM",
+          "sequence": 40,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Siège Hauteur ECH",
+          "sequence": 50,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Métrologie planéité",
+        "sequence": 30,
+        "input_type": "measure",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 3,
+        "position_label_template": "Pt {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Hauteur Culasse",
+          "sequence": 60,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Couvre culasse",
+        "sequence": 40,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Couvre culasse",
+          "sequence": 70,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 2,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Pastilles",
+        "sequence": 50,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Pastilles culbuteurs",
+          "sequence": 80,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Vis cassées",
+        "sequence": 80,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Présence vis cassées",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "AAC ADM Banc 1",
+      "sequence": 20,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Ligne AAC (chaîne/pignon/tendeur)",
+        "sequence": 20,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 20,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Ligne AAC (chaîne/pignon/tendeur)",
+          "sequence": 30,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "AAC ECH Banc 1",
+      "sequence": 25,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "État général",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Variocam Banc 1",
+      "sequence": 40,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "État",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Électrovanne Variocam",
+        "sequence": 20,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Électrovanne Variocam",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Soupape ADM (Banc 1)",
+      "sequence": 50,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Soupape ECH (Banc 1)",
+      "sequence": 51,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Ressort ADM (Banc 1)",
+      "sequence": 52,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Ressort ECH (Banc 1)",
+      "sequence": 53,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Guide ADM (Banc 1)",
+      "sequence": 54,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Guide ECH (Banc 1)",
+      "sequence": 55,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "model": "engine.control.template.section",
+    "name": "Culasse Banc 2",
+    "sequence": 20,
+    "parent_id": 242,
+    "children": [],
+    "product_groups": [
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Culasse nue (Banc 2)",
+      "sequence": 10,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Visuel chambres",
+        "sequence": 15,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 3,
+        "position_label_template": "Cyl {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Érosion chambre",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Test pression épreuve",
+        "sequence": 20,
+        "input_type": "boolean",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Épreuve culasse",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Métrologie sièges",
+        "sequence": 25,
+        "input_type": "measure",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 3,
+        "position_label_template": "Cyl {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Siège Hauteur ADM",
+          "sequence": 10,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Siège Hauteur ECH",
+          "sequence": 20,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.01,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Métrologie planéité",
+        "sequence": 30,
+        "input_type": "measure",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 3,
+        "position_label_template": "Pt {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Hauteur Culasse",
+          "sequence": 10,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Couvre culasse",
+        "sequence": 40,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Couvre culasse",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Pastilles",
+        "sequence": 50,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Pastilles culbuteurs",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Vis cassées",
+        "sequence": 80,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Présence vis cassées",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "AAC ECH Banc 2",
+      "sequence": 25,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "État général",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "AAC ADM Banc 2",
+      "sequence": 50,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "État",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Ligne AAC (chaîne/pignon/tendeur)",
+        "sequence": 20,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Ligne AAC (chaîne/pignon/tendeur)",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Soupape ADM (Banc 2)",
+      "sequence": 50,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Soupape ECH (Banc 2)",
+      "sequence": 51,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Ressort ADM (Banc 2)",
+      "sequence": 52,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Ressort ECH (Banc 2)",
+      "sequence": 53,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Guide ADM (Banc 2)",
+      "sequence": 54,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Guide ECH (Banc 2)",
+      "sequence": 55,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 1,
+        "position_label_template": "S{n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État visuel",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Variocam Banc 2",
+      "sequence": 70,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "État",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Électrovanne Variocam",
+        "sequence": 20,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Électrovanne Variocam",
+          "sequence": 10,
+          "input_type": "boolean",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "product_groups": []
+ },
+ {
+  "model": "engine.control.template.section",
+  "name": "Bloc Embiellé",
+  "sequence": 20,
+  "parent_id": false,
+  "children": [
+   {
+    "model": "engine.control.template.section",
+    "name": "Bloc moteur",
+    "sequence": 10,
+    "parent_id": 243,
+    "children": [],
+    "product_groups": [
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Bloc moteur (Paire de blocs)",
+      "sequence": 10,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "État",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État général",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Métrologie par cylindre",
+        "sequence": 20,
+        "input_type": "measure",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 3,
+        "position_label_template": "Cyl {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Cylindre Ø haut",
+          "sequence": 10,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Cylindre Ø centre",
+          "sequence": 20,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Cylindre Ø bas",
+          "sequence": 30,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Ovalisation",
+          "sequence": 40,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 3,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Visuel par cylindre",
+        "sequence": 30,
+        "input_type": "selection",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 6,
+        "position_label_template": "Cyl {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État cylindre",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 6,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "model": "engine.control.template.section",
+    "name": "Short bloc — pièces directes",
+    "sequence": 40,
+    "parent_id": 243,
+    "children": [],
+    "product_groups": [
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Pistons",
+      "sequence": 10,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Métrologie par piston",
+        "sequence": 10,
+        "input_type": "measure",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Piston Ø",
+          "sequence": 10,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Jeu mini",
+          "sequence": 20,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Jeu maxi",
+          "sequence": 30,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Visuel piston",
+        "sequence": 20,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "État piston",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Vilebrequin Porsche (V1)",
+      "sequence": 20,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": false,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "keep / repair / replace",
+        "sequence": 10,
+        "input_type": "selection",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Etat visuel",
+          "sequence": 10,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Flèche - Palpeur n°37234",
+          "sequence": 20,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Côtes - Micromètre n°372345",
+          "sequence": 30,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Magnétoscopie - Machine n°34",
+          "sequence": 40,
+          "input_type": "selection",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Code Marquage Maneton (M4 – MC - MD)",
+          "sequence": 50,
+          "input_type": "text",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Code marquage Tourillon (M4 – MC - MD)",
+          "sequence": 60,
+          "input_type": "text",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 0.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": [
+           {
+            "name": "Conforme",
+            "verdict_mapping": "keep",
+            "sequence": 10
+           },
+           {
+            "name": "À réparer",
+            "verdict_mapping": "repair",
+            "sequence": 20
+           },
+           {
+            "name": "À remplacer",
+            "verdict_mapping": "replace",
+            "sequence": 30
+           }
+          ]
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Commentaire libre",
+        "sequence": 20,
+        "input_type": "text",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 7,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Tourillon Ø",
+          "sequence": 10,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 62.96,
+          "tolerance_keep_max": 63.02,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       },
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Mesure de cote (mm/Nm/mbar...)",
+        "sequence": 30,
+        "input_type": "measure",
+        "positions_mode": "fixed",
+        "positions_count_fixed": 6,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Maneton Ø",
+          "sequence": 10,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": false,
+          "required_min": 1,
+          "tolerance_keep_min": 52.96,
+          "tolerance_keep_max": 53.02,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.product_group",
+      "name": "Bielles",
+      "sequence": 30,
+      "product_id": false,
+      "rectif_control_type_id": false,
+      "is_catchall": false,
+      "positions_are_separate_parts": true,
+      "subsections": [
+       {
+        "model": "engine.control.template.subsection",
+        "name": "Métrologie par bielle",
+        "sequence": 10,
+        "input_type": "measure",
+        "positions_mode": "single",
+        "positions_count_fixed": 1,
+        "position_label_template": "Pos {n}",
+        "lines": [
+         {
+          "model": "engine.control.template.line",
+          "name": "Bielle axe",
+          "sequence": 10,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Bielle pied",
+          "sequence": 20,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         },
+         {
+          "model": "engine.control.template.line",
+          "name": "Bielle tête",
+          "sequence": 30,
+          "input_type": "measure",
+          "product_id": false,
+          "unit": "mm",
+          "required_min": 1,
+          "tolerance_keep_min": 0.0,
+          "tolerance_keep_max": 1.0,
+          "tolerance_repair_min": 0.0,
+          "tolerance_repair_max": 0.0,
+          "tolerance_nominal": 0.0,
+          "tolerance_unit": false,
+          "options": []
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "product_groups": []
+ }
+]

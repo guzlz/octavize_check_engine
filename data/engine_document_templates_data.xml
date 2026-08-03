@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        v3.25-a (2026-05-15) : refonte massive du seed.
+        - Drop des 10 anciens templates pointant vers des rapports obsolètes
+          (RTD, Machining, Usinage, PreDiag, ValoFinal, Assembly).
+        - Seed des 8 templates métier cibles :
+            1. Fiche réception moteur (state=reception_faite)
+            2-7. 6 rapports CQ (event=control_session_validated, par type)
+            8. Bon de livraison (state=pret_livrer)
+          + 2 garantie conservés (Certificat + Intervention).
+
+        noupdate=0 : à l'upgrade du module, Odoo détecte les anciens xml_ids
+        retirés et supprime les records associés. Aucune migration manuelle.
+    -->
+    <data noupdate="0">
+
+        <!-- ============================================================
+             Drop explicite des anciens xml_ids (legacy noupdate=1 doivent
+             être supprimés manuellement car Odoo ne les drop pas tout seul).
+             ============================================================ -->
+        <delete model="engine.document.template" id="engine_document_template_rtd"/>
+        <delete model="engine.document.template" id="engine_document_template_machining_head"/>
+        <delete model="engine.document.template" id="engine_document_template_machining_block"/>
+        <delete model="engine.document.template" id="engine_document_template_assembly"/>
+        <delete model="engine.document.template" id="engine_document_template_usinage_bloc"/>
+        <delete model="engine.document.template" id="engine_document_template_usinage_culasse"/>
+        <delete model="engine.document.template" id="engine_document_template_usinage_vilebrequin"/>
+        <delete model="engine.document.template" id="engine_document_template_pre_diagnostic"/>
+        <delete model="engine.document.template" id="engine_document_template_valorization_final"/>
+        <!--
+            v3.25-a (2026-05-15) : drop+recreate des 4 records conservés.
+            Ils existent en BD avec l'ancien Char trigger_dossier_state.
+            Le ir.model.data noupdate=1 historique empêche Odoo d'updater
+            ces records sur l'install courant. On drop, puis on re-crée
+            ci-dessous avec les nouveaux champs trigger_event/trigger_value.
+        -->
+        <delete model="engine.document.template" id="engine_document_template_reception"/>
+        <delete model="engine.document.template" id="engine_document_template_usinage_delivery"/>
+        <delete model="engine.document.template" id="engine_document_template_warranty"/>
+        <delete model="engine.document.template" id="engine_document_template_warranty_intervention"/>
+
+        <!-- ============================================================
+             1. Fiche de Réception moteur — DROPPED v28.0.18 (2026-05-17).
+             Doublon avec le mécanisme legacy v3.11.77 (toggle
+             auto_print_motor_reception_report sur picking_type + hook
+             button_validate de stock.picking). On garde uniquement la
+             génération côté picking pour éviter le doublon de PDF dans
+             le folder Documents du dossier. Le record en BD est purgé
+             via le <delete> ligne 38 (re-déclaré ici pour clarté).
+             ============================================================ -->
+
+        <!-- ============================================================
+             2-7. Rapports CQ (1 par engine.control.type)
+             Tous pointent vers le même QWeb générique. Le header s'adapte
+             via session.control_type_id.name (Démontage / Valorisation,
+             CQ post sablage, Rectification Vilebrequin / Culasse / Bloc,
+             CQ Final).
+             ============================================================ -->
+        <record id="engine_document_template_cq_valorisation" model="engine.document.template">
+            <field name="name">Rapport CQ Démontage / Valorisation</field>
+            <field name="trigger_event">control_session_validated</field>
+            <field name="trigger_value" eval="'control:' + str(ref('control_type_valorisation'))"/>
+            <field name="report_template_id" ref="engine_cq_report_valorisation_action"/>
+            <field name="auto_generate" eval="True"/>
+        </record>
+
+        <record id="engine_document_template_cq_post_sablage" model="engine.document.template">
+            <field name="name">Rapport CQ post sablage</field>
+            <field name="trigger_event">control_session_validated</field>
+            <field name="trigger_value" eval="'control:' + str(ref('control_type_cq_post_sablage'))"/>
+            <field name="report_template_id" ref="engine_cq_report_post_sablage_action"/>
+            <field name="auto_generate" eval="True"/>
+        </record>
+
+        <record id="engine_document_template_cq_rectif_vilebrequin" model="engine.document.template">
+            <field name="name">Rapport Rectification Vilebrequin</field>
+            <field name="trigger_event">control_session_validated</field>
+            <field name="trigger_value" eval="'control:' + str(ref('control_type_rectif_vilebrequin'))"/>
+            <field name="report_template_id" ref="engine_cq_report_rectif_vilebrequin_action"/>
+            <field name="auto_generate" eval="True"/>
+        </record>
+
+        <record id="engine_document_template_cq_rectif_culasse" model="engine.document.template">
+            <field name="name">Rapport Rectification Culasse</field>
+            <field name="trigger_event">control_session_validated</field>
+            <field name="trigger_value" eval="'control:' + str(ref('control_type_rectif_culasse'))"/>
+            <field name="report_template_id" ref="engine_cq_report_rectif_culasse_action"/>
+            <field name="auto_generate" eval="True"/>
+        </record>
+
+        <record id="engine_document_template_cq_rectif_bloc" model="engine.document.template">
+            <field name="name">Rapport Rectification Bloc</field>
+            <field name="trigger_event">control_session_validated</field>
+            <field name="trigger_value" eval="'control:' + str(ref('control_type_rectif_bloc'))"/>
+            <field name="report_template_id" ref="engine_cq_report_rectif_bloc_action"/>
+            <field name="auto_generate" eval="True"/>
+        </record>
+
+        <record id="engine_document_template_cq_final" model="engine.document.template">
+            <field name="name">Rapport CQ Final</field>
+            <field name="trigger_event">control_session_validated</field>
+            <field name="trigger_value" eval="'control:' + str(ref('control_type_cq_final'))"/>
+            <field name="report_template_id" ref="engine_cq_report_cq_final_action"/>
+            <field name="auto_generate" eval="True"/>
+        </record>
+
+        <!-- ============================================================
+             8. Bon de livraison rectification (engine.dossier, manuel)
+             ============================================================ -->
+        <record id="engine_document_template_usinage_delivery" model="engine.document.template">
+            <field name="name">Bon de livraison rectification</field>
+            <field name="trigger_event">dossier_state</field>
+            <field name="trigger_value">pret_livrer</field>
+            <field name="report_template_id" ref="engine_usinage_delivery_report_action"/>
+            <field name="auto_generate" eval="False"/>
+        </record>
+
+        <!-- ============================================================
+             9-10. Process Garantie (existants, conservés)
+             ============================================================ -->
+        <record id="engine_document_template_warranty" model="engine.document.template">
+            <field name="name">Certificat de garantie</field>
+            <field name="trigger_event">dossier_state</field>
+            <field name="trigger_value">livre</field>
+            <field name="report_template_id" ref="engine_warranty_report_action"/>
+            <field name="auto_generate" eval="True"/>
+        </record>
+
+        <record id="engine_document_template_warranty_intervention" model="engine.document.template">
+            <field name="name">Rapport intervention garantie</field>
+            <field name="trigger_event">dossier_state</field>
+            <field name="trigger_value">livre</field>
+            <field name="report_template_id" ref="engine_warranty_intervention_report_action"/>
+            <field name="auto_generate" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

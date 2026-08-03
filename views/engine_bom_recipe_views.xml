@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v19.0.38.2.0 (INC-2b) — Vues nomenclature custom engine.bom (recette
+     reconditionnement ; remplace la lecture mrp.bom, zéro dépendance mrp).
+     NB : engine_bom_views.xml (sans _recipe) étend le mrp.bom LEGACY, à ne pas
+     confondre avec ce modèle propriétaire engine.bom. -->
+<odoo>
+    <data>
+
+        <record id="view_engine_bom_recipe_list" model="ir.ui.view">
+            <field name="name">engine.bom.list</field>
+            <field name="model">engine.bom</field>
+            <field name="arch" type="xml">
+                <list string="Nomenclatures">
+                    <field name="sequence" widget="handle"/>
+                    <field name="code" optional="show"/>
+                    <field name="product_id"/>
+                    <field name="categ_id" optional="show"/>
+                    <field name="type"/>
+                    <field name="line_count" optional="show"/>
+                    <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_engine_bom_recipe_form" model="ir.ui.view">
+            <field name="name">engine.bom.form</field>
+            <field name="model">engine.bom</field>
+            <field name="arch" type="xml">
+                <form string="Nomenclature">
+                    <sheet>
+                        <!-- v19.0.38.22.4 — bandeau natif « Archivé » (remplace le
+                             toggle actif = bruit). Une BOM existante est active ;
+                             le bandeau n'apparaît QUE si archivée. Archive/désarchive
+                             via le menu Actions standard. -->
+                        <widget name="web_ribbon" title="Archivé"
+                                bg_color="text-bg-danger" invisible="active"/>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_lines" type="object"
+                                    class="oe_stat_button" icon="fa-sitemap">
+                                <field name="line_count" widget="statinfo"
+                                       string="Composants"/>
+                            </button>
+                            <!-- v19.0.38.178 — « Utilisé dans » (équivalent mrp.bom) :
+                                 nomenclatures parentes consommant ce produit. -->
+                            <button name="action_view_used_in" type="object"
+                                    class="oe_stat_button" icon="fa-level-up"
+                                    invisible="used_in_bom_count == 0">
+                                <field name="used_in_bom_count" widget="statinfo"
+                                       string="Utilisé dans"/>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <label for="product_tmpl_id"/>
+                            <!-- v19.0.38.31.4 — readonly une fois enregistré : un
+                                 M2o éditable dans le h1 (édition inline Odoo 19)
+                                 s'affiche comme un input qui TRONQUE le nom long.
+                                 Readonly = rendu texte complet. Éditable à la
+                                 création (id falsy) pour choisir le produit. -->
+                            <h1><field name="product_tmpl_id"
+                                       options="{'no_create': True}"
+                                       readonly="id"/></h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="product_id"
+                                       options="{'no_create': True}"/>
+                                <field name="code"/>
+                                <field name="type" widget="radio"
+                                       options="{'horizontal': true}"/>
+                                <!-- v19.0.38.22.2 — champ « Process » (workflow_type) retiré du
+                                     form : doublon du conditionnement par opération (« Flux
+                                     applicables »). Multi-BOM par flux abandonné = une seule BOM
+                                     moteur partagée. Champ modèle à droper en nettoyage. -->
+                            </group>
+                            <group>
+                                <field name="product_qty"/>
+                                <field name="company_id"
+                                       groups="base.group_multi_company"/>
+                            </group>
+                        </group>
+                        <notebook>
+                            <page string="Structure (arbre)" name="structure">
+                                <field name="id" widget="oct_bom_structure_tree"
+                                       readonly="1" nolabel="1"/>
+                            </page>
+                            <page string="Composants (ce niveau)" name="components">
+                                <div class="alert alert-info" role="alert">
+                                    <strong>Consommée à l'opération</strong> = l'étape où la pièce
+                                    est intégrée (Rectification pour les pièces montées dans un
+                                    sous-ensemble, Fabrication pour celles posées à l'assemblage
+                                    final). <strong>Stabilot</strong> = pièce remplacée d'office
+                                    (joints, consommables), gardable si bon état au sablage.
+                                </div>
+                                <field name="bom_line_ids">
+                                    <list editable="bottom">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="product_id"/>
+                                        <field name="product_qty"/>
+                                        <field name="product_uom_id"
+                                               groups="uom.group_uom"/>
+                                        <field name="operation_id"
+                                               domain="[('bom_id', '=', parent.id)]"/>
+                                        <field name="always_replace" widget="boolean_toggle"/>
+                                        <field name="optional" widget="boolean_toggle"
+                                               optional="show"/>
+                                        <field name="included_in_matching"
+                                               widget="boolean_toggle" optional="show"/>
+                                        <field name="included_in_es"
+                                               widget="boolean_toggle" optional="show"/>
+                                        <field name="sablable"
+                                               widget="boolean_toggle" optional="show"/>
+                                        <field name="engine_rectif_mode" optional="hide"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Opérations" name="operations">
+                                <field name="operation_ids">
+                                    <list editable="bottom"
+                                          decoration-info="is_optional == True">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="workcenter_id"/>
+                                        <field name="kit_product_id"/>
+                                        <field name="duration_expected"/>
+                                        <field name="operation_type" optional="hide"/>
+                                        <field name="subassembly" optional="hide"/>
+                                        <field name="is_optional" optional="hide"/>
+                                        <field name="flow_applicability_label" optional="show"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_engine_bom_recipe_search" model="ir.ui.view">
+            <field name="name">engine.bom.search</field>
+            <field name="model">engine.bom</field>
+            <field name="arch" type="xml">
+                <search string="Nomenclatures">
+                    <field name="product_tmpl_id"/>
+                    <field name="product_id"/>
+                    <field name="code"/>
+                    <field name="categ_id"/>
+                    <filter name="phantom" string="Kits (phantom)"
+                            domain="[('type','=','phantom')]"/>
+                    <filter name="normal" string="Sous-ensembles"
+                            domain="[('type','=','normal')]"/>
+                    <group>
+                        <filter name="group_categ" string="Catégorie"
+                                context="{'group_by':'categ_id'}"/>
+                        <filter name="group_product" string="Produit"
+                                context="{'group_by':'product_tmpl_id'}"/>
+                        <filter name="group_type" string="Type"
+                                context="{'group_by':'type'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_engine_bom_recipe" model="ir.actions.act_window">
+            <field name="name">Nomenclatures</field>
+            <field name="res_model">engine.bom</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Créez une nomenclature de reconditionnement.
+                </p>
+                <p>
+                    Recette custom (composants imbriqués) lue pour la
+                    décomposition et le dispatch rectif. Indépendante du module
+                    Fabrication.
+                </p>
+            </field>
+        </record>
+
+        <!-- v19.0.38.18.0 — menu top-level « Nomenclatures » RETIRÉ (doublon).
+             Réorganisation par besoin métier : les nomenclatures (référentiel)
+             vivent sous Moteurs & pièces > « Nomenclatures (BOM) »
+             (menu_engine_ref_bom, même action_engine_bom_recipe). -->
+
+    </data>
+</odoo>

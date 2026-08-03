@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_engine_usinage_finalize_wizard_form" model="ir.ui.view">
+        <field name="name">engine.usinage.finalize.wizard.form</field>
+        <field name="model">engine.usinage.finalize.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Finaliser pièce USINAGE">
+                <sheet>
+                    <group>
+                        <field name="dossier_id" readonly="1"
+                               options="{'no_create': True}"/>
+                    </group>
+                    <group>
+                        <field name="destination" widget="radio"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_validate"
+                            string="Valider"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Annuler"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_usinage_finalize_wizard" model="ir.actions.act_window">
+        <field name="name">Finaliser pièce USINAGE</field>
+        <field name="res_model">engine.usinage.finalize.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>

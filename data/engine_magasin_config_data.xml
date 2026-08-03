@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!--
+            Plan 06 Magasin & Constructibilite - Job 1
+            Parametre societe : seuil best-seller (Top N).
+            Defaut 10. Modifiable via Settings -> Technical -> System Parameters.
+        -->
+        <record id="engine_bestseller_threshold_param" model="ir.config_parameter">
+            <field name="key">engine.bestseller_threshold</field>
+            <field name="value">10</field>
+        </record>
+
+    </data>
+</odoo>

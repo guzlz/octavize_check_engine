@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardAssemblage">
+    <div class="grev-dash-sub grev-dash-sub-assemblage">
+
+        <!-- v19.0.38.143.0 (Augustin 2026-06-08) — vue simplifiée sans filtres. -->
+        <header class="grev-dash-sub-header">
+            <div class="grev-dash-sub-header-title">
+                <i class="fa fa-puzzle-piece" aria-hidden="true"/>
+                <h2>Fabrication</h2>
+            </div>
+            <p class="grev-dash-sub-header-subtitle text-muted">
+                Moteurs prêts à assembler (planifiés par le magasin) et ordres de fabrication en cours.
+            </p>
+            <div t-if="state.data" class="grev-op-count-tile">
+                <span class="grev-op-count-num" t-esc="(kpis and kpis.en_cours) || 0"/>
+                <span class="grev-op-count-label">opération(s) en cours</span>
+            </div>
+        </header>
+
+        <t t-if="state.loading and !state.data">
+            <div class="grev-dash-loading text-muted py-4 text-center">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                <span class="ms-2">Chargement…</span>
+            </div>
+        </t>
+
+        <t t-if="!state.loading and state.error">
+            <div class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"/>
+                <span t-esc="state.error"/>
+            </div>
+        </t>
+
+        <t t-if="state.data">
+            <SectionHeader title="'Ordres de fabrication'"
+                           icon="'fa-puzzle-piece'"
+                           subtitle="'Dossiers au stade fabrication (préparation / assemblage / CQ final)'"
+                           count="dossiers.length"/>
+
+            <t t-if="!dossiers.length">
+                <EmptyState icon="'fa-puzzle-piece'"
+                            title="'Aucun ordre de fabrication dans ce statut'"
+                            message="'Pas de dossier correspondant au filtre actuel.'"/>
+            </t>
+
+            <!-- v19.0.33.0.125 (Augustin 2026-05-25) — refonte card alignée
+                 sur sub_demontage/sub_usinage : dossier moteur + client en
+                 grand, pastille chariot colorée, OF/WO en petit muted. -->
+            <ul class="grev-workcenter-card-wos">
+                <t t-foreach="dossiers" t-as="dos" t-key="dos.id">
+                    <li t-attf-class="grev-wo-row state-{{ (dos.workorder &amp;&amp; dos.workorder.state) || dos.state }} flow-{{ dos.flow }}">
+                        <UnreadDot unread="dos.unread"/>
+                        <div class="grev-wo-row-info" t-on-click="() => this.openDossier(dos)">
+                            <!-- v19.0.38.173.0 (Augustin 2026-06-09) — forme LISIBLE généralisée
+                                 (cf rectif/diag) : le MOTEUR en hero (+ badge nb sous-ensembles
+                                 rectifiés qui l'alimentent) + une ligne meta inline (client +
+                                 statut + dossier + OF + date + délai). -->
+                            <div class="grev-rectif-piece">
+                                <i class="fa fa-cog me-2" aria-hidden="true"/>
+                                <span t-esc="dos.motor_model_name || dos.dossier_ref || dos.name"/>
+                                <span t-if="dos.child_suboff_count" class="grev-rectif-piece-qty"
+                                      t-attf-title="Sous-OF de rectification alimentant ce montage : {{ (dos.child_suboff_names || []).join(', ') }}"
+                                      t-esc="dos.child_suboff_count + ' s/ens.'"/>
+                            </div>
+                            <div class="grev-rectif-meta">
+                                <!-- v19.0.39.x (Augustin 2026-06-10) — ÉTIQUETTE DE FLUX :
+                                     distingue Matching / Garantie / Échange std / Fab. magasin
+                                     dans la colonne fab unique. -->
+                                <span t-if="dos.flow_badge and dos.flow_badge.label"
+                                      t-attf-class="grev-statut-badge tone-{{ dos.flow_badge.tone || 'secondary' }}"
+                                      t-esc="dos.flow_badge.label"/>
+                                <span t-if="dos.chariot_name or dos.partner_name" class="grev-rectif-client"
+                                      t-attf-style="background-color: {{ dos.chariot_color || '#888' }};">
+                                    <i class="fa fa-user me-1" aria-hidden="true"/>
+                                    <t t-esc="dos.chariot_name or dos.partner_name"/>
+                                </span>
+                                <t t-if="dos.workorder and dos.workorder.engine_statut_label">
+                                    <span t-attf-class="grev-statut-badge tone-{{ dos.workorder.engine_statut_tone || 'secondary' }}"
+                                          t-esc="dos.workorder.engine_statut_label"/>
+                                </t>
+                                <t t-else="">
+                                    <span t-attf-class="badge text-bg-{{ dos.state_color || 'secondary' }}"
+                                          t-esc="dos.state_label"/>
+                                </t>
+                                <span t-if="dos.dossier_ref or dos.name" class="grev-rectif-ref">
+                                    <i class="fa fa-folder-o me-1" aria-hidden="true"/>
+                                    <t t-esc="dos.dossier_ref or dos.name"/>
+                                </span>
+                                <span t-if="dos.of_name or dos.production_name" class="grev-rectif-ref">
+                                    <i class="fa fa-file-text-o me-1" aria-hidden="true"/>
+                                    <t t-esc="dos.of_name or dos.production_name"/>
+                                </span>
+                                <span t-if="dos.workorder and dos.workorder.date_start_fmt" class="grev-rectif-ref">
+                                    <i class="fa fa-calendar-o me-1" aria-hidden="true"/>
+                                    <t t-esc="dos.workorder.date_start_fmt"/>
+                                </span>
+                                <span t-if="dos.delai_status" t-attf-class="grev-rectif-ref delai-{{ dos.delai_status }}">
+                                    <i class="fa fa-clock-o me-1" aria-hidden="true"/>
+                                    <t t-esc="dos.delai_label"/>
+                                </span>
+                            </div>
+                            <!-- v19.0.38.196.0 (Inc M) — raison du blocage (fab). -->
+                            <div t-if="dos.workorder and dos.workorder.wo_block_reason" class="grev-wo-block-reason"
+                                 style="color:#b35900;font-weight:600;margin-top:4px;font-size:0.9rem;">
+                                <i class="fa fa-hand-paper-o me-1" aria-hidden="true"/>
+                                <t t-esc="dos.workorder.wo_block_reason"/>
+                            </div>
+                        </div>
+                        <div class="grev-wo-row-actions">
+                            <t t-if="dos.workorder">
+                                <t t-if="dos.workorder.state === 'ready'">
+                                    <!-- v19.0.38.201.0 (Augustin) — Démarrer masqué si le gate renvoie
+                                         une raison de blocage : le clic ne ferait que lever une
+                                         UserError. L'alerte wo_block_reason reste affichée. -->
+                                    <ActionPill t-if="!dos.workorder.wo_block_reason" label="'Démarrer'" icon="'fa-play'" variant="'success'" size="'sm'"
+                                                onClick="() => this.startAssemblyWO(dos.workorder)"/>
+                                </t>
+                                <!-- v19.0.38.142.0 (Augustin 2026-06-08) — bouton « Terminer » RETIRÉ :
+                                     on ne termine jamais une opération depuis le dashboard, seul l'OF
+                                     (bouton « Voir ») permet de la terminer à la main. -->
+                                <ActionPill label="'Voir'" icon="'fa-arrow-right'" variant="'ghost'" size="'sm'"
+                                            onClick="() => this.openWorkorder(dos.workorder)"/>
+                            </t>
+                            <t t-if="!dos.workorder">
+                                <ActionPill label="'Ouvrir le dossier'" icon="'fa-external-link'" variant="'primary'" size="'sm'"
+                                            onClick="() => this.openDossier(dos)"/>
+                            </t>
+                        </div>
+                    </li>
+                </t>
+            </ul>
+
+            <!-- v19.0.39.x (Augustin 2026-06-10) — la section « Fabrication magasin
+                 (réassort) » séparée a été SUPPRIMÉE : ces OF sont désormais fondus
+                 dans la liste « Ordres de fabrication » ci-dessus, avec l'étiquette
+                 de flux « Fab. magasin ». Une seule colonne, un seul format de carte. -->
+
+            <!-- v3.11.24 (2026-05-09) : remplace le planning custom OWL
+                 (grid jour/semaine) par le Gantt natif Odoo embarqué.
+                 Drag & drop fonctionne nativement, charge atelier visible,
+                 popover au survol des pills (dossier/client/moteur). -->
+            <SectionHeader title="'Planning fabrication'"
+                           icon="'fa-calendar'"
+                           subtitle="'Charge atelier — Gantt natif drag &amp; drop'"/>
+            <div class="grev-planning-gantt-embed">
+                <t t-if="ganttViewProps">
+                    <View t-props="ganttViewProps" t-key="'gantt-assemblage-stable'"/>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardLogistique">
+    <div class="grev-dash-sub grev-dash-sub-logistique">
+
+        <header class="grev-dash-sub-header">
+            <div class="grev-dash-sub-header-title">
+                <i class="fa fa-truck" aria-hidden="true"/>
+                <h2>Logistique moteurs &amp; pièces</h2>
+            </div>
+            <p class="grev-dash-sub-header-subtitle text-muted">
+                Réceptions entrantes (moteurs clients + pièces fournisseurs / RFQ) et expéditions sortantes (moteurs reconditionnés, retours NO GO, pièces usinage).
+            </p>
+        </header>
+
+        <SmartFilterBar
+            chips="filterChips"
+            activeChip="state.filter"
+            onChipChange.bind="onFilterChange"
+            dateRange="state.dateRange"
+            onDateRange.bind="onDateRangeChange"/>
+
+        <t t-if="state.loading and !state.data">
+            <div class="grev-dash-loading text-muted py-4 text-center">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                <span class="ms-2">Chargement…</span>
+            </div>
+        </t>
+
+        <t t-if="!state.loading and state.error">
+            <div class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"/>
+                <span t-esc="state.error"/>
+            </div>
+        </t>
+
+        <t t-if="state.data">
+            <div class="grev-stat-card-grid">
+                <StatCard icon="'fa-download'"  label="'À réceptionner'"     value="kpis.moteurs_a_recevoir"  signal="'neutral'"/>
+                <!-- v19.0.38.282.0 — StatCard « Pièces fournisseurs » retirée (réception
+                     pièces achetées déplacée vers le dashboard Magasin). -->
+                <StatCard icon="'fa-upload'"    label="'À livrer'"            value="kpis.a_livrer"           signal="'good'"/>
+                <StatCard icon="'fa-truck'"     label="'Expédition en cours'" value="kpis.expedition_en_cours" signal="'good'"/>
+            </div>
+
+            <!-- v19.0.38.282.0 (Augustin 2026-06-10) : la réception ne contient plus
+                 que les MOTEURS clients (pièces fournisseurs déplacées au Magasin)
+                 → plus de mise en 2 colonnes, le tableau prend toute la largeur. -->
+            <t t-if="state.filter === 'a_recevoir'">
+                <section class="grev-receive-full">
+                        <!-- v19.0.38.163.0 (Augustin 2026-06-08) : bouton autonome
+                             « Réceptionner un moteur » retiré. La réception naît
+                             TOUJOURS d'un dossier (commercial → « Planifier la
+                             réception ») ; on réceptionne en cliquant la carte du
+                             picking. Un moteur reçu hors dossier = lot orphelin sans
+                             client/flux/owner = impossible dans les 4 flux. -->
+                        <SectionHeader title="'Moteurs à réceptionner'"
+                                       icon="'fa-cube'"
+                                       count="moteursARecevoir.length"
+                                       subtitle="'Réceptions planifiées depuis un dossier — cliquez une carte pour réceptionner'"/>
+
+                        <t t-if="!moteursARecevoir.length">
+                            <EmptyState icon="'fa-inbox'"
+                                        title="'Aucun moteur en attente'"
+                                        message="'Pas de réception moteur planifiée. Les réceptions sont créées depuis un dossier (bouton « Planifier la réception »).'"/>
+                        </t>
+
+                        <div class="grev-picking-list" t-if="moteursARecevoir.length">
+                            <t t-foreach="moteursARecevoir" t-as="p" t-key="p.id">
+                                <article t-attf-class="grev-picking-card flow-{{ p.flow }} {{ isLate(p.scheduled_date) ? 'is-late' : '' }}">
+                                    <UnreadDot unread="p.unread"/>
+                                    <div class="grev-picking-card-info" t-on-click="() => this.openPicking(p)">
+                                        <div class="grev-picking-card-name">
+                                            <strong t-esc="p.name"/>
+                                            <span t-attf-class="badge {{ stateBadge(p.state) }}" t-esc="stateLabel(p.state)"/>
+                                            <!-- v3.11.14 (2026-05-09) : badge "En retard" visible
+                                                 (retour client : étiquette plutôt qu'un chip filtre). -->
+                                            <span t-if="isLate(p.scheduled_date)" class="badge text-bg-danger">
+                                                <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>En retard
+                                            </span>
+                                        </div>
+                                        <div class="grev-picking-card-meta">
+                                            <span class="grev-picking-card-client">
+                                                <i class="fa fa-user" aria-hidden="true"/>
+                                                <t t-esc="p.partner_name || '—'"/>
+                                            </span>
+                                            <span>
+                                                <i class="fa fa-calendar" aria-hidden="true"/>
+                                                <t t-esc="formatDate(p.scheduled_date)"/>
+                                            </span>
+                                            <t t-if="p.dossier_name">
+                                                <span>
+                                                    <i class="fa fa-folder-o" aria-hidden="true"/>
+                                                    <t t-esc="p.dossier_name"/>
+                                                </span>
+                                            </t>
+                                        </div>
+                                    </div>
+                                    <div class="grev-picking-card-actions">
+                                        <ActionPill label="'Réceptionner'" icon="'fa-check'" variant="'success'" size="'sm'"
+                                                    onClick="() => this.openPicking(p)"/>
+                                    </div>
+                                </article>
+                            </t>
+                        </div>
+                </section>
+            </t>
+
+            <!-- v3.11.13 (2026-05-09) : split en 2 sections "À livrer" et "Expédition en cours".
+                 v19.0.38.165.0 (Augustin 2026-06-08) : « À livrer » en 2 colonnes
+                 côte à côte (moteurs à envoyer / pièces à envoyer), symétrie avec
+                 l'onglet réception. Moteur = MATCHING/ES/GARANTIE ; pièces =
+                 USINAGE ou envoi sans dossier moteur (split backend). -->
+            <t t-if="state.filter === 'a_livrer'">
+                <div class="grev-receive-cols">
+                    <section class="grev-receive-col">
+                        <SectionHeader title="'Moteurs à envoyer'"
+                                       icon="'fa-upload'"
+                                       count="envoisALivrerMoteurs.length"
+                                       subtitle="'Livraisons moteur reconditionné &amp; retours NO GO en attente de départ'"/>
+
+                        <t t-if="!envoisALivrerMoteurs.length">
+                            <EmptyState icon="'fa-truck'"
+                                        title="'Aucun moteur à envoyer'"
+                                        message="'Pas de livraison moteur ni retour à expédier actuellement.'"/>
+                        </t>
+
+                        <div class="grev-picking-list" t-if="envoisALivrerMoteurs.length">
+                            <t t-foreach="envoisALivrerMoteurs" t-as="p" t-key="p.id">
+                                <article t-attf-class="grev-picking-card flow-{{ p.flow }} {{ isLate(p.scheduled_date) ? 'is-late' : '' }}">
+                                    <UnreadDot unread="p.unread"/>
+                                    <div class="grev-picking-card-info" t-on-click="() => this.openPicking(p)">
+                                        <div class="grev-picking-card-name">
+                                            <strong t-esc="p.name"/>
+                                            <span t-attf-class="badge {{ stateBadge(p.state) }}" t-esc="stateLabel(p.state)"/>
+                                            <t t-if="p.envoi_type">
+                                                <span class="badge text-bg-info" t-esc="p.envoi_type"/>
+                                            </t>
+                                            <span t-if="isLate(p.scheduled_date)" class="badge text-bg-danger">
+                                                <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>En retard
+                                            </span>
+                                        </div>
+                                        <div class="grev-picking-card-meta text-muted">
+                                            <span><i class="fa fa-user" aria-hidden="true"/> <t t-esc="p.partner_name || '—'"/></span>
+                                            <span><i class="fa fa-calendar" aria-hidden="true"/> <t t-esc="formatDate(p.scheduled_date)"/></span>
+                                        </div>
+                                    </div>
+                                    <div class="grev-picking-card-actions">
+                                        <ActionPill label="'Expédier'" icon="'fa-paper-plane'" variant="'primary'" size="'sm'"
+                                                    onClick="() => this.validatePicking(p)"/>
+                                    </div>
+                                </article>
+                            </t>
+                        </div>
+                    </section>
+
+                    <section class="grev-receive-col">
+                        <SectionHeader title="'Pièces à envoyer'"
+                                       icon="'fa-cubes'"
+                                       count="envoisALivrerPieces.length"
+                                       subtitle="'Retours pièces usinage &amp; envois sans moteur en attente de départ'"/>
+
+                        <t t-if="!envoisALivrerPieces.length">
+                            <EmptyState icon="'fa-truck'"
+                                        title="'Aucune pièce à envoyer'"
+                                        message="'Pas de retour pièces ni envoi à expédier actuellement.'"/>
+                        </t>
+
+                        <div class="grev-picking-list" t-if="envoisALivrerPieces.length">
+                            <t t-foreach="envoisALivrerPieces" t-as="p" t-key="p.id">
+                                <article t-attf-class="grev-picking-card flow-{{ p.flow }} {{ isLate(p.scheduled_date) ? 'is-late' : '' }}">
+                                    <UnreadDot unread="p.unread"/>
+                                    <div class="grev-picking-card-info" t-on-click="() => this.openPicking(p)">
+                                        <div class="grev-picking-card-name">
+                                            <strong t-esc="p.name"/>
+                                            <span t-attf-class="badge {{ stateBadge(p.state) }}" t-esc="stateLabel(p.state)"/>
+                                            <t t-if="p.envoi_type">
+                                                <span class="badge text-bg-info" t-esc="p.envoi_type"/>
+                                            </t>
+                                            <span t-if="isLate(p.scheduled_date)" class="badge text-bg-danger">
+                                                <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>En retard
+                                            </span>
+                                        </div>
+                                        <div class="grev-picking-card-meta text-muted">
+                                            <span><i class="fa fa-user" aria-hidden="true"/> <t t-esc="p.partner_name || '—'"/></span>
+                                            <span><i class="fa fa-calendar" aria-hidden="true"/> <t t-esc="formatDate(p.scheduled_date)"/></span>
+                                        </div>
+                                    </div>
+                                    <div class="grev-picking-card-actions">
+                                        <ActionPill label="'Expédier'" icon="'fa-paper-plane'" variant="'primary'" size="'sm'"
+                                                    onClick="() => this.validatePicking(p)"/>
+                                    </div>
+                                </article>
+                            </t>
+                        </div>
+                    </section>
+                </div>
+            </t>
+
+            <t t-if="state.filter === 'expedition_en_cours'">
+                <SectionHeader title="'Expédition en cours'"
+                               icon="'fa-truck'"
+                               count="envoisEnCours.length"
+                               subtitle="'Transferts validés ou en transit vers le client (assignés / terminés en cours)'"/>
+
+                <t t-if="!envoisEnCours.length">
+                    <EmptyState icon="'fa-truck'"
+                                title="'Aucune expédition en cours'"
+                                message="'Pas de livraison en transit actuellement.'"/>
+                </t>
+
+                <div class="grev-picking-list">
+                    <t t-foreach="envoisEnCours" t-as="p" t-key="p.id">
+                        <article t-attf-class="grev-picking-card flow-{{ p.flow }} {{ isLate(p.scheduled_date) ? 'is-late' : '' }}">
+                            <UnreadDot unread="p.unread"/>
+                            <div class="grev-picking-card-info" t-on-click="() => this.openPicking(p)">
+                                <div class="grev-picking-card-name">
+                                    <strong t-esc="p.name"/>
+                                    <span t-attf-class="badge {{ stateBadge(p.state) }}" t-esc="stateLabel(p.state)"/>
+                                    <t t-if="p.envoi_type">
+                                        <span class="badge text-bg-info" t-esc="p.envoi_type"/>
+                                    </t>
+                                    <span t-if="isLate(p.scheduled_date)" class="badge text-bg-danger">
+                                        <i class="fa fa-exclamation-triangle me-1" aria-hidden="true"/>En retard
+                                    </span>
+                                </div>
+                                <div class="grev-picking-card-meta text-muted">
+                                    <span><i class="fa fa-user" aria-hidden="true"/> <t t-esc="p.partner_name || '—'"/></span>
+                                    <span><i class="fa fa-calendar" aria-hidden="true"/> <t t-esc="formatDate(p.scheduled_date)"/></span>
+                                </div>
+                            </div>
+                            <div class="grev-picking-card-actions">
+                                <ActionPill label="'Ouvrir'" icon="'fa-folder-open-o'" variant="'secondary'" size="'sm'"
+                                            onClick="() => this.openPicking(p)"/>
+                            </div>
+                        </article>
+                    </t>
+                </div>
+            </t>
+        </t>
+    </div>
+</t>
+
+</templates>

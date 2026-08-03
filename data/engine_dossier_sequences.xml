@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+
+    <record id="seq_engine_dossier_mat" model="ir.sequence">
+        <field name="name">Dossier Atelier — Matching</field>
+        <field name="code">engine.dossier.mat</field>
+        <field name="prefix"></field>
+        <field name="padding">4</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_engine_dossier_es" model="ir.sequence">
+        <field name="name">Dossier Atelier — Échange Standard</field>
+        <field name="code">engine.dossier.es</field>
+        <field name="prefix"></field>
+        <field name="padding">4</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_engine_dossier_usin" model="ir.sequence">
+        <field name="name">Dossier Atelier — Usinage</field>
+        <field name="code">engine.dossier.usin</field>
+        <field name="prefix"></field>
+        <field name="padding">4</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <record id="seq_engine_dossier_gar" model="ir.sequence">
+        <field name="name">Dossier Atelier — Garantie</field>
+        <field name="code">engine.dossier.gar</field>
+        <field name="prefix"></field>
+        <field name="padding">4</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+    <!-- v19.0.38.169.0 (Lot F) — séquence des réclamations garantie (RMA).
+         company_id=False (company-agnostic) comme les séquences de dossier,
+         pour éviter la fuite « rattachée à Flat SAS » de l'audit go-live. -->
+    <record id="seq_engine_guarantee_claim" model="ir.sequence">
+        <field name="name">Réclamation garantie (RMA)</field>
+        <field name="code">engine.guarantee.claim</field>
+        <field name="prefix">RMA/%(range_year)s/</field>
+        <field name="padding">4</field>
+        <field name="number_increment">1</field>
+        <field name="number_next">1</field>
+        <field name="use_date_range" eval="True"/>
+        <field name="company_id" eval="False"/>
+    </record>
+
+</odoo>

@@ -1,0 +1,33 @@
+/* v3.18.9 (2026-05-11) — Form view du manuel d'utilisation CHECK ENGINE.
+   Vue pleine hauteur, fond gris foncé style PDF viewer, viewer maximisé. */
+
+.o_engine_manual_form .o_form_sheet_bg,
+.o_engine_manual_form .o_form_view {
+    padding: 0 !important;
+    background: #525659 !important;
+}
+
+.o_engine_manual_form .o_form_renderer {
+    padding: 0 !important;
+}
+
+.o_engine_manual_form .o_form_sheet {
+    max-width: 100% !important;
+    box-shadow: none !important;
+    background: #525659 !important;
+}
+
+.o_engine_manual_form .o_field_pdf_viewer,
+.o_engine_manual_form .o_field_widget.o_field_pdf_viewer {
+    height: calc(100vh - 50px) !important;
+    width: 100% !important;
+    display: block;
+}
+
+.o_engine_manual_form .o_field_pdf_viewer iframe,
+.o_engine_manual_form .o_field_pdf_viewer embed,
+.o_engine_manual_form .o_field_pdf_viewer object {
+    height: 100% !important;
+    width: 100% !important;
+    border: 0 !important;
+}

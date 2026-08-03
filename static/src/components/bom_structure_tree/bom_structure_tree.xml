@@ -1,0 +1,251 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+
+    <!-- Recursive template for rendering tree items -->
+    <t t-name="octavize_check_engine.OctBomStructureTreeItem">
+        <t t-foreach="items" t-as="item" t-key="item.id">
+            <!-- Row with item data -->
+            <div t-attf-class="oct_bom_row d-flex align-items-center border-bottom {{ item.hasChildren ? 'oct_has_children' : '' }}"
+                 t-attf-style="padding-left: {{ (item.level * 24) + 8 }}px;"
+            >
+
+                <!-- Toggle icon if item has children -->
+                <t t-if="item.hasChildren">
+                    <i t-on-click="() => component.toggleNode(item.id)"
+                       t-attf-class="fa fa-fw me-2 cursor-pointer {{ component.isNodeFolded(item.id) ? 'fa-caret-right' : 'fa-caret-down' }}"
+                    />
+                </t>
+                <t t-else="">
+                    <span class="me-2" style="width: 14px;"/>
+                </t>
+
+                <!-- Product name -->
+                <div class="oct_cell flex-grow-1 d-flex align-items-center" style="min-width: 0;">
+                    <a t-if="item.productId"
+                       t-attf-href="/odoo/product.product/{{ item.productId }}"
+                       t-on-click.prevent="() => component.openRecord('product.product', item.productId)"
+                       t-att-title="item.displayName or item.productName"
+                       class="o_form_uri text-truncate"
+                    >
+                        <span t-esc="item.displayName or item.productName"/>
+                    </a>
+                    <!-- v19.0.38.191.0 — crayon : éditer la sous-BOM (sous-ensemble/
+                         kit) en modale, sans quitter le parent. Feuilles = pas de
+                         crayon (le nom reste le lien vers le produit). -->
+                    <button t-if="component.isBomForm and item.childBomId"
+                            type="button"
+                            title="Éditer la nomenclature de ce sous-ensemble"
+                            t-on-click="() => component.openSubBom(item.childBomId)"
+                            class="btn btn-link o_icon_button p-0 ms-2 d-print-none flex-shrink-0"
+                    >
+                        <i class="fa fa-pencil"/>
+                    </button>
+                </div>
+
+                <!-- Category (optional) -->
+                <t t-if="component.isColumnVisible('category')">
+                    <div class="oct_cell" style="width: 150px; min-width: 0;">
+                        <a t-if="item.categoryId"
+                           t-attf-href="/odoo/product.category/{{ item.categoryId }}"
+                           t-on-click.prevent="() => component.openRecord('product.category', item.categoryId)"
+                           t-att-title="item.categoryName"
+                           class="o_form_uri"
+                        >
+                            <span t-esc="item.categoryName"/>
+                        </a>
+                    </div>
+                </t>
+
+                <!-- To Consume (optional, MO only - matches Odoo mrp_should_consume widget style) -->
+                <t t-if="!component.isBomForm and component.isColumnVisible('toConsume')">
+                    <div class="text-end" style="width: 100px;">
+                        <span class="o_should_consume">
+                            <span t-esc="component.formatQuantity(item.shouldConsumeQty)"/>
+                            <span> / </span>
+                            <span t-esc="component.formatQuantity(item.productUomQty)"/>
+                        </span>
+                    </div>
+                </t>
+
+                <!-- Forecast Availability (optional, MO only - matches Odoo forecast_widget style) -->
+                <t t-if="!component.isBomForm and component.isColumnVisible('forecast')">
+                    <div class="d-flex align-items-center justify-content-end flex-nowrap" style="width: 160px;">
+                        <t t-set="willBeFulfilled" t-value="item.forecastAvailability >= item.productUomQty"/>
+                        <t t-set="forecastIsLate" t-value="component.isForecastLate(item.forecastExpectedDate, item.dateDeadline)"/>
+                        <t t-set="formattedExpDate" t-value="component.formatExpectedDate(item.forecastExpectedDate)"/>
+                        <!-- State 1: Available (green) - no expected date and fulfilled -->
+                        <span t-if="!item.forecastExpectedDate and willBeFulfilled"
+                              t-esc="component.availableLabel"
+                              class="text-success text-nowrap"
+                        />
+                        <!-- State 2: Expected date (yellow/red) - has expected date and fulfilled -->
+                        <span t-elif="item.forecastExpectedDate and willBeFulfilled"
+                              t-attf-class="text-nowrap {{ forecastIsLate ? 'text-danger' : 'text-warning' }}"
+                        >
+                            <t t-esc="component.expectedLabel"/> <t t-esc="formattedExpDate"/>
+                        </span>
+                        <!-- State 3: Not Available (red) - not fulfilled -->
+                        <span t-else=""
+                              t-esc="component.notAvailableLabel"
+                              class="text-danger text-nowrap"
+                        />
+                        <button t-if="item.isStorable"
+                                title="Forecasted Report"
+                                t-on-click="(ev) => component.openForecastReport(ev, item)"
+                                class="o_forecast_report_button btn btn-link o_icon_button ms-1 p-0 flex-shrink-0"
+                        >
+                            <i t-attf-class="fa fa-fw fa-area-chart {{ item.state != 'draft' and (!willBeFulfilled or forecastIsLate) ? 'text-danger' : '' }}"/>
+                        </button>
+                    </div>
+                </t>
+
+                <!-- Quantity (optional) -->
+                <t t-if="component.isColumnVisible('quantity')">
+                    <div class="text-end" style="width: 80px;">
+                        <span t-esc="component.formatQuantity(item.quantity)"/>
+                    </div>
+                </t>
+
+                <!-- UoM (optional) -->
+                <t t-if="component.isColumnVisible('uom')">
+                    <div class="oct_cell ms-3" style="width: 100px; min-width: 0;">
+                        <a t-if="item.uomId"
+                           t-attf-href="/odoo/uom.uom/{{ item.uomId }}"
+                           t-on-click.prevent="() => component.openRecord('uom.uom', item.uomId)"
+                           t-att-title="item.uomName"
+                           class="o_form_uri"
+                        >
+                            <span t-esc="item.uomName"/>
+                        </a>
+                    </div>
+                </t>
+
+                <!-- Spacer to align with header settings dropdown -->
+                <div class="ms-2 d-print-none" style="width: 20px;"/>
+            </div>
+
+            <!-- Render children recursively if not folded -->
+            <t t-if="item.hasChildren and !component.isNodeFolded(item.id)">
+                <t t-call="octavize_check_engine.OctBomStructureTreeItem">
+                    <t t-set="items" t-value="item.children"/>
+                    <t t-set="component" t-value="component"/>
+                </t>
+            </t>
+        </t>
+    </t>
+
+
+    <!-- Main template -->
+    <t t-name="octavize_check_engine.OctBomStructureTree">
+        <div class="oct_bom_structure_tree">
+            <!-- Loading state -->
+            <t t-if="state.loading">
+                <div class="text-muted p-3 d-flex align-items-center">
+                    <i class="fa fa-spinner fa-spin me-2"/>
+                    Loading BOM structure...
+                </div>
+            </t>
+
+            <t t-elif="treeData.length">
+                <!-- Header row with optional columns dropdown -->
+                <div class="oct_bom_header d-flex align-items-center border-bottom fw-bold" style="padding-left: 8px;">
+                    <i t-on-click="toggleExpandAll"
+                       t-att-title="state.expandAll ? 'Tout replier' : 'Tout déplier'"
+                       t-attf-class="fa fa-fw me-2 cursor-pointer {{ state.expandAll ? 'fa-caret-down' : 'fa-caret-right' }}"
+                       style="width: 14px;"/>
+                    <div class="flex-grow-1" style="min-width: 0;">Product</div>
+                    <t t-if="isColumnVisible('category')">
+                        <div style="width: 150px; min-width: 0;">Product Category</div>
+                    </t>
+                    <t t-if="!isBomForm and isColumnVisible('toConsume')">
+                        <div class="text-end" style="width: 100px;">To Consume</div>
+                    </t>
+                    <t t-if="!isBomForm and isColumnVisible('forecast')">
+                        <div class="text-end" style="width: 160px;">Forecast</div>
+                    </t>
+                    <t t-if="isColumnVisible('quantity')">
+                        <div class="text-end" style="width: 80px;">Quantity</div>
+                    </t>
+                    <t t-if="isColumnVisible('uom')">
+                        <div class="oct_header_cell ms-3" style="width: 100px;">UoM</div>
+                    </t>
+
+                    <!-- Column settings dropdown (matches Odoo list view style) -->
+                    <div class="o_optional_columns_dropdown d-print-none text-center border-top-0 ms-2" style="width: 20px;">
+                        <div class="dropdown">
+                            <button type="button"
+                                    title="Optional Columns"
+                                    t-on-click="toggleColumnMenu"
+                                    class="btn p-0"
+                            >
+                                <i class="o_optional_columns_dropdown_toggle oi oi-fw oi-settings-adjust"/>
+                            </button>
+                            <div t-attf-class="dropdown-menu dropdown-menu-end {{ state.showColumnMenu ? 'show' : '' }}">
+                                <div t-on-click="() => this.toggleColumn('category')"
+                                     class="dropdown-item d-flex align-items-center"
+                                >
+                                    <input type="checkbox"
+                                           t-att-checked="state.columnVisibility.category"
+                                           class="form-check-input me-2 m-0"
+                                    />
+                                    <span>Product Category</span>
+                                </div>
+                                <t t-if="!isBomForm">
+                                    <div t-on-click="() => this.toggleColumn('toConsume')"
+                                         class="dropdown-item d-flex align-items-center"
+                                    >
+                                        <input type="checkbox"
+                                               t-att-checked="state.columnVisibility.toConsume"
+                                               class="form-check-input me-2 m-0"
+                                        />
+                                        <span>To Consume</span>
+                                    </div>
+                                    <div t-on-click="() => this.toggleColumn('forecast')"
+                                         class="dropdown-item d-flex align-items-center"
+                                    >
+                                        <input type="checkbox"
+                                               t-att-checked="state.columnVisibility.forecast"
+                                               class="form-check-input me-2 m-0"
+                                        />
+                                        <span>Forecast</span>
+                                    </div>
+                                </t>
+                                <div t-on-click="() => this.toggleColumn('quantity')"
+                                     class="dropdown-item d-flex align-items-center"
+                                >
+                                    <input type="checkbox"
+                                           t-att-checked="state.columnVisibility.quantity"
+                                           class="form-check-input me-2 m-0"
+                                    />
+                                    <span>Quantity</span>
+                                </div>
+                                <div t-on-click="() => this.toggleColumn('uom')"
+                                     class="dropdown-item d-flex align-items-center"
+                                >
+                                    <input type="checkbox"
+                                           t-att-checked="state.columnVisibility.uom"
+                                           class="form-check-input me-2 m-0"
+                                    />
+                                    <span>UoM</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tree items -->
+                <t t-call="octavize_check_engine.OctBomStructureTreeItem">
+                    <t t-set="items" t-value="treeData"/>
+                    <t t-set="component" t-value="this"/>
+                </t>
+            </t>
+
+            <div t-else="" class="text-muted p-3">
+                No BOM structure available.
+            </div>
+        </div>
+    </t>
+
+
+</templates>

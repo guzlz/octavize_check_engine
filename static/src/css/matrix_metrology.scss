@@ -1,0 +1,54 @@
+// Sprint 14.31-32 — Couleurs des badges Visuel matrice Métrologie sur fiche MO.
+// Le widget natif `selection_badge` ne supporte pas options.classes (vérifié
+// dans le source Odoo 19 : web/static/src/views/fields/badge_selection/).
+// Sans colorField, tous les badges sont btn-secondary (gris).
+//
+// On override via CSS scopé sur les colonnes cyl_X_state pour ne pas polluer
+// d'autres selection_badge dans l'app. Cible 2 modes :
+//   - Mode édition (cellule cliquée) : .o_selection_badge[value='"ok"'] etc.
+//     (rendu = 3 boutons cliquables, attribut value sur chaque)
+//   - Mode readonly (cellule non cliquée) : span[raw-value="ok"] etc.
+//     (rendu = 1 span badge avec attribut raw-value)
+
+@mixin matrix-state-badge-orange {
+    background-color: #f97316 !important;
+    border-color: #f97316 !important;
+    color: #fff !important;
+    &:hover { background-color: darken(#f97316, 6%) !important; border-color: darken(#f97316, 6%) !important; }
+}
+@mixin matrix-state-badge-green {
+    background-color: #198754 !important;
+    border-color: #198754 !important;
+    color: #fff !important;
+    &:hover { background-color: darken(#198754, 6%) !important; border-color: darken(#198754, 6%) !important; }
+}
+@mixin matrix-state-badge-red {
+    background-color: #dc3545 !important;
+    border-color: #dc3545 !important;
+    color: #fff !important;
+    &:hover { background-color: darken(#dc3545, 6%) !important; border-color: darken(#dc3545, 6%) !important; }
+}
+
+@mixin matrix-state-colors {
+    // Mode édition (3 boutons cliquables)
+    .o_selection_badge[value='"none"'] { @include matrix-state-badge-orange; }
+    .o_selection_badge[value='"ok"']   { @include matrix-state-badge-green; }
+    .o_selection_badge[value='"ko"']   { @include matrix-state-badge-red; }
+
+    // Mode readonly (1 span badge selon raw-value)
+    span[raw-value="none"] { @include matrix-state-badge-orange; }
+    span[raw-value="ok"]   { @include matrix-state-badge-green; }
+    span[raw-value="ko"]   { @include matrix-state-badge-red; }
+}
+
+// Scope : les 8 colonnes cyl_X_state dans n'importe quelle vue.
+.o_field_widget[name="cyl_1_state"],
+.o_field_widget[name="cyl_2_state"],
+.o_field_widget[name="cyl_3_state"],
+.o_field_widget[name="cyl_4_state"],
+.o_field_widget[name="cyl_5_state"],
+.o_field_widget[name="cyl_6_state"],
+.o_field_widget[name="cyl_7_state"],
+.o_field_widget[name="cyl_8_state"] {
+    @include matrix-state-colors;
+}

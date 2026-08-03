@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- v19.0.33.0.81 — Fiche de réception pièces USINAGE.
+         Calque la Fiche réception moteur (Matching) mais adaptée :
+         model = engine.dossier, tableau listant les N pièces reçues
+         avec leur SN, photo, qty. 1 PDF par dossier. -->
+
+    <template id="engine_usinage_reception_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="dossier">
+                <t t-call="web.external_layout">
+                    <t t-set="o" t-value="dossier"/>
+                    <div class="page">
+                        <h2 style="text-align:center; border-bottom:2px solid #333; padding-bottom:8px; margin-bottom:16px;">
+                            Fiche de réception pièces Usinage
+                        </h2>
+
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:16px;">
+                            <tr>
+                                <td style="width:20%; font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Référence dossier</td>
+                                <td colspan="3" style="padding:5px 8px; border:1px solid #ddd;"><t t-out="dossier.name or dossier.ref or '—'"/></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Type moteur</td>
+                                <td style="padding:5px 8px; border:1px solid #ddd;"><t t-out="dossier.motor_serie_id.name or '—'"/></td>
+                                <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Modèle moteur</td>
+                                <td style="padding:5px 8px; border:1px solid #ddd;"><t t-out="dossier.motor_model_id.name or '—'"/></td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Client</td>
+                                <td style="padding:5px 8px; border:1px solid #ddd;"><t t-out="dossier.partner_id.name or '—'"/></td>
+                                <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Date de réception</td>
+                                <td style="padding:5px 8px; border:1px solid #ddd;">
+                                    <t t-if="dossier.date_reception">
+                                        <t t-out="dossier.date_reception.strftime('%d/%m/%Y %H:%M')"/>
+                                    </t>
+                                    <t t-else="">—</t>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Propriétaire pièces</td>
+                                <td style="padding:5px 8px; border:1px solid #ddd;">
+                                    <t t-if="dossier.owner_id">
+                                        <t t-out="dossier.owner_id.name"/>
+                                        <t t-if="dossier.owner_different_from_partner">
+                                            <span style="color:#999; font-style:italic; margin-left:8px;">(différent du contact)</span>
+                                        </t>
+                                    </t>
+                                    <t t-else=""><t t-out="dossier.partner_id.name or '—'"/></t>
+                                </td>
+                                <td style="font-weight:bold; padding:5px 8px; background:#f5f5f5; border:1px solid #ddd;">Conseiller</td>
+                                <td style="padding:5px 8px; border:1px solid #ddd;">
+                                    <t t-out="dossier.user_id.name or '—'"/>
+                                </td>
+                            </tr>
+                        </table>
+
+                        <h4 style="margin:16px 0 6px 0; border-bottom:1px solid #999; padding-bottom:4px;">
+                            Pièces reçues
+                        </h4>
+                        <table style="width:100%; border-collapse:collapse; margin-bottom:16px;">
+                            <thead>
+                                <tr style="background:#f5f5f5;">
+                                    <th style="padding:6px 8px; border:1px solid #ddd; text-align:left; width:45%;">Pièce</th>
+                                    <th style="padding:6px 8px; border:1px solid #ddd; text-align:left; width:25%;">N° série</th>
+                                    <th style="padding:6px 8px; border:1px solid #ddd; text-align:right; width:10%;">Qté</th>
+                                    <th style="padding:6px 8px; border:1px solid #ddd; text-align:left; width:20%;">État</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <t t-foreach="dossier.piece_ids" t-as="piece">
+                                    <tr>
+                                        <td style="padding:6px 8px; border:1px solid #ddd;">
+                                            <t t-out="piece.product_id.display_name or '—'"/>
+                                        </td>
+                                        <td style="padding:6px 8px; border:1px solid #ddd; font-family:monospace;">
+                                            <t t-out="piece.lot_id.name or '—'"/>
+                                        </td>
+                                        <td style="padding:6px 8px; border:1px solid #ddd; text-align:right;">
+                                            <t t-out="'%g' % (piece.qty or 0.0)"/>
+                                        </td>
+                                        <td style="padding:6px 8px; border:1px solid #ddd;">
+                                            <t t-out="dict(piece._fields['state'].selection).get(piece.state) or '—'"/>
+                                        </td>
+                                    </tr>
+                                </t>
+                                <t t-if="not dossier.piece_ids">
+                                    <tr>
+                                        <td colspan="4" style="padding:12px; text-align:center; color:#999; font-style:italic;">
+                                            Aucune pièce sur ce dossier.
+                                        </td>
+                                    </tr>
+                                </t>
+                            </tbody>
+                        </table>
+
+                        <t t-set="pieces_with_photo" t-value="dossier.piece_ids.filtered(lambda p: p.lot_id and p.lot_id.image_1920)"/>
+                        <t t-if="pieces_with_photo">
+                            <h4 style="margin:16px 0 6px 0; border-bottom:1px solid #999; padding-bottom:4px;">
+                                Photos à la réception
+                            </h4>
+                            <div style="margin-bottom:16px;">
+                                <t t-foreach="pieces_with_photo" t-as="piece">
+                                    <div style="display:inline-block; width:31%; vertical-align:top; padding:8px; text-align:center; box-sizing:border-box;">
+                                        <img t-att-src="image_data_uri(piece.lot_id.image_1920)"
+                                             style="max-width:100%; max-height:240px; border:1px solid #ddd;"/>
+                                        <p style="margin:6px 0 0 0; font-size:11px; color:#333;">
+                                            <strong t-out="piece.product_id.display_name or '—'"/>
+                                            <br/>
+                                            <span style="font-family:monospace; color:#666;" t-out="piece.lot_id.name or ''"/>
+                                        </p>
+                                    </div>
+                                </t>
+                            </div>
+                        </t>
+
+                        <p style="margin-top:32px; font-size:11px; color:#666;">
+                            Document généré le
+                            <span t-out="datetime.datetime.now().strftime('%d/%m/%Y %H:%M')"/>.
+                            Ce document atteste de la réception physique des pièces
+                            listées ci-dessus dans nos locaux. Les pièces restent la
+                            propriété du client jusqu'à la livraison retour après
+                            rectification.
+                        </p>
+                    </div>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_usinage_reception" model="ir.actions.report">
+        <field name="name">Fiche de réception pièces Usinage</field>
+        <field name="model">engine.dossier</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_usinage_reception_report_template</field>
+        <field name="report_file">octavize_check_engine.engine_usinage_reception_report_template</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+        <field name="attachment">'Fiche réception pièces Usinage — %s.pdf' % (object.ref or object.name or '')</field>
+    </record>
+
+</odoo>

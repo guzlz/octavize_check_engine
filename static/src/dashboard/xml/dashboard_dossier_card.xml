@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<!--
+    v19.0.36.45.0 (Augustin 2026-05-30) — carte dossier ULTRA-MINIMALE,
+    template unique généralisé aux 4 flux (Matching / ES / Usinage / Garantie).
+    Hiérarchie : 1) Client (titre) 2) Modèle moteur (sous-titre) 3) Statut +
+    jours restants (footer) + icône Rapports. Clic sur la carte = ouverture du
+    dossier (plus de bouton "Ouvrir"). La référence complète reste accessible
+    en infobulle (title) au survol de la carte.
+-->
+<t t-name="octavize_check_engine.DashboardDossierCard">
+    <div t-attf-class="grev-dash-card {{ typeClass }} {{ props.dossier.is_blocked ? 'is-blocked' : '' }}"
+         t-att-title="props.dossier.ref or props.dossier.name"
+         t-on-click="() => this.open()">
+        <UnreadDot unread="props.dossier.unread"/>
+
+        <!-- Triangle rouge si dossier bloqué (retours client). -->
+        <t t-if="props.dossier.is_blocked">
+            <span class="grev-dash-card-blocked"
+                  t-att-title="props.dossier.block_reason or 'Point bloquant'"
+                  aria-label="Point bloquant">
+                <i class="fa fa-exclamation-triangle"/>
+            </span>
+        </t>
+
+        <!-- Ligne 1 : Drapeau pays + Client (titre) + icône Rapports -->
+        <div class="grev-dash-card-top">
+            <div class="grev-dash-card-client">
+                <t t-if="props.dossier.country_flag_url">
+                    <img class="grev-dash-card-flag"
+                         t-att-src="props.dossier.country_flag_url"
+                         t-att-alt="props.dossier.country_name"
+                         t-att-title="props.dossier.country_name"/>
+                </t>
+                <t t-elif="props.dossier.country_code">
+                    <span class="grev-dash-card-country" t-esc="props.dossier.country_code"/>
+                </t>
+                <span class="grev-dash-card-client-name" t-esc="props.dossier.partner_name or '—'"/>
+            </div>
+            <button class="grev-dash-card-reports"
+                    t-on-click="(ev) => this.openReports(ev)"
+                    title="Rapports du dossier"
+                    aria-label="Rapports du dossier">
+                <i class="fa fa-file-text-o" title="" aria-label=""/>
+            </button>
+        </div>
+
+        <!-- Numéro de dossier (discret, sous le client) -->
+        <div class="grev-dash-card-ref" t-esc="props.dossier.ref or props.dossier.name"/>
+
+        <!-- Ligne 2 : Modèle moteur (gauche) + Vendeur référent (droite) -->
+        <div class="grev-dash-card-sub">
+            <span class="grev-dash-card-motor" t-esc="props.dossier.motor_serie or '—'"/>
+            <t t-if="props.dossier.user_name">
+                <span class="grev-dash-card-seller"
+                      t-att-title="'Vendeur référent : ' + props.dossier.user_name">
+                    <i class="fa fa-user-o" title="" aria-label=""/>
+                    <span t-esc="props.dossier.user_name"/>
+                </span>
+            </t>
+        </div>
+
+        <!-- Priorité métier (rare, conditionnel) -->
+        <t t-if="priorityLabel">
+            <div class="grev-dash-card-priority">
+                <i class="fa fa-flag" title="" aria-label=""/>
+                <span t-esc="priorityLabel"/>
+            </div>
+        </t>
+
+        <!-- Footer : Statut + jours restants -->
+        <div class="grev-dash-card-footer">
+            <span class="grev-dash-card-state-pill"
+                  t-esc="props.dossier.state_label or props.dossier.state"/>
+            <span t-attf-class="grev-dash-card-sla color-{{ slaColor }}"
+                  t-att-title="delaiLabel">
+                <i class="fa fa-clock-o" title="" aria-label=""/>
+                <span t-esc="delaiLabel"/>
+            </span>
+        </div>
+
+        <!-- Extras conditionnels : couverture garantie + suivi pièces.
+             N'apparaissent que si la donnée est présente. -->
+        <t t-if="coverageBadge or hasPieceInfo">
+            <div class="grev-dash-card-extra">
+                <t t-if="coverageBadge">
+                    <span t-attf-class="grev-dash-card-coverage color-{{ coverageBadge.color }}"
+                          t-esc="coverageBadge.label"/>
+                </t>
+                <t t-if="hasPieceInfo">
+                    <div class="grev-dash-card-pieces">
+                        <span class="piece-order"
+                              t-att-title="'À commander : ' + pieceStatus.to_order + ' (cliquer pour détail)'"
+                              t-on-click="(ev) => this.openPiecesModal('to_order', ev)">
+                            <i class="fa fa-shopping-cart" title="" aria-label=""/>
+                            <t t-esc="pieceStatus.to_order"/>
+                        </span>
+                        <span class="piece-repair"
+                              t-att-title="'À réparer : ' + pieceStatus.to_repair + ' (cliquer pour détail)'"
+                              t-on-click="(ev) => this.openPiecesModal('to_repair', ev)">
+                            <i class="fa fa-wrench" title="" aria-label=""/>
+                            <t t-esc="pieceStatus.to_repair"/>
+                        </span>
+                        <span class="piece-ready"
+                              t-att-title="'Prêtes : ' + pieceStatus.ready + ' (cliquer pour détail)'"
+                              t-on-click="(ev) => this.openPiecesModal('ready', ev)">
+                            <i class="fa fa-check" title="" aria-label=""/>
+                            <t t-esc="pieceStatus.ready"/>
+                        </span>
+                    </div>
+                </t>
+            </div>
+        </t>
+
+        <t t-if="state.piecesModalOpen">
+            <DashboardPiecesModal
+                dossierId="props.dossier.id"
+                dossierName="props.dossier.name or props.dossier.ref or ''"
+                status="state.piecesModalStatus"
+                onClose="() => this.closePiecesModal()"/>
+        </t>
+    </div>
+</t>
+
+</templates>

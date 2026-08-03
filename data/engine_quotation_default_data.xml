@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- v3.22.27 (2026-05-12) : seed des produits par défaut sur devis
+             qui reproduisent le hardcoding pré-v3.22.27 dans
+             engine_dossier._prepare_quotation_context. L'admin peut les
+             modifier / désactiver / compléter via le menu CHECK ENGINE >
+             Réglages > Devis par type d'OF. noupdate=1 → pas écrasé à
+             l'upgrade. -->
+
+        <!-- MATCHING : 1 produit service de reconditionnement -->
+        <record id="quotation_default_matching_reconditionnement"
+                model="engine.quotation.default.line">
+            <field name="type_OF">MATCHING</field>
+            <field name="sequence">10</field>
+            <field name="product_source">fixed</field>
+            <field name="product_id" ref="product_service_reconditionnement"/>
+            <field name="product_uom_qty">1.0</field>
+            <field name="note">Seed v3.22.27 — reprise du hardcoding historique.</field>
+        </record>
+
+        <!-- ES : moteur du dossier + 1 produit reprise -->
+        <record id="quotation_default_es_motor_model"
+                model="engine.quotation.default.line">
+            <field name="type_OF">ES</field>
+            <field name="sequence">10</field>
+            <field name="product_source">dossier_motor_model</field>
+            <field name="product_uom_qty">1.0</field>
+            <field name="note">Seed v3.22.27 — moteur reconditionné du dossier.</field>
+        </record>
+
+        <!-- ES : la reprise de l'ancien moteur = NOTE cosmétique gratuite
+             (spec §3 Phase A, ES-A2 + décision Augustin 2026-06-08). En ES on
+             vend UNIQUEMENT le moteur reconditionné (ligne seq 10 ci-dessus) ;
+             la reprise du moteur HS du client est reprise à 0 € et n'apparaît
+             que comme mention sur le devis (display_type='line_note'). Avant
+             cette date, seq 20 pointait un Forfait Échange Standard facturé
+             → double facturation du moteur (bug). -->
+        <record id="quotation_default_es_reprise"
+                model="engine.quotation.default.line">
+            <field name="type_OF">ES</field>
+            <field name="sequence">20</field>
+            <field name="product_source">note</field>
+            <field name="product_id" eval="False"/>
+            <field name="product_uom_qty">1.0</field>
+            <field name="note">Reprise de l'ancien moteur (repris à 0 € dans le cadre de l'échange standard).</field>
+        </record>
+
+        <!-- USINAGE / GARANTIE : aucun produit par défaut (= comportement
+             historique). L'admin métier peut ajouter ses propres lignes via
+             le menu. -->
+    </data>
+</odoo>

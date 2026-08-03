@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!--
+            v3.10 Phase forme (2026-05-08) — Cron points bloquants 48h.
+            Décision client : "si aucune action ou planning pendant 48h, point
+            bloquant automatique" + "si aucune réponse client après 48h, point
+            bloquant".
+
+            Tourne toutes les heures pour réagir vite après le seuil 48h.
+        -->
+        <record id="cron_engine_dossier_check_blocked" model="ir.cron">
+            <field name="name">Engine Dossier : flag points bloquants 48h</field>
+            <field name="model_id" ref="model_engine_dossier"/>
+            <field name="state">code</field>
+            <field name="code">model._cron_check_blocked_dossiers()</field>
+            <field name="interval_number">1</field>
+            <field name="interval_type">hours</field>
+            <field name="active" eval="True"/>
+            <field name="user_id" ref="base.user_root"/>
+        </record>
+    </data>
+</odoo>

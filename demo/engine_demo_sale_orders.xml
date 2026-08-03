@@ -1,0 +1,102 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- Demo sale orders (draft state, no confirmation triggered) -->
+
+        <!-- Sale Order 1: ES type, linked to CRM lead -->
+        <record id="demo_sale_order_es" model="sale.order">
+            <field name="partner_id" ref="demo_partner_stuttgart_classics"/>
+            <field name="type_OF">ES</field>
+            <field name="motor_serie_id" ref="octavize_check_engine.tmpl_m97"/>
+            <field name="opportunity_id" ref="demo_crm_lead_es_accueil"/>
+            <field name="user_id" ref="base.user_admin"/>
+        </record>
+
+        <record id="demo_sale_order_es_line_1" model="sale.order.line">
+            <field name="order_id" ref="demo_sale_order_es"/>
+            <field name="product_id" ref="octavize_check_engine.product_service_reconditionnement"/>
+            <field name="product_uom_qty">1</field>
+            <field name="price_unit">9500.00</field>
+            <field name="name">Reconditionnement moteur M97</field>
+        </record>
+
+        <!-- Sale Order 2: MATCHING type, linked to CRM lead (motor 2 DIAG) -->
+        <record id="demo_sale_order_matching" model="sale.order">
+            <field name="partner_id" ref="demo_partner_lyon_performance"/>
+            <field name="type_OF">MATCHING</field>
+            <field name="motor_serie_id" ref="octavize_check_engine.tmpl_m96"/>            <field name="opportunity_id" ref="demo_crm_lead_matching_facturation"/>
+            <field name="user_id" ref="base.user_admin"/>
+        </record>
+
+        <record id="demo_sale_order_matching_line_1" model="sale.order.line">
+            <field name="order_id" ref="demo_sale_order_matching"/>
+            <field name="product_id" ref="octavize_check_engine.product_service_demontage"/>
+            <field name="product_uom_qty">1</field>
+            <field name="price_unit">1500.00</field>
+            <field name="name">Démontage moteur M96</field>
+        </record>
+        <!-- Sale Order 3: ES type, linked to CRM lead (motor 7 ACRD) -->
+        <record id="demo_sale_order_es_2" model="sale.order">
+            <field name="partner_id" ref="demo_partner_stuttgart_classics"/>
+            <field name="type_OF">ES</field>
+            <field name="motor_serie_id" ref="octavize_check_engine.tmpl_m96"/>            <field name="opportunity_id" ref="demo_crm_lead_es_prise_en_charge"/>
+            <field name="user_id" ref="base.user_admin"/>
+        </record>
+
+        <record id="demo_sale_order_es_2_line_1" model="sale.order.line">
+            <field name="order_id" ref="demo_sale_order_es_2"/>
+            <field name="product_id" ref="octavize_check_engine.product_service_reconditionnement"/>
+            <field name="product_uom_qty">1</field>
+            <field name="price_unit">11000.00</field>
+            <field name="name">Reconditionnement moteur M96</field>
+        </record>
+
+        <!-- Sale Order 4: MATCHING type, linked to CRM lead (motor 8 AREC) -->
+        <record id="demo_sale_order_matching_2" model="sale.order">
+            <field name="partner_id" ref="demo_partner_lyon_performance"/>
+            <field name="type_OF">MATCHING</field>
+            <field name="motor_serie_id" ref="octavize_check_engine.tmpl_m97"/>            <field name="opportunity_id" ref="demo_crm_lead_matching_arec"/>
+            <field name="user_id" ref="base.user_admin"/>
+        </record>
+
+        <record id="demo_sale_order_matching_2_line_1" model="sale.order.line">
+            <field name="order_id" ref="demo_sale_order_matching_2"/>
+            <field name="product_id" ref="octavize_check_engine.product_service_demontage"/>
+            <field name="product_uom_qty">1</field>
+            <field name="price_unit">1500.00</field>
+            <field name="name">Démontage moteur M97</field>
+        </record>
+
+        <record id="demo_sale_order_matching_2_line_2" model="sale.order.line">
+            <field name="order_id" ref="demo_sale_order_matching_2"/>
+            <field name="product_id" ref="octavize_check_engine.product_service_reconditionnement"/>
+            <field name="product_uom_qty">1</field>
+            <field name="price_unit">6300.00</field>
+            <field name="name">Reconditionnement moteur M97</field>
+        </record>
+
+        <!-- Sale Order 5: USINAGE type, linked to CRM lead (motor 10 AEUS) -->
+        <record id="demo_sale_order_usinage" model="sale.order">
+            <field name="partner_id" ref="demo_partner_lyon_performance"/>
+            <field name="type_OF">USINAGE</field>
+            <field name="motor_serie_id" ref="octavize_check_engine.tmpl_type_901"/>            <field name="opportunity_id" ref="demo_crm_lead_usinage_aeus"/>
+            <field name="user_id" ref="base.user_admin"/>
+        </record>
+
+        <record id="demo_sale_order_usinage_line_1" model="sale.order.line">
+            <field name="order_id" ref="demo_sale_order_usinage"/>
+            <field name="product_id" ref="octavize_check_engine.product_service_usinage_bloc"/>
+            <field name="product_uom_qty">1</field>
+            <field name="price_unit">2200.00</field>
+            <field name="name">Usinage bloc Type 901</field>
+        </record>
+
+        <record id="demo_sale_order_usinage_line_2" model="sale.order.line">
+            <field name="order_id" ref="demo_sale_order_usinage"/>
+            <field name="product_id" ref="octavize_check_engine.product_service_usinage_culasse"/>
+            <field name="product_uom_qty">1</field>
+            <field name="price_unit">1800.00</field>
+            <field name="name">Usinage culasse Type 901</field>
+        </record>
+    </data>
+</odoo>

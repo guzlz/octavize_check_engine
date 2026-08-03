@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Plan 02 ES - Job 2 : boutons header sur la form du dossier ES.
+         - Livrer immediatement (etapes 3 / 3bis du plan)
+         v19.0.38.159.0 (Inc 3a drop chariots) — bouton « Dissoudre chariot ES »
+         retiré (plus de chariot ES ; les pièces sont isolées par owner).
+    -->
+    <record id="view_engine_dossier_form_es" model="ir.ui.view">
+        <field name="name">engine.dossier.form.es</field>
+        <field name="model">engine.dossier</field>
+        <field name="inherit_id" ref="octavize_check_engine.view_engine_dossier_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_launch_prise_en_charge']"
+                   position="after">
+                <!-- Visibilité via show_button_X computed (cf
+                     engine.dossier._compute_show_buttons). -->
+                <field name="show_button_es_immediate_delivery" invisible="1"/>
+                <button name="action_trigger_es_immediate_delivery" type="object"
+                        string="Livrer immediatement"
+                        class="btn-primary"
+                        invisible="not show_button_es_immediate_delivery"/>
+            </xpath>
+        </field>
+    </record>
+
+</odoo>

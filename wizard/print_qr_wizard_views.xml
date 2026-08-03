@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_engine_motor_print_qr_wizard_form" model="ir.ui.view">
+        <field name="name">engine.motor.print.qr.wizard.form</field>
+        <field name="model">engine.motor.print.qr.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Imprimer le QR Code">
+                <group>
+                    <field name="motor_ids" widget="many2many_tags" readonly="1"/>
+                    <field name="label_quantity"/>
+                </group>
+                <footer>
+                    <button name="action_print_and_close"
+                            string="Imprimer"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Annuler" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_motor_print_qr_wizard" model="ir.actions.act_window">
+        <field name="name">Imprimer le QR Code</field>
+        <field name="res_model">engine.motor.print.qr.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="binding_model_id" ref="stock.model_stock_lot"/>
+        <field name="binding_view_types">form,list</field>
+    </record>
+</odoo>

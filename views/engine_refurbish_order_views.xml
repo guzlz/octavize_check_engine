@@ -1,0 +1,355 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!-- v19.0.38.0.0 (INC-1) — Vues OF de reconditionnement (sous-système custom
+     parallèle au flux mrp). Form atelier minimal : statusbar + Confirmer +
+     notebook (Opérations inline avec Démarrer/Terminer / Mouvements / Pièces du
+     chariot). -->
+<odoo>
+    <data>
+
+        <!-- ============================== LIST ============================== -->
+        <record id="view_engine_refurbish_order_list" model="ir.ui.view">
+            <field name="name">engine.refurbish.order.list</field>
+            <field name="model">engine.refurbish.order</field>
+            <field name="arch" type="xml">
+                <!-- v19.0.38.241 — 1 statut = 1 couleur (lisibilité atelier),
+                     PORTÉE PAR LA PASTILLE BADGE UNIQUEMENT. Les decoration-*
+                     de ligne sont volontairement RETIRÉES : elles coloraient le
+                     TEXTE de toute la ligne (écriture orange en 'in_progress',
+                     etc.), ce qui gênait la lecture. Le texte reste donc normal ;
+                     seule la pastille état porte la couleur :
+                       Brouillon=gris · Confirmé=bleu · En cours=orange ·
+                       Terminé=vert · Annulé/Refusé=rouge. -->
+                <list string="OF reconditionnement">
+                    <field name="name"/>
+                    <field name="refurbished_product_id"/>
+                    <field name="lot_id"/>
+                    <field name="workflow_type"/>
+                    <field name="dossier_id" optional="show"/>
+                    <field name="owner_id" optional="hide"/>
+                    <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                    <field name="state" widget="badge"
+                           decoration-muted="state == 'draft'"
+                           decoration-info="state == 'confirmed'"
+                           decoration-warning="state == 'in_progress'"
+                           decoration-success="state == 'done'"
+                           decoration-danger="state in ('cancel','refused')"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- ============================== FORM ============================== -->
+        <record id="view_engine_refurbish_order_form" model="ir.ui.view">
+            <field name="name">engine.refurbish.order.form</field>
+            <field name="model">engine.refurbish.order</field>
+            <field name="arch" type="xml">
+                <form string="OF reconditionnement">
+                    <header>
+                        <button name="action_confirm" string="Confirmer"
+                                type="object" class="btn-primary"
+                                invisible="state != 'draft'"/>
+                        <!-- v19.0.38.157.0 — bouton « Remplir le chariot »
+                             (engine.refurbish.fill.chariot.wizard) RETIRÉ : wizard
+                             chariot dormant supprimé (refonte lot 1). -->
+                        <!-- v19.0.38.96.0 (Augustin) — matching : compléter avec les
+                             pièces manquantes (parties au magasin au sablage) avant
+                             la fabrication. v19.0.38.159.0 — plus de chariot : dépose
+                             au WIP (owner). -->
+                        <button name="action_complete_chariot_missing"
+                                string="Compléter les pièces"
+                                type="object" class="btn-secondary"
+                                invisible="workflow_type != 'matching' or state not in ('confirmed','in_progress')"/>
+                        <!-- v19.0.38.281.0 — étiquettes pièces sériées en ZPL
+                             natif 50×30, impression DIRECTE Zebra via Browser Print
+                             (action client engine_zebra_print ; secours = .zpl
+                             téléchargé si Browser Print injoignable). -->
+                        <button name="action_print_lot_labels"
+                                string="Étiquettes pièces"
+                                type="object" class="btn-secondary"
+                                invisible="state in ('draft','cancel')"/>
+                        <!-- v19.0.38.252.0 — fiche d'identification chariot (PDF
+                             à poser sur le chariot : process/client/VIN + code-barre
+                             réf OF scannable). -->
+                        <button name="%(octavize_check_engine.action_report_engine_of_fiche)d"
+                                string="Fiche chariot"
+                                type="action" class="btn-secondary"
+                                invisible="state in ('draft','cancel')"/>
+                        <button name="action_cancel" string="Annuler"
+                                type="object"
+                                invisible="state in ('done','cancel')"
+                                confirm="Annuler cet OF ? Les opérations en cours/à venir seront annulées. Tu pourras le ROUVRIR ensuite pour reprendre là où il en était."/>
+                        <!-- v19.0.38.123.0 (Augustin) — réouverture d'un OF annulé :
+                             reprend chaque opération à son état mémorisé. Filet
+                             anti-erreur (l'annulation n'est jamais définitive). -->
+                        <button name="action_reopen" string="Rouvrir l'OF"
+                                type="object" class="btn-primary"
+                                invisible="state != 'cancel'"
+                                confirm="Rouvrir cet OF et reprendre les opérations là où elles en étaient ?"/>
+                        <field name="state" widget="statusbar"
+                               statusbar_visible="draft,confirmed,in_progress,done"/>
+                    </header>
+                    <sheet>
+                        <!-- v19.0.38.178.0 — guidage novice (remonté du dossier). -->
+                        <field name="engine_next_action_tone" invisible="1"/>
+                        <div class="alert alert-info d-flex align-items-center" role="alert"
+                             invisible="engine_next_action_tone != 'info' or not engine_next_action_hint">
+                            <i class="fa fa-arrow-circle-right me-2" role="img" aria-label="Prochaine action"/>
+                            <field name="engine_next_action_hint" nolabel="1" readonly="1"/>
+                        </div>
+                        <div class="alert alert-warning d-flex align-items-center" role="alert"
+                             invisible="engine_next_action_tone != 'warning' or not engine_next_action_hint">
+                            <i class="fa fa-exclamation-circle me-2" role="img" aria-label="Prochaine action"/>
+                            <field name="engine_next_action_hint" nolabel="1" readonly="1"/>
+                        </div>
+                        <div class="alert alert-success d-flex align-items-center" role="alert"
+                             invisible="engine_next_action_tone != 'success' or not engine_next_action_hint">
+                            <i class="fa fa-check-circle me-2" role="img" aria-label="Prochaine action"/>
+                            <field name="engine_next_action_hint" nolabel="1" readonly="1"/>
+                        </div>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_moves" type="object"
+                                    class="oe_stat_button" icon="fa-exchange">
+                                <field name="move_count" widget="statinfo"
+                                       string="Mouvements"/>
+                            </button>
+                            <!-- v19.0.38.104.0 — smart button : tous les contrôles
+                                 qualité du dossier/OF (re-consultation après
+                                 validation, l'onglet ayant disparu). -->
+                            <button name="action_view_control_sessions" type="object"
+                                    class="oe_stat_button" icon="fa-clipboard-check"
+                                    invisible="control_session_count == 0">
+                                <field name="control_session_count" widget="statinfo"
+                                       string="Contrôles qualité"/>
+                            </button>
+                            <!-- v19.0.38.252.0 (Augustin) — navigation parent↔sous-OF. -->
+                            <button name="action_view_child_orders" type="object"
+                                    class="oe_stat_button" icon="fa-sitemap"
+                                    invisible="child_order_count == 0">
+                                <field name="child_order_count" widget="statinfo"
+                                       string="Sous-OF"/>
+                            </button>
+                            <button name="action_view_parent_order" type="object"
+                                    class="oe_stat_button" icon="fa-level-up"
+                                    invisible="not parent_refurbish_order_id">
+                                <div class="o_stat_info">
+                                    <span class="o_stat_text">OF parent</span>
+                                    <span class="o_stat_value">
+                                        <field name="parent_refurbish_order_id" readonly="1" nolabel="1"/>
+                                    </span>
+                                </div>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <h1><field name="name" readonly="1"/></h1>
+                        </div>
+                        <group>
+                            <group string="Moteur">
+                                <field name="refurbished_product_id"
+                                       readonly="state != 'draft'"/>
+                                <field name="bom_id"
+                                       readonly="state != 'draft'"/>
+                                <field name="lot_id"
+                                       readonly="state != 'draft'"/>
+                                <field name="product_qty"
+                                       readonly="state != 'draft'"/>
+                            </group>
+                            <group string="Affectation">
+                                <field name="picking_type_id" readonly="1"/>
+                                <field name="workflow_type"
+                                       readonly="state != 'draft'"/>
+                                <field name="dossier_id"
+                                       readonly="state != 'draft'"/>
+                                <field name="owner_id"
+                                       readonly="state != 'draft'"/>
+                                <field name="company_id"
+                                       groups="base.group_multi_company"/>
+                            </group>
+                        </group>
+                        <field name="active_control_session_id" invisible="1"/>
+                        <notebook>
+                            <!-- v19.0.38.101.0 — onglet « Contrôle qualité » EN
+                                 PREMIER (à gauche d'Opérations) et auto-sélectionné
+                                 (autofocus) dès qu'un contrôle est en cours : le CQ
+                                 s'ouvre tout seul, sans clic, et Odoo positionne
+                                 l'opérateur dessus. Masqué tant qu'aucune session
+                                 active → Opérations redevient l'onglet par défaut.
+                                 Vaut pour TOUS les flux / contrôles. -->
+                            <page string="Contrôle qualité" name="control_quality"
+                                  autofocus="autofocus"
+                                  invisible="not active_control_session_id">
+                                <widget name="engine_control_session_structure"
+                                        session_id_path="active_control_session_id"/>
+                            </page>
+                            <page string="Opérations" name="operations">
+                                <!-- v19.0.38.92.0 — éditable hors états terminaux :
+                                     l'expert module les opérations à la main
+                                     (ajouter une ligne / Sauter une op). -->
+                                <field name="operation_ids"
+                                       readonly="state in ('done','cancel')">
+                                    <list editable="bottom"
+                                          decoration-muted="state == 'cancel'"
+                                          decoration-success="state == 'done'"
+                                          decoration-warning="state == 'progress'">
+                                        <field name="sequence" widget="handle"/>
+                                        <!-- v19.0.38.109.0 — config d'opération
+                                             (poste/kit/type/sous-ensemble) FIGÉE dès
+                                             que l'OF est confirmé : le routing ne se
+                                             modifie plus après confirmation (comme un
+                                             OF de fabrication). La souplesse reste via
+                                             Sauter / Lancer / Terminer (boutons). -->
+                                        <field name="workcenter_id"
+                                               readonly="parent.state != 'draft'"/>
+                                        <field name="kit_product_id" optional="show"
+                                               readonly="parent.state != 'draft'"/>
+                                        <field name="operation_type" optional="hide"
+                                               readonly="parent.state != 'draft'"/>
+                                        <field name="subassembly" optional="hide"
+                                               readonly="parent.state != 'draft'"/>
+                                        <field name="repair_lot_count" optional="show"/>
+                                        <!-- v19.0.38.106.0 — État READONLY : il est
+                                             piloté par les gates (Lancer/Terminer/
+                                             Pause/Sauter) + la séquence (équivalent
+                                             blocked_by du DAG mrp), jamais saisi à
+                                             la main. -->
+                                        <field name="state" readonly="1"/>
+                                        <field name="date_start" optional="hide"/>
+                                        <field name="date_finished" optional="hide"/>
+                                        <field name="control_session_id"
+                                               readonly="1" optional="show"/>
+                                        <field name="control_session_state"
+                                               column_invisible="1"/>
+                                        <field name="is_timer_running" column_invisible="1"/>
+                                        <!-- Chrono LIVE : ne tique que pendant
+                                             l'opération en cours (le widget natif
+                                             se remet à 0 une fois stoppé). -->
+                                        <field name="timer_start" string="Chrono"
+                                               widget="timer_start_field"
+                                               options="{'unit_amount_field': 'duration'}"
+                                               invisible="not is_timer_running"/>
+                                        <!-- v19.0.38.108.0 — Temps passé ACCUMULÉ
+                                             (minutes), toujours visible : persiste
+                                             après Terminer (le widget live, lui,
+                                             disparaît). Entre dans le costing
+                                             (× costs_hour du poste). -->
+                                        <field name="duration" string="Temps passé (min)"
+                                               readonly="1"/>
+                                        <button name="button_start"
+                                                string="Lancer" type="object"
+                                                icon="fa-play" class="btn btn-sm btn-success"
+                                                invisible="state in ('done','cancel','progress')"/>
+                                        <button name="button_start"
+                                                string="Reprendre" type="object"
+                                                icon="fa-play" class="btn btn-sm btn-success"
+                                                invisible="state != 'progress' or is_timer_running"/>
+                                        <button name="button_pause"
+                                                string="Pause" type="object"
+                                                icon="fa-pause" class="btn btn-sm btn-warning"
+                                                invisible="state != 'progress' or not is_timer_running"/>
+                                        <button name="button_finish"
+                                                string="Terminer" type="object"
+                                                icon="fa-stop" class="btn btn-sm btn-danger"
+                                                invisible="state != 'progress'"/>
+                                        <!-- v19.0.38.101.0 — bouton de RE-CONSULTATION
+                                             du CQ : visible uniquement une fois le
+                                             contrôle VALIDÉ. Avant, la saisie se fait
+                                             dans l'onglet « Contrôle qualité » (sans
+                                             clic). -->
+                                        <button name="action_open_control_session"
+                                                string="Voir le CQ" type="object"
+                                                icon="fa-clipboard-check" class="btn-link"
+                                                invisible="control_session_state != 'validated'"/>
+                                        <!-- v19.0.38.190.0 (Inc E — refonte zones) —
+                                             VERROU magasin : « Fournir la zone » transfère
+                                             les pièces du magasin vers la zone du poste,
+                                             débloquant l'opération (gate présence-en-zone).
+                                             Minimal sur l'OF ; carte dashboard magasinier
+                                             = Inc M. -->
+                                        <button name="action_magasin_supply_zone"
+                                                string="Fournir la zone (magasin)" type="object"
+                                                icon="fa-dolly" class="btn-link"
+                                                invisible="operation_type not in ('rectif','assembly') or state in ('done','cancel','progress')"/>
+                                        <button name="action_add_optional_parts"
+                                                string="Pièces optionnelles" type="object"
+                                                icon="fa-plus-circle" class="btn-link"
+                                                invisible="operation_type != 'rectif'"/>
+                                        <button name="action_skip_operation"
+                                                string="Sauter" type="object"
+                                                icon="fa-forward" class="btn-link"
+                                                invisible="state in ('done','cancel')"
+                                                confirm="Sauter (annuler) cette opération pour cet OF ?"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <!-- v19.0.38.92.0 — onglet « Mouvements » (stock.move
+                                 technique, bruit pour le magasinier) SUPPRIMÉ.
+                                 « Pièces (chariot) » devient « Composants » et
+                                 affiche le statut de chaque pièce. -->
+                            <page string="Composants" name="components">
+                                <!-- v19.0.38.127.0 — ARBRE REPLIABLE multiniveau
+                                     (façon worktree BOM) : sous-ensembles assemblés
+                                     + leurs feuilles, dépliables, avec la qté réelle
+                                     sur le chariot. Au départ : sous-ensemble à 0
+                                     (démonté), feuilles à N. Après assemblage :
+                                     sous-ensemble à 1, feuilles à 0. -->
+                                <field name="component_tree_data"
+                                       widget="engine_component_tree" nolabel="1"
+                                       class="w-100"/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <!-- ============================== SEARCH ============================ -->
+        <record id="view_engine_refurbish_order_search" model="ir.ui.view">
+            <field name="name">engine.refurbish.order.search</field>
+            <field name="model">engine.refurbish.order</field>
+            <field name="arch" type="xml">
+                <search string="OF reconditionnement">
+                    <field name="name"/>
+                    <field name="refurbished_product_id"/>
+                    <field name="lot_id"/>
+                    <field name="dossier_id"/>
+                    <filter name="draft" string="Brouillon"
+                            domain="[('state','=','draft')]"/>
+                    <filter name="in_progress" string="En cours"
+                            domain="[('state','in',('confirmed','in_progress'))]"/>
+                    <filter name="done" string="Terminés"
+                            domain="[('state','=','done')]"/>
+                    <group>
+                        <filter name="group_workflow" string="Type de flux"
+                                context="{'group_by':'workflow_type'}"/>
+                        <filter name="group_state" string="État"
+                                context="{'group_by':'state'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <!-- ============================== ACTION ============================ -->
+        <record id="action_engine_refurbish_order" model="ir.actions.act_window">
+            <field name="name">OF reconditionnement</field>
+            <field name="res_model">engine.refurbish.order</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_engine_refurbish_order_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Créez un OF de reconditionnement.
+                </p>
+                <p>
+                    Sous-système atelier parallèle : décompose un moteur en pièces
+                    sur un chariot (sans ordre de fabrication), puis ouvre le
+                    contrôle qualité de valorisation.
+                </p>
+            </field>
+        </record>
+
+        <!-- v19.0.38.18.0 — menu top-level « Reconditionnement (INC-1) » RETIRÉ
+             (scaffolding INC-1 hors structure). Réorganisation par besoin métier :
+             les OF de reconditionnement sont accessibles sous Magasin & Achats >
+             Stock & opérations > « Ordres de reconditionnement » (+ Tableau de
+             bord), comme avant. L'action action_engine_refurbish_order est
+             référencée depuis engine_navbar_v3_menus.xml. -->
+
+    </data>
+</odoo>

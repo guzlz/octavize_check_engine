@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!--
+      v19.0.33.0.109 (Augustin 2026-05-25) — UI config Process Usinage.
+      Permet à l'admin métier de mapper sub_assembly → modèle CQ Valo →
+      workcenter rectif par série moteur sans dev. Phase D
+      (_ensure_usinage_production v2) lit ces records pour créer les WO
+      ad hoc d'une MO USINAGE.
+    -->
+
+    <!-- List -->
+    <record id="view_engine_usinage_process_config_list" model="ir.ui.view">
+        <field name="name">engine.usinage.process.config.list</field>
+        <field name="model">engine.usinage.process.config</field>
+        <field name="arch" type="xml">
+            <list string="Process Usinage — Configurations">
+                <field name="name"/>
+                <field name="motor_serie_id"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" widget="boolean_toggle"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form -->
+    <record id="view_engine_usinage_process_config_form" model="ir.ui.view">
+        <field name="name">engine.usinage.process.config.form</field>
+        <field name="model">engine.usinage.process.config</field>
+        <field name="arch" type="xml">
+            <form string="Process Usinage — Configuration">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivé" bg_color="bg-danger"
+                            invisible="active"/>
+                    <group>
+                        <group>
+                            <field name="name"/>
+                            <field name="motor_serie_id" options="{'no_create': True}"/>
+                        </group>
+                        <group>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Lignes" name="lines">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="sub_assembly" required="1"/>
+                                    <field name="description"/>
+                                    <field name="cq_template_id"
+                                           options="{'no_create': True, 'no_quick_create': True}"
+                                           required="1"/>
+                                    <field name="rectif_workcenter_id"
+                                           options="{'no_create': True, 'no_quick_create': True}"
+                                           required="1"/>
+                                    <field name="category_ids" widget="many2many_tags"
+                                           options="{'no_create': True, 'no_quick_create': True}"/>
+                                    <field name="name_keywords"/>
+                                </list>
+                                <form>
+                                    <sheet>
+                                        <group>
+                                            <group>
+                                                <field name="sub_assembly" required="1"/>
+                                                <field name="description"/>
+                                            </group>
+                                            <group>
+                                                <field name="cq_template_id"
+                                                       options="{'no_create': True, 'no_quick_create': True}"
+                                                       required="1"/>
+                                                <field name="rectif_workcenter_id"
+                                                       options="{'no_create': True, 'no_quick_create': True}"
+                                                       required="1"/>
+                                            </group>
+                                        </group>
+                                        <group string="Matching pièce">
+                                            <field name="category_ids" widget="many2many_tags"
+                                                   options="{'no_create': True, 'no_quick_create': True}"/>
+                                            <field name="name_keywords"/>
+                                        </group>
+                                    </sheet>
+                                </form>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- Action -->
+    <record id="action_engine_usinage_process_config" model="ir.actions.act_window">
+        <field name="name">Process Usinage</field>
+        <field name="res_model">engine.usinage.process.config</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Configurez le process Usinage par série moteur.
+            </p>
+            <p>
+                Pour chaque série moteur (M97.01, M96, etc.) déclarez les
+                sous-ensembles que vous traitez (Bloc / Culasse / Vilebrequin /
+                Autre) en associant à chacun un modèle de CQ Valo et un
+                workcenter rectif.
+            </p>
+        </field>
+    </record>
+
+    <!-- v19.0.37.0.21 (2026-06-01) : reparenté sous Réglages > Atelier & process. -->
+    <menuitem id="menu_engine_usinage_process_config"
+              name="Process Usinage"
+              parent="menu_engine_config_atelier"
+              action="action_engine_usinage_process_config"
+              sequence="22"/>
+</odoo>

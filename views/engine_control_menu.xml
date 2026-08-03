@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v19.0.32.0.23 (2026-05-24) — REFONTE NAVBAR V3 : menu_engine_control
+             sous Réglages > « Contrôles qualité ».
+             v19.0.38.x — REMONTÉ en onglet top-level « Qualité » (le contrôle
+             qualité = cœur de métier CHECK ENGINE, mérite son onglet). Contenu
+             réel de l'onglet (3 entrées) :
+               • Types de contrôle  (engine_control_type_views.xml)
+               • Modèles de contrôle (ci-dessous)
+               • Historique CQ      (engine_navbar_v3_menus.xml)
+             (les « Catégories / Tolérances par moteur » d'une ancienne maquette
+             n'ont jamais été créés — commentaire corrigé.) -->
+
+        <!-- Qualité — gaté ADMIN seul (v2 retour Augustin : le CQ n'est plus un
+             rôle ; la saisie CQ se fait dans l'espace atelier du dashboard, cet
+             onglet = config des types/modèles de contrôle = admin). -->
+        <menuitem id="menu_engine_control"
+                  name="Qualité"
+                  parent="menu_engine_root"
+                  groups="group_role_admin"
+                  sequence="50"/>
+
+        <menuitem id="menu_engine_control_templates"
+                  name="Modèles de contrôle"
+                  parent="menu_engine_control"
+                  action="action_engine_control_template"
+                  sequence="10"/>
+
+    </data>
+</odoo>

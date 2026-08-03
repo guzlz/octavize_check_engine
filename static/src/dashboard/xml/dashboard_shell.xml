@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardShell">
+    <!-- v19.0.39.x — variables CSS des couleurs de flux (charte éditable) posées
+         sur la racine commune → héritées par tous les sous-dashboards pour les
+         bordures gauche de flux (.flow-*) des cartes d'OF / d'opération. -->
+    <div class="grev-dash-shell o_action" t-att-style="flowColorStyle">
+        <DashboardPrimarySidebar
+            activeSubDashboard="state.activeSubDashboard"
+            allowedIds="state.allowedSubs"
+            notifications="state.notifications.primary"
+            onSelect="selectSubDashboard"/>
+
+        <WithSearch t-props="withSearchProps" t-slot-scope="search">
+        <div t-attf-class="grev-dash-sub-wrapper accent-{{ state.activeSubDashboard }}">
+            <!-- v19.0.36.54.0 — SearchBar NATIVE GLOBALE, fixe tout en haut du
+                 dashboard (entre la navbar Odoo et le contenu). Une seule barre
+                 pour tout le dashboard. Le domaine filtre l'onglet actif
+                 (Commercial consomme search.domain ; les autres l'ignorent). -->
+            <div class="grev-dash-global-search">
+                <SearchBar/>
+            </div>
+
+            <!-- v3.11.2 (2026-05-08) : banner contextuel "Atelier > Section" — retours client. -->
+            <div class="grev-dash-context-banner">
+                <span class="grev-dash-context-root">CHECK ENGINE</span>
+                <i class="fa fa-angle-right grev-dash-context-sep" aria-hidden="true"/>
+                <span class="grev-dash-context-section" t-esc="activeSubLabel"/>
+            </div>
+            <t t-if="state.activeSubDashboard === 'commercial'">
+                <DashboardCommercial
+                    searchDomain="search.domain"
+                    notifications="childNotifications('commercial')"
+                    onMarkRead="markNotificationRead"/>
+            </t>
+            <!-- v3.11.6 : "planning" interception dans selectSubDashboard
+                 (doAction direct vers le Gantt natif par ressource). Pas de
+                 sub-composant monté ici. -->
+            <t t-if="state.activeSubDashboard === 'demontage'">
+                <DashboardDemontage
+                    notifications="childNotifications('demontage')"
+                    onMarkRead="markNotificationRead"/>
+            </t>
+            <t t-if="state.activeSubDashboard === 'magasin'">
+                <DashboardMagasin
+                    notifications="childNotifications('magasin')"
+                    onMarkRead="markNotificationRead"/>
+            </t>
+            <!-- v19.0.38.252.0 (Augustin) — notifications/onMarkRead passés à
+                 TOUS les sous-dashboards à pastilles : usinage / assemblage /
+                 logistique / r-prod ne marquaient jamais lu (badge collé). -->
+            <t t-if="state.activeSubDashboard === 'usinage'">
+                <DashboardUsinage
+                    notifications="childNotifications('usinage')"
+                    onMarkRead="markNotificationRead"/>
+            </t>
+            <t t-if="state.activeSubDashboard === 'assemblage'">
+                <DashboardAssemblage
+                    notifications="childNotifications('assemblage')"
+                    onMarkRead="markNotificationRead"/>
+            </t>
+            <t t-if="state.activeSubDashboard === 'logistique'">
+                <DashboardLogistique
+                    notifications="childNotifications('logistique')"
+                    onMarkRead="markNotificationRead"/>
+            </t>
+            <t t-if="state.activeSubDashboard === 'direction_production'">
+                <DashboardDirectionProduction
+                    notifications="childNotifications('direction_production')"
+                    onMarkRead="markNotificationRead"/>
+            </t>
+            <!-- v19.0.30.0.19 Sprint Costing E2E Phase 4 : sub-dashboard Rentabilité. -->
+            <t t-if="state.activeSubDashboard === 'rentabilite'">
+                <DashboardRentabilite/>
+            </t>
+            <t t-if="state.activeSubDashboard === 'direction'">
+                <DashboardDirection/>
+            </t>
+        </div>
+        </WithSearch>
+    </div>
+</t>
+
+</templates>

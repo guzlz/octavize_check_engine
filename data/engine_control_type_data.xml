@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v19.0.38.46.0 — noupdate="1" : les 7 types sont CRÉÉS à la 1ère install
+         (passage prod) puis appartiennent à l'admin. Les mises à niveau suivantes
+         ne réécrasent PLUS name/sequence/description/flags (les renommages /
+         réglages métier survivent). Un nouveau type (nouvel xmlid) s'installe
+         quand même en upgrade ; une correction voulue d'un type existant passera
+         par une migration dédiée. Les MODÈLES standard (structure/contrôles/
+         tolérances/photos) sont déjà noupdate-safe : seedés une seule fois si
+         vides via hooks._seed_standard_control, jamais écrasés. -->
+    <data noupdate="1">
+        <!-- v3.23-z (2026-05-15) : 7 phases standard.
+             Sequence drive l'ordre kanban / liste.
+             Code = identifiant technique utilisé en Python pour brancher
+             les comportements métier par phase.
+
+             v3.24-d (2026-05-15) : ajout trigger / gate / stabilots
+             remontés depuis engine.control.template. -->
+
+        <record id="control_type_valorisation" model="engine.control.type">
+            <field name="code">valorisation</field>
+            <field name="name">CQ Démontage / Valorisation</field>
+            <field name="sequence">10</field>
+            <field name="description">Ce contrôle vous permet de définir les étapes pivot pour le verdict des pièces au moment du démontage.</field>
+            <field name="verdict_on_lines" eval="True"/>
+        </record>
+
+        <record id="control_type_cq_post_sablage" model="engine.control.type">
+            <field name="code">cq_post_sablage</field>
+            <field name="name">CQ Post-Sablage</field>
+            <field name="sequence">20</field>
+            <field name="description">Ce contrôle qualité est réalisé post sablage pour vérifier un certain nombre de points qualité à définir. Il n'y a pas d'impact sur le stock.</field>
+        </record>
+
+        <record id="control_type_rectif_vilebrequin" model="engine.control.type">
+            <field name="code">rectif_vilebrequin</field>
+            <field name="name">CQ Rectification Vilebrequin</field>
+            <field name="sequence">30</field>
+            <field name="description">Pas de verdict sur les pièces. Ce contrôle sert à imprimer un rapport pour garder une trace des réparations faites sur une pièce de type vilebrequin.</field>
+        </record>
+
+        <record id="control_type_rectif_culasse" model="engine.control.type">
+            <field name="code">rectif_culasse</field>
+            <field name="name">CQ Rectification Culasse</field>
+            <field name="sequence">40</field>
+            <field name="description">Pas de verdict sur les pièces. Ce contrôle sert à imprimer un rapport pour garder une trace des réparations faites sur une pièce de type culasse.</field>
+        </record>
+
+        <record id="control_type_rectif_bloc" model="engine.control.type">
+            <field name="code">rectif_bloc</field>
+            <field name="name">CQ Rectification Bloc</field>
+            <field name="sequence">50</field>
+            <field name="description">Pas de verdict sur les pièces. Ce contrôle sert à imprimer un rapport pour garder une trace des réparations faites sur une pièce de type bloc moteur.</field>
+        </record>
+
+        <record id="control_type_cq_final" model="engine.control.type">
+            <field name="code">cq_final</field>
+            <field name="name">CQ Final</field>
+            <field name="sequence">60</field>
+            <field name="description">Contrôle qualité d'inspection post-montage du moteur. Pas d'impact sur le stock. Réalisé en fin de WO Fabrication (pas de poste de travail CQ dédié).</field>
+        </record>
+
+        <!-- v19.0.38.41.0 (2026-06-05) — type « Garantie » DROPPÉ.
+             Aucun vrai modèle, aucune référence runtime : la garantie est
+             portée par engine.warranty.tier + certificat M9, et le CQ du flux
+             GARANTIE réutilise valorisation/rectif/cq_final (= MATCHING).
+             Migration d'unlink : migrations/19.0.38.41.0/post-migrate.py. -->
+
+        <!-- v19.0.33.0.109 (Augustin 2026-05-25) — type CQ Valo USINAGE.
+             Pas de verdict matrice (le diagnostic USINAGE = mesures métro-
+             logiques qui chiffrent les opérations, pas une décision
+             keep/repair/replace cf engine.dossier.piece.state). Workflow
+             USINAGE refondu : 1 MO par engine.dossier.piece, le WO Valo
+             porte ce contrôle pour saisir les mesures. -->
+        <record id="control_type_cq_valo_usinage" model="engine.control.type">
+            <field name="code">cq_valo_usinage</field>
+            <field name="name">CQ Valorisation Usinage</field>
+            <field name="sequence">80</field>
+            <field name="description">Contrôle métrologique au début d'une opération d'usinage. Pas de verdict matrice. Saisie des mesures par pièce pour chiffrer les opérations de rectification.</field>
+            <field name="verdict_on_lines" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

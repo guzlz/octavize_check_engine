@@ -1,0 +1,441 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- ================================================================
+             v19.0.35.0.17 (2026-05-27) — NAVBAR V6 (menuitems avec action)
+             ================================================================
+             Tous les parents top-level + sous-parents intermédiaires sont
+             créés dans engine_motor_menu.xml (chargé en premier dans le
+             manifest). Ce fichier ajoute UNIQUEMENT les menuitems avec
+             action (les feuilles de l'arbre), ainsi que les actions custom
+             nécessaires (filtres natifs Odoo).
+             ================================================================ -->
+
+
+        <!-- ================================================================
+             ORDRES DE RECONDITIONNEMENT — top-level
+             ================================================================
+             v19.0.38.178 — d'abord retiré (split back-office) puis RESTAURÉ
+             (retour Augustin) : ce N'EST PAS un doublon du dashboard. Le
+             dashboard montre des CARTES par flux ; cette liste donne la vue
+             TABLEAU complète de TOUS les OF + la CRÉATION d'un OF de zéro
+             (bouton « Nouveau »). Accès direct juste après le Tableau de bord. -->
+        <menuitem id="menu_engine_magasin_mo"
+                  name="Ordres de reconditionnement"
+                  parent="menu_engine_root"
+                  action="action_engine_refurbish_order"
+                  sequence="10"/>
+
+
+        <!-- ================================================================
+             CATALOGUE (parent: menu_engine_referentiels, renommé « Catalogue »)
+             ================================================================
+             v19.0.38.x — 2 sections : « Moteurs » et « Pièces & nomenclatures ».
+             Les modèles de contrôle + l'historique CQ partent vers l'onglet
+             « Qualité » (menu_engine_control). -->
+        <menuitem id="menu_catalogue_moteurs"
+                  name="Moteurs"
+                  parent="menu_engine_referentiels"
+                  sequence="10"/>
+        <menuitem id="menu_catalogue_pieces"
+                  name="Pièces &amp; nomenclatures"
+                  parent="menu_engine_referentiels"
+                  sequence="20"/>
+
+        <!-- v19.0.38.75.0 (retour Augustin) — « Tous les produits » : catalogue
+             COMPLET sans filtre (moteurs, pièces, services, kits…), en tête de
+             l'onglet Catalogue. -->
+        <record id="action_engine_all_products" model="ir.actions.act_window">
+            <field name="name">Tous les produits</field>
+            <field name="res_model">product.template</field>
+            <field name="view_mode">kanban,list,form</field>
+        </record>
+        <menuitem id="menu_engine_all_products"
+                  name="Tous les produits"
+                  parent="menu_engine_referentiels"
+                  action="action_engine_all_products"
+                  sequence="5"/>
+
+        <!-- v19.0.38.x — Catalogue Moteurs en 3 NIVEAUX (retour Augustin) :
+             1) « Types moteur »   = product.template (la fiche mère, ex « Moteur M97.01 »)
+             2) « Modèles moteur » = product.product = les variantes (ex M97.01 EVO1 / EVO2)
+             3) « Moteurs connus » = stock.lot = les moteurs physiques (n° de série)
+             Les 3 filtrés sur le RÔLE catalogue (engine_catalog_role='moteur'),
+             pas sur un xmlid Porsche codé en dur → multi-marque sans code. -->
+
+        <!-- 1) Types moteur (product.template = fiche mère) -->
+        <record id="action_engine_catalogue_motor_templates" model="ir.actions.act_window">
+            <field name="name">Types moteur</field>
+            <field name="res_model">product.template</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[('engine_catalog_role', '=', 'moteur')]</field>
+        </record>
+        <menuitem id="menu_engine_ref_motor_template"
+                  name="Types moteur"
+                  parent="menu_catalogue_moteurs"
+                  action="action_engine_catalogue_motor_templates"
+                  sequence="10"/>
+
+        <!-- 2) Modèles moteur (product.product = variantes) — RÉINTRODUIT
+             v19.0.38.x (retour Augustin) après retrait v38.178 : ce n'est PAS un
+             doublon des « Types moteur ». Le type = la fiche mère ; le modèle =
+             la variante précise (Évolution EVO1/EVO2…) qui est LIÉE aux dossiers
+             et aux fiches moteur. Même filtre de rôle, niveau variante. -->
+        <record id="action_engine_catalogue_motor_variants" model="ir.actions.act_window">
+            <field name="name">Modèles moteur</field>
+            <field name="res_model">product.product</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[('engine_catalog_role', '=', 'moteur')]</field>
+        </record>
+        <menuitem id="menu_engine_ref_motor_variant"
+                  name="Modèles moteur"
+                  parent="menu_catalogue_moteurs"
+                  action="action_engine_catalogue_motor_variants"
+                  sequence="20"/>
+
+        <!-- 3) Moteurs connus (stock.lot = moteurs physiques, n° de série) -->
+        <menuitem id="menu_engine_ref_motors"
+                  name="Moteurs connus"
+                  parent="menu_catalogue_moteurs"
+                  action="action_engine_motor"
+                  sequence="30"/>
+
+        <!-- v19.0.38.81.0 — Catalogue pièces filtré sur le RÔLE (part + kit),
+             plus sur une liste de xmlids Porsche → multi-marque sans code. -->
+        <record id="action_engine_catalogue_pieces" model="ir.actions.act_window">
+            <field name="name">Catalogue pièces</field>
+            <field name="res_model">product.product</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('engine_catalog_role', 'in', ('piece', 'kit'))]</field>
+            <field name="context">{'group_by': ['categ_id']}</field>
+        </record>
+
+        <menuitem id="menu_engine_ref_pieces"
+                  name="Pièces"
+                  parent="menu_catalogue_pieces"
+                  action="action_engine_catalogue_pieces"
+                  sequence="10"/>
+
+        <menuitem id="menu_engine_ref_bom"
+                  name="Nomenclatures"
+                  parent="menu_catalogue_pieces"
+                  action="action_engine_bom_recipe"
+                  sequence="20"/>
+
+        <menuitem id="menu_engine_ref_history"
+                  name="Historique séries"
+                  parent="menu_catalogue_moteurs"
+                  action="action_engine_state_history"
+                  sequence="40"/>
+
+        <!-- v19.0.38.x — Historique des contrôles → onglet QUALITÉ
+             (menu_engine_control, remonté top-level). -->
+        <menuitem id="menu_engine_ref_control_history"
+                  name="Historique CQ"
+                  parent="menu_engine_control"
+                  action="action_engine_control_session_history"
+                  sequence="90"/>
+
+
+        <!-- ================================================================
+             COMMERCIAL (parent: menu_engine_navbar_commercial)
+             ================================================================
+             v19.0.38.x — « Contacts » montre TOUT le monde (clients +
+             fournisseurs + contacts), pas seulement les clients. domain ET
+             context vidés EXPLICITEMENT : la base avait gardé un
+             domain=[('customer_rank','>',0)] + default_customer_rank d'une
+             version antérieure (label « Contacts » mais contenu « Clients »
+             seul = trompeur). On force les deux à vide pour réaligner. -->
+        <record id="action_engine_commercial_customers" model="ir.actions.act_window">
+            <field name="name">Contacts</field>
+            <field name="res_model">res.partner</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[]</field>
+            <field name="context">{}</field>
+        </record>
+        <menuitem id="menu_engine_commercial_customers"
+                  name="Contacts"
+                  parent="menu_engine_navbar_commercial"
+                  action="action_engine_commercial_customers"
+                  sequence="10"/>
+
+        <record id="action_engine_commercial_sale_orders" model="ir.actions.act_window">
+            <field name="name">Devis &amp; Commandes</field>
+            <field name="res_model">sale.order</field>
+            <field name="view_mode">list,kanban,form,calendar,pivot,graph</field>
+            <field name="context">{}</field>
+        </record>
+        <menuitem id="menu_engine_commercial_sale"
+                  name="Devis &amp; Commandes"
+                  parent="menu_engine_navbar_commercial"
+                  action="action_engine_commercial_sale_orders"
+                  sequence="20"/>
+
+        <record id="action_engine_commercial_invoices" model="ir.actions.act_window">
+            <field name="name">Factures clients</field>
+            <field name="res_model">account.move</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('move_type', 'in', ['out_invoice', 'out_refund'])]</field>
+            <field name="context">{'default_move_type': 'out_invoice'}</field>
+        </record>
+        <menuitem id="menu_engine_commercial_invoices"
+                  name="Factures clients"
+                  parent="menu_engine_navbar_commercial"
+                  action="action_engine_commercial_invoices"
+                  sequence="30"/>
+
+        <!-- v19.0.35.0.28 (Augustin 2026-05-27) — Listes de prix dans
+             navbar Commercial. Action native product.product_pricelist_action2. -->
+        <menuitem id="menu_engine_commercial_pricelists"
+                  name="Listes de prix"
+                  parent="menu_engine_navbar_commercial"
+                  action="product.product_pricelist_action2"
+                  sequence="40"/>
+
+
+        <!-- ================================================================
+             ATELIER & PROCESS (parent: menu_engine_config_atelier)
+             ================================================================
+             v19.0.37.0.21 (2026-06-01) — reparenté depuis l'ancien onglet
+             top-level « Atelier » vers Réglages > « Atelier & process ».
+             Postes / Routings / Raisons blocage (config 10-19).
+             Chariots / Étapes scan / Process Usinage / Plans de process
+                repointés depuis leurs fichiers d'origine. -->
+        <menuitem id="menu_engine_atelier_workcenters"
+                  name="Postes de travail"
+                  parent="menu_engine_config_atelier"
+                  action="action_engine_workcenter"
+                  sequence="10"/>
+
+        <!-- v19.0.37.0.22 — « Opérations (routings) » (mrp.mrp_routing_action
+             natif) RETIRÉ : en single-OF les workorders sont créés depuis les
+             « Plans de process » (engine.process.template.step), PAS depuis les
+             routings natifs de BOM (les BOM moteur ont operation_ids=[]). Ce
+             menu natif inutile ressemblait à un doublon de « Plans de process »
+             et créait de la confusion. -->
+
+        <!-- v19.0.38.17.1 (drop mrp) : action/menu « Raisons de blocage »
+             (res_model mrp.workcenter.productivity.loss) RETIRÉS — modèle disparu
+             à l'uninstall mrp. À refaire sur engine.workcenter en F si besoin. -->
+
+
+        <!-- ================================================================
+             ACHATS & STOCK (parent: menu_engine_navbar_magasin)
+             ================================================================
+             v19.0.38.178 (split cockpit/back-office, retour Augustin) —
+             réorganisé en 3 sections : Achats (Marie) / Stock (vue de
+             référence) / Avancé (rare, debug, config). Le quotidien magasinier
+             (à ranger / mon stock / à fournir / réceptions) est porté par
+             l'onglet Magasin du DASHBOARD (Inc 5) — la navbar ne le double plus.
+             Décluttering : doublon « Stock » (quants) vs « État du stock »
+             supprimé (quants descendu en Avancé) ; label « chariots » retiré
+             (chariots droppés) ; section « Réapprovisionnement » fondue
+             (planificateur → Stock, règles → Avancé). -->
+
+        <!-- ▸ Achats — Marie pilote les achats pièces -->
+        <menuitem id="menu_engine_magasin_section_achats"
+                  name="Achats"
+                  parent="menu_engine_navbar_magasin"
+                  sequence="10"/>
+
+        <record id="action_engine_fournisseurs_rectifieurs" model="ir.actions.act_window">
+            <field name="name">Fournisseurs</field>
+            <field name="res_model">res.partner</field>
+            <field name="view_mode">kanban,list,form</field>
+            <field name="domain">[('supplier_rank', '>', 0)]</field>
+            <field name="context">{
+                'default_supplier_rank': 1,
+                'default_is_company': True,
+                'search_default_filter_supplier': 1,
+            }</field>
+        </record>
+        <menuitem id="menu_engine_magasin_partners"
+                  name="Fournisseurs"
+                  parent="menu_engine_magasin_section_achats"
+                  action="action_engine_fournisseurs_rectifieurs"
+                  sequence="10"/>
+
+        <!-- v19.0.38.240/246 (déclutter) — « RFQ » ET « Bons d'achat » RETIRÉS du
+             navbar : doublons de la vue native purchase.order déjà ENCASTRÉE en
+             plein dans le dashboard Magasin → onglet « Achats » (sub_magasin.js,
+             action purchase.purchase_rfq, domaine vide = toutes les commandes
+             fournisseur avec sélecteur de vues). « Bons d'achat » était en plus
+             un libellé impropre (terme métier = « commande fournisseur »). -->
+        <menuitem id="menu_engine_magasin_receipts"
+                  name="Réceptions"
+                  parent="menu_engine_magasin_section_achats"
+                  action="stock.action_picking_tree_incoming"
+                  sequence="40"/>
+
+        <record id="action_engine_achats_vendor_bills" model="ir.actions.act_window">
+            <field name="name">Factures fournisseur</field>
+            <field name="res_model">account.move</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('move_type', 'in', ['in_invoice', 'in_refund'])]</field>
+            <field name="context">{'default_move_type': 'in_invoice'}</field>
+        </record>
+        <menuitem id="menu_engine_magasin_vendor_bills"
+                  name="Factures fournisseur"
+                  parent="menu_engine_magasin_section_achats"
+                  action="action_engine_achats_vendor_bills"
+                  sequence="50"/>
+
+        <!-- ▸ Stock — vue de référence (l'opérationnel = dashboard Magasin) -->
+        <menuitem id="menu_engine_magasin_section_stock"
+                  name="Stock"
+                  parent="menu_engine_navbar_magasin"
+                  sequence="20"/>
+
+        <!-- « État du stock » = liste de TOUTES les pièces stockables + qté en
+             main (zéro inclus). Action définie dans engine_product_views.xml. -->
+        <menuitem id="menu_engine_magasin_stock_state"
+                  name="État du stock"
+                  parent="menu_engine_magasin_section_stock"
+                  action="action_engine_stock_state"
+                  sequence="10"/>
+
+        <menuitem id="menu_engine_magasin_transfers"
+                  name="Transferts"
+                  parent="menu_engine_magasin_section_stock"
+                  action="stock.action_picking_tree_internal"
+                  sequence="20"/>
+
+        <!-- v19.0.38.240 (déclutter) — « Planificateur » (orderpoint) RETIRÉ :
+             doublon du réassort déjà ENCASTRÉ dans le dashboard Direction prod
+             (sub_direction_production.js, stock.warehouse.orderpoint). -->
+        <menuitem id="menu_engine_magasin_inventory"
+                  name="Inventaire"
+                  parent="menu_engine_magasin_section_stock"
+                  action="stock.action_view_inventory_tree"
+                  sequence="40"/>
+
+        <!-- ▸ Avancé — rare / debug / config (hors quotidien) -->
+        <menuitem id="menu_engine_magasin_section_suivi"
+                  name="Avancé"
+                  parent="menu_engine_navbar_magasin"
+                  sequence="30"/>
+
+        <!-- v19.0.38.240 (déclutter) — « Par emplacement » (stock.quant) RETIRÉ :
+             doublon de la liste stock.quant déjà ENCASTRÉE en plein dans le
+             dashboard Magasin → « Mon stock » (sub_magasin.js monStockViewProps,
+             vue liste + recherche native, regroupement Détenteur/Emplacement). -->
+        <menuitem id="menu_engine_magasin_moves"
+                  name="Mouvements"
+                  parent="menu_engine_magasin_section_suivi"
+                  action="stock.stock_move_action"
+                  sequence="20"/>
+
+        <!-- v19.0.38.240 (fix) — « Rebut » pointait sur stock.action_scrap qui,
+             en Odoo 19, n'est PAS une liste mais une action SERVEUR contextuelle
+             liée à stock.picking (`if records: action = records.button_scrap()`).
+             Lancée depuis un menu (aucun record sélectionné), elle ne retourne
+             aucune action → le clic n'ouvrait rien. Le bon xmlid pour la liste
+             des ordres de rebut est stock.action_stock_scrap (modèle stock.scrap). -->
+        <menuitem id="menu_engine_magasin_scrap"
+                  name="Rebut"
+                  parent="menu_engine_magasin_section_suivi"
+                  action="stock.action_stock_scrap"
+                  sequence="30"/>
+
+        <menuitem id="menu_engine_magasin_lots"
+                  name="Lots / séries"
+                  parent="menu_engine_magasin_section_suivi"
+                  action="stock.action_production_lot_form"
+                  sequence="40"/>
+
+        <menuitem id="menu_engine_magasin_packages"
+                  name="Colis"
+                  parent="menu_engine_magasin_section_suivi"
+                  action="stock.action_package_view"
+                  sequence="50"/>
+
+        <menuitem id="menu_engine_magasin_locations"
+                  name="Emplacements"
+                  parent="menu_engine_magasin_section_suivi"
+                  action="stock.action_location_form"
+                  sequence="60"/>
+
+        <!-- v19.0.38.240 (déclutter) — « Règles réappro » (orderpoint) RETIRÉ :
+             même modèle que « Planificateur » ci-dessus, déjà piloté depuis le
+             dashboard Direction prod (réassort). -->
+        <menuitem id="menu_engine_magasin_supplierinfo"
+                  name="Tarifs fournisseurs"
+                  parent="menu_engine_magasin_section_suivi"
+                  action="product.product_supplierinfo_type_action"
+                  sequence="80"/>
+
+
+        <!-- ================================================================
+             RÉGLAGES — feuilles (parents créés dans engine_motor_menu.xml)
+             ================================================================ -->
+
+        <!-- Entrepôt & flux (parent: menu_engine_config_warehouse) -->
+        <menuitem id="menu_engine_config_warehouses"
+                  name="Entrepôts"
+                  parent="menu_engine_config_warehouse"
+                  action="stock.action_warehouse_form"
+                  sequence="10"/>
+
+        <menuitem id="menu_engine_config_picking_types"
+                  name="Types d'opération"
+                  parent="menu_engine_config_warehouse"
+                  action="stock.action_picking_type_list"
+                  sequence="20"/>
+
+        <menuitem id="menu_engine_config_putaway"
+                  name="Stratégies de rangement"
+                  parent="menu_engine_config_warehouse"
+                  action="stock.action_putaway_tree"
+                  sequence="30"/>
+
+        <menuitem id="menu_engine_config_storage_categ"
+                  name="Catégories de stockage"
+                  parent="menu_engine_config_warehouse"
+                  action="stock.action_storage_category"
+                  sequence="40"/>
+
+        <!-- Catalogue (parent: menu_engine_config_catalogue) -->
+        <menuitem id="menu_engine_config_product_categ"
+                  name="Catégories produits"
+                  parent="menu_engine_config_catalogue"
+                  action="product.product_category_action_form"
+                  sequence="10"/>
+
+        <menuitem id="menu_engine_config_attributes"
+                  name="Attributs &amp; valeurs"
+                  parent="menu_engine_config_catalogue"
+                  action="product.attribute_action"
+                  sequence="20"/>
+
+        <menuitem id="menu_engine_config_uom"
+                  name="Unités de mesure"
+                  parent="menu_engine_config_catalogue"
+                  action="uom.product_uom_form_action"
+                  sequence="30"/>
+
+        <!-- v6 (2026-05-27) — DROP "Conditionnements" : product.packaging
+             n'existe plus en Odoo 19 (fusionné dans uom.uom — un UoM peut
+             servir de conditionnement, ratio sur l'unité de base). Les
+             "Unités de mesure" ci-dessus couvrent ce besoin. -->
+
+        <!-- Activités & étiquettes (parent: menu_engine_config_activities) -->
+        <menuitem id="menu_engine_config_activity_types"
+                  name="Types d'activités"
+                  parent="menu_engine_config_activities"
+                  action="mail.mail_activity_type_action"
+                  sequence="10"/>
+
+        <menuitem id="menu_engine_config_partner_categ"
+                  name="Étiquettes clients/fournisseurs"
+                  parent="menu_engine_config_activities"
+                  action="base.action_partner_category_form"
+                  sequence="20"/>
+
+        <menuitem id="menu_engine_config_product_tags"
+                  name="Étiquettes produits"
+                  parent="menu_engine_config_activities"
+                  action="product.product_tag_action"
+                  sequence="30"/>
+
+    </data>
+</odoo>

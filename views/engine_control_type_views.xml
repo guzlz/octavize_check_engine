@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v3.24-b (2026-05-15) : admin du modèle engine.control.type.
+             Permet à l'admin de :
+              - réordonner les types via sequence (drive ordre kanban templates)
+              - éditer label, description, code
+              - cocher/décocher 'verdict_on_lines' (drive comportement
+                métier : diagnostic vs rapport rectif). -->
+
+        <record id="view_engine_control_type_list" model="ir.ui.view">
+            <field name="name">engine.control.type.list</field>
+            <field name="model">engine.control.type</field>
+            <field name="arch" type="xml">
+                <!-- v3.24-g (2026-05-15) : list réduite à sequence + name
+                     uniquement. Toute la config (code, verdict, comportement,
+                     workcenter, description) se voit dans la form. -->
+                <list>
+                    <field name="sequence" widget="handle"/>
+                    <field name="name"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_engine_control_type_form" model="ir.ui.view">
+            <field name="name">engine.control.type.form</field>
+            <field name="model">engine.control.type</field>
+            <field name="arch" type="xml">
+                <form>
+                    <!-- v3.24-e (2026-05-15) : header avec bouton Archiver/
+                         Désarchiver (action toggle_active native Odoo) +
+                         ribbon "Archivé" quand active=False. Le checkbox
+                         active a été retiré du group Identité — un statut,
+                         pas un bouton dans le form. -->
+                    <header>
+                        <!-- v3.24-o : bouton Archiver caché sur les types
+                             standard (is_seeded). Seuls les types ajoutés
+                             par l'admin sont archivables. -->
+                        <button name="toggle_active" type="object"
+                                string="Archiver" class="btn-secondary"
+                                invisible="not active or is_seeded"
+                                confirm="Archiver ce type de contrôle ? Les templates qui le ciblent ne pourront plus matcher de nouvelles sessions."/>
+                        <button name="toggle_active" type="object"
+                                string="Désarchiver" class="btn-primary"
+                                invisible="active"/>
+                    </header>
+                    <sheet>
+                        <widget name="web_ribbon" title="Archivé"
+                                bg_color="text-bg-danger"
+                                invisible="active"/>
+                        <widget name="web_ribbon" title="Type standard"
+                                bg_color="text-bg-info"
+                                invisible="not is_seeded"/>
+                        <field name="active" invisible="1"/>
+                        <field name="is_seeded" invisible="1"/>
+                        <div class="oe_title">
+                            <label for="name"/>
+                            <h1><field name="name" placeholder="ex: Démontage / Valorisation"/></h1>
+                        </div>
+                        <group>
+                            <group string="Identité">
+                                <!-- v3.24-o : code readonly sur les types
+                                     standard (is_seeded). Modifiable seulement
+                                     pour les types ajoutés par l'admin. -->
+                                <field name="code" placeholder="valorisation"
+                                       readonly="is_seeded"/>
+                                <field name="sequence"/>
+                            </group>
+                            <group string="Mode métier">
+                                <field name="verdict_on_lines"/>
+                                <field name="repair_service_product_id"
+                                       options="{'no_create': True}"
+                                       invisible="code != 'valorisation'"
+                                       help="Service facturé une ligne par pièce à réparer à la validation (« Rectification {pièce} »)."/>
+                            </group>
+                        </group>
+                        <separator string="Structure du contrôle standard"/>
+                        <field name="standard_template_id" invisible="1"/>
+                        <div class="text-muted mb-2">
+                            Définissez ici les sections, contrôles et tolérances de ce type.
+                            Cette structure est recopiée automatiquement à la création de tout
+                            nouveau modèle de contrôle de ce type — l'opérateur n'a plus qu'à
+                            renseigner les pièces du moteur.
+                        </div>
+                        <widget name="engine_control_template_structure"/>
+                        <separator string="Description"/>
+                        <field name="description" nolabel="1"
+                               placeholder="Description fonctionnelle de ce type de contrôle..."/>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_engine_control_type" model="ir.actions.act_window">
+            <field name="name">Réglage type de contrôles qualité</field>
+            <field name="res_model">engine.control.type</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Configurer les types de contrôle qualité
+                </p>
+                <p>
+                    Chaque type de contrôle peut avoir un comportement métier
+                    différent : verdict sur pièces, rapport de réparation, CQ
+                    final, etc. La <strong>séquence</strong> drive l'ordre
+                    d'affichage dans la kanban des modèles de contrôle.
+                </p>
+            </field>
+        </record>
+
+        <!-- Menu sous CHECK ENGINE > Contrôles qualité (cohérent avec
+             Modèles de contrôle / Contrôles en cours / Historique). -->
+        <!-- v6 (2026-05-27) : renommé "Types de contrôle" (plus court, plus
+             clair) et passé en sequence 5 pour apparaître avant "Modèles de
+             contrôle" (seq 10). -->
+        <menuitem id="menu_engine_control_type"
+                  name="Types de contrôle"
+                  parent="menu_engine_control"
+                  action="action_engine_control_type"
+                  sequence="5"/>
+    </data>
+</odoo>

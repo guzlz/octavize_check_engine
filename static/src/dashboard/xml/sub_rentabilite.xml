@@ -1,0 +1,249 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardRentabilite">
+    <div class="grev-dash-sub grev-dash-sub-rentabilite">
+
+        <header class="grev-dash-sub-header">
+            <div class="grev-dash-sub-header-title">
+                <i class="fa fa-line-chart" aria-hidden="true"/>
+                <h2>Rentabilité</h2>
+            </div>
+            <p class="grev-dash-sub-header-subtitle text-muted">
+                Coût et marge par moteur reconditionné (livrés + en cours d'atelier) — directeur de production et direction générale.
+            </p>
+        </header>
+
+        <SmartFilterBar
+            chips="periodChips"
+            activeChip="state.period"
+            onChipChange.bind="onPeriodChange"/>
+
+        <t t-if="typeOfChips.length">
+            <div class="grev-renta-secondary-filters">
+                <span class="grev-renta-filter-label me-2">Type d'OF :</span>
+                <div class="grev-filter-bar-chips">
+                    <t t-foreach="typeOfChips" t-as="chip" t-key="chip.id">
+                        <button type="button"
+                                t-attf-class="grev-filter-chip {{ state.typeOf === chip.id ? 'active' : '' }}"
+                                t-on-click="() => this.onTypeOfChange(chip.id)">
+                            <t t-esc="chip.label"/>
+                        </button>
+                    </t>
+                    <t t-if="state.typeOf">
+                        <button type="button" class="grev-filter-chip grev-filter-chip-clear"
+                                t-on-click="() => this.onTypeOfChange('')">
+                            <i class="fa fa-times me-1"/>Effacer
+                        </button>
+                    </t>
+                </div>
+            </div>
+        </t>
+
+        <t t-if="state.loading and !state.data">
+            <div class="grev-dash-loading text-muted py-4 text-center">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                <span class="ms-2">Chargement...</span>
+            </div>
+        </t>
+
+        <t t-if="!state.loading and state.error">
+            <div class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"/>
+                <span t-esc="state.error"/>
+            </div>
+        </t>
+
+        <t t-if="state.data">
+            <!-- KPIs Dir Gen : count, CA, coût total, marge totale, marge moyenne -->
+            <div class="grev-stat-card-grid">
+                <StatCard icon="'fa-cog'"
+                          label="'Moteurs (livrés + en cours)'"
+                          value="kpis.count or 0"
+                          signal="'neutral'"/>
+                <StatCard icon="'fa-shopping-cart'"
+                          label="'CA facturé'"
+                          value="fmtMoney(kpis.invoiced_amount)"
+                          signal="'good'"/>
+                <StatCard icon="'fa-cubes'"
+                          label="'Coût matières'"
+                          value="fmtMoney(kpis.material_cost)"
+                          signal="'neutral'"/>
+                <StatCard icon="'fa-users'"
+                          label="'Coût main d&#x2019;œuvre'"
+                          value="fmtMoney(kpis.labor_cost)"
+                          signal="'neutral'"/>
+                <StatCard icon="'fa-euro'"
+                          label="'Coût total'"
+                          value="fmtMoney(kpis.total_cost)"
+                          signal="'warning'"/>
+                <StatCard icon="'fa-balance-scale'"
+                          label="'Marge totale'"
+                          value="fmtMoney(kpis.margin)"
+                          signal="marginSignal(kpis.margin)"/>
+                <StatCard icon="'fa-percent'"
+                          label="'Marge moyenne (par moteur)'"
+                          value="fmtMoney(kpis.avg_margin)"
+                          hint="fmtPct(kpis.avg_margin_pct)"
+                          signal="marginSignal(kpis.avg_margin)"/>
+            </div>
+
+            <!-- v19.0.38.117.0 — Coût moyen par type de flux (comparaison
+                 transversale, indépendante du filtre Type d'OF ci-dessus). -->
+            <SectionHeader title="'Coût moyen par type de flux'"
+                           icon="'fa-sitemap'"
+                           subtitle="'Moyenne par moteur sur la période (livrés + en cours) — comparaison Matching / ES / Usinage / Garantie'"/>
+            <div class="grev-renta-table-wrap grev-renta-flow-wrap">
+                <table class="table table-sm grev-renta-table grev-renta-flow-table">
+                    <thead>
+                        <tr>
+                            <th>Flux</th>
+                            <th class="text-center">Moteurs</th>
+                            <th class="text-end">Coût moy. matières</th>
+                            <th class="text-end">Coût moy. MO</th>
+                            <th class="text-end">Coût moy. total</th>
+                            <th class="text-end">CA moyen</th>
+                            <th class="text-end">Marge moyenne</th>
+                            <th class="text-end">Marge %</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-foreach="byFlow" t-as="flow" t-key="flow.code">
+                            <tr t-att-class="flow.count ? '' : 'grev-renta-flow-empty text-muted'">
+                                <td>
+                                    <span t-attf-class="badge type-{{ (flow.code or '').toLowerCase() }}"
+                                          t-esc="flow.label"/>
+                                </td>
+                                <td class="text-center">
+                                    <strong t-esc="flow.count"/>
+                                    <span class="text-muted small" t-if="flow.delivered">
+                                        (<t t-esc="flow.delivered"/> livré<t t-if="flow.delivered > 1">s</t>)
+                                    </span>
+                                </td>
+                                <td class="text-end" t-esc="fmtMoney(flow.avg_material)"/>
+                                <td class="text-end" t-esc="fmtMoney(flow.avg_labor)"/>
+                                <td class="text-end">
+                                    <strong t-esc="fmtMoney(flow.avg_total)"/>
+                                </td>
+                                <td class="text-end" t-esc="fmtMoney(flow.avg_invoiced)"/>
+                                <td t-attf-class="text-end {{ flow.avg_margin &gt; 0 ? 'text-success' : (flow.avg_margin &lt; 0 ? 'text-danger' : '') }}">
+                                    <strong t-esc="fmtMoney(flow.avg_margin)"/>
+                                </td>
+                                <td t-attf-class="text-end {{ flow.margin_pct &gt; 0 ? 'text-success' : (flow.margin_pct &lt; 0 ? 'text-danger' : '') }}"
+                                    t-esc="fmtPct(flow.margin_pct)"/>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- v19.0.38.118.0 — Top 5 SÉRIES MOTEUR les plus rentables
+                 (agrégé par série, pas par dossier). -->
+            <SectionHeader title="'Top 5 — séries moteur les plus rentables'"
+                           icon="'fa-trophy'"
+                           subtitle="'Marge € cumulée par série sur la période (livrés + en cours)'"/>
+            <t t-if="!topSeries.length">
+                <EmptyState icon="'fa-trophy'"
+                            title="'Pas encore de donnée par série'"
+                            message="'Les séries apparaîtront dès que des moteurs auront un CA et un coût sur la période.'"/>
+            </t>
+            <div t-if="topSeries.length" class="grev-renta-tops grev-renta-tops-best">
+                <t t-foreach="topSeries" t-as="serie" t-key="serie.id">
+                    <article class="grev-renta-top-card best grev-renta-serie-card">
+                        <div class="grev-renta-serie-rank">
+                            #<t t-esc="serie_index + 1"/>
+                        </div>
+                        <div class="grev-renta-serie-body">
+                            <div class="grev-renta-top-head">
+                                <strong t-esc="serie.name or '—'"/>
+                                <span class="text-muted small">
+                                    <t t-esc="serie.count"/> moteur<t t-if="serie.count > 1">s</t>
+                                </span>
+                            </div>
+                            <div class="grev-renta-serie-metrics text-muted">
+                                <span>Coût moy. <strong t-esc="fmtMoney(serie.avg_cost)"/></span>
+                                <span class="ms-3">Marge moy. <strong t-esc="fmtMoney(serie.avg_margin)"/></span>
+                            </div>
+                            <div class="grev-renta-top-footer">
+                                <span class="grev-renta-margin-amount text-success">
+                                    <i class="fa fa-arrow-up me-1"/>
+                                    <t t-esc="fmtMoney(serie.margin)"/>
+                                </span>
+                                <span class="grev-renta-margin-pct text-muted ms-2">
+                                    (<t t-esc="fmtPct(serie.margin_pct)"/>)
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                </t>
+            </div>
+
+            <!-- Liste complète des moteurs (livrés + en cours) -->
+            <SectionHeader title="'Détail moteurs (livrés + en cours)'"
+                           icon="'fa-list'"
+                           count="rows.length"
+                           subtitle="'Click sur une ligne pour ouvrir la fiche dossier'"/>
+
+            <t t-if="!rows.length">
+                <EmptyState icon="'fa-inbox'"
+                            title="'Aucun moteur sur la période'"
+                            message="'Ajuster la période ou le type d&#x2019;OF pour voir des données.'"/>
+            </t>
+
+            <t t-if="rows.length">
+                <div class="grev-renta-table-wrap">
+                    <table class="table table-sm table-hover grev-renta-table">
+                        <thead>
+                            <tr>
+                                <th>Moteur (n° série)</th>
+                                <th>Dossier</th>
+                                <th>Type</th>
+                                <th>Série</th>
+                                <th>Client</th>
+                                <th>Livré le</th>
+                                <th class="text-end">Matières</th>
+                                <th class="text-end">MO</th>
+                                <th class="text-end">Coût total</th>
+                                <th class="text-end">CA</th>
+                                <th class="text-end">Marge</th>
+                                <th class="text-end">Marge %</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="rows" t-as="row" t-key="row.id">
+                                <tr t-on-click="() => this.openDossier(row)"
+                                    class="grev-renta-row"
+                                    style="cursor:pointer">
+                                    <td>
+                                        <strong t-esc="row.lot_name or '—'"/>
+                                    </td>
+                                    <td t-esc="row.ref or row.name or '—'"/>
+                                    <td>
+                                        <span t-attf-class="badge type-{{ (row.type_OF or '').toLowerCase() }}"
+                                              t-esc="row.type_OF"/>
+                                    </td>
+                                    <td t-esc="row.motor_serie_name or '—'"/>
+                                    <td t-esc="row.partner_name or '—'"/>
+                                    <td t-esc="row.date_delivery or '—'"/>
+                                    <td class="text-end" t-esc="fmtMoney(row.material_cost)"/>
+                                    <td class="text-end" t-esc="fmtMoney(row.labor_cost)"/>
+                                    <td class="text-end">
+                                        <strong t-esc="fmtMoney(row.total_cost)"/>
+                                    </td>
+                                    <td class="text-end" t-esc="fmtMoney(row.invoiced_amount)"/>
+                                    <td t-attf-class="text-end {{ row.margin &gt; 0 ? 'text-success' : (row.margin &lt; 0 ? 'text-danger' : '') }}">
+                                        <strong t-esc="fmtMoney(row.margin)"/>
+                                    </td>
+                                    <td t-attf-class="text-end {{ row.margin_pct &gt; 0 ? 'text-success' : (row.margin_pct &lt; 0 ? 'text-danger' : '') }}"
+                                        t-esc="fmtPct(row.margin_pct)"/>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </div>
+            </t>
+        </t>
+    </div>
+</t>
+
+</templates>

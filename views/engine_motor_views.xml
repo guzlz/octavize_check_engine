@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!-- v3.27.11.18 : engine.motor → stock.lot (fusion). Vues custom
+             pour les moteurs basées sur stock.lot. Filtre métier :
+             motor_model_id renseigné = lot moteur. -->
+
+        <record id="view_engine_motor_list" model="ir.ui.view">
+            <field name="name">stock.lot.engine.list</field>
+            <field name="model">stock.lot</field>
+            <field name="arch" type="xml">
+                <list string="Moteurs">
+                    <field name="name" string="N° série fabriquant (VIN)"/>
+                    <field name="motor_model_id"/>
+                    <field name="company_id" invisible="1"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- v19.0.30.0.11 (2026-05-21) : list view dédiée pour le popup de
+             sélection des pièces à rectifier. Affiche product_id (nom de
+             la pièce) + N° série + repair_state, pour que l'opérateur
+             reconnaisse la pièce sans avoir à mémoriser le N° série. -->
+        <record id="view_stock_lot_for_rectif_list" model="ir.ui.view">
+            <field name="name">stock.lot.for.rectif.list</field>
+            <field name="model">stock.lot</field>
+            <field name="arch" type="xml">
+                <list string="Pièces à rectifier" create="0">
+                    <field name="product_id" string="Pièce"/>
+                    <field name="name" string="N° série"/>
+                    <field name="repair_state" widget="badge"
+                           decoration-warning="repair_state == 'to_repair'"
+                           decoration-success="repair_state == 'repaired'"
+                           decoration-info="repair_state == 'in_repair'"
+                           decoration-muted="repair_state in ('to_keep', 'to_scrap', 'replaced', 'none')"/>
+                    <field name="engine_verdict_summary" string="Verdict CQ" optional="show"/>
+                </list>
+            </field>
+        </record>
+
+        <!-- v19.0.38.116.0 — La list view stock.lot "Coût moteur" (v30) a
+             été supprimée : elle ne montrait que les pièces sérialisées,
+             sans prix et sans lien avec la valeur du smart button. Le smart
+             button ouvre désormais view_engine_dossier_valuation_popup
+             (Pièces achetées + Main d'œuvre cohérents). -->
+
+        <record id="view_engine_motor_form" model="ir.ui.view">
+            <field name="name">stock.lot.engine.form</field>
+            <field name="model">stock.lot</field>
+            <field name="arch" type="xml">
+                <form string="Fiche moteur">
+                    <header>
+                        <field name="can_create_reception_picking" invisible="1"/>
+                        <button invisible="not can_create_reception_picking"
+                                string="Réceptionner" name="action_create_reception_picking"
+                                type="object" class="btn-primary"/>
+                        <button string="Imprimer le QR Code"
+                                name="action_print_qr_code"
+                                type="object"
+                                class="btn-secondary"
+                                invisible="not name"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_documents" type="object"
+                                    class="oe_stat_button" icon="fa-folder-open-o">
+                                <field name="document_count" widget="statinfo"
+                                       string="Documents"/>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <h1><field name="name" string="N° série fabriquant"/></h1>
+                        </div>
+                        <group>
+                            <group string="Identification">
+                                <field name="client_id" readonly="1"/>
+                                <field name="date_first_reception" readonly="1"
+                                       widget="datetime"
+                                       string="Réception le"/>
+                                <field name="motor_category" invisible="1"/>
+                                <field name="motor_serie_id"
+                                       options="{'no_create': True}"/>
+                                <field name="motor_model_domain" invisible="1"/>
+                                <field name="motor_model_id"
+                                       domain="motor_model_domain"
+                                       options="{'no_create': True}"/>
+                                <field name="product_id"/>
+                                <field name="reception_report_id" invisible="1"/>
+                                <field name="company_id" invisible="1"/>
+                            </group>
+                            <group string="QR Code">
+                                <field name="image_1920" widget="image" nolabel="1"
+                                       invisible="not name"
+                                       readonly="1"
+                                       style="max-width:200px;width:100%"
+                                       options="{'preview_image': 'image_512'}"/>
+                                <button name="action_regenerate_qr_image" type="object"
+                                        string="Générer QR code"
+                                        icon="fa-qrcode"
+                                        class="btn-link"
+                                        invisible="not name or image_1920"/>
+                            </group>
+                        </group>
+
+                        <notebook>
+                            <page string="État à la réception" name="reception_state">
+                                <group>
+                                    <group string="Photos de réception">
+                                        <field name="reception_photo" widget="image"
+                                               nolabel="1"
+                                               style="max-width:220px;width:100%;cursor:pointer"
+                                               readonly="1"
+                                               invisible="not reception_photo"
+                                               options="{'zoom': true, 'preview_image': 'reception_photo'}"/>
+                                        <field name="reception_photo_2" widget="image"
+                                               nolabel="1"
+                                               style="max-width:220px;width:100%;cursor:pointer"
+                                               readonly="1"
+                                               invisible="not reception_photo_2"
+                                               options="{'zoom': true, 'preview_image': 'reception_photo_2'}"/>
+                                        <field name="reception_photo_3" widget="image"
+                                               nolabel="1"
+                                               style="max-width:220px;width:100%;cursor:pointer"
+                                               readonly="1"
+                                               invisible="not reception_photo_3"
+                                               options="{'zoom': true, 'preview_image': 'reception_photo_3'}"/>
+                                    </group>
+                                    <group string="Observations">
+                                        <field name="reception_visual_state" readonly="1"
+                                               nolabel="1"
+                                               placeholder="Aucun état visuel enregistré"/>
+                                        <separator string="Accessoires présents"/>
+                                        <field name="reception_accessories" readonly="1"
+                                               nolabel="1"
+                                               placeholder="Aucun accessoire enregistré"/>
+                                    </group>
+                                </group>
+                                <separator string="Historique des réceptions"/>
+                                <field name="reception_picking_ids">
+                                    <list create="false" edit="false">
+                                        <field name="name"/>
+                                        <field name="scheduled_date" string="Date"/>
+                                        <field name="state" string="Statut"/>
+                                        <field name="visual_state" string="État visuel"/>
+                                        <field name="accessories" string="Accessoires"/>
+                                    </list>
+                                </field>
+                            </page>
+
+                            <page string="Historique d'état" name="state_history"
+                                  invisible="not name">
+                                <field name="state_history_ids" readonly="1">
+                                    <list>
+                                        <field name="scan_date"/>
+                                        <field name="old_state"/>
+                                        <field name="new_state"/>
+                                        <field name="user_id"/>
+                                        <field name="poste_id"/>
+                                        <field name="barcode_scanned"/>
+                                    </list>
+                                </field>
+                            </page>
+                        </notebook>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_engine_motor_kanban" model="ir.ui.view">
+            <field name="name">stock.lot.engine.kanban</field>
+            <field name="model">stock.lot</field>
+            <field name="arch" type="xml">
+                <kanban>
+                    <field name="name"/>
+                    <field name="motor_model_id"/>
+                    <field name="client_id"/>
+                    <templates>
+                        <t t-name="card">
+                            <div class="oe_kanban_details">
+                                <strong>
+                                    <field name="name"/>
+                                </strong>
+                                <div t-if="record.motor_model_id.value">
+                                    <field name="motor_model_id"/>
+                                </div>
+                                <div t-if="record.client_id.value" class="text-muted">
+                                    <field name="client_id"/>
+                                </div>
+                            </div>
+                        </t>
+                    </templates>
+                </kanban>
+            </field>
+        </record>
+
+        <record id="view_engine_motor_search" model="ir.ui.view">
+            <field name="name">stock.lot.engine.search</field>
+            <field name="model">stock.lot</field>
+            <field name="arch" type="xml">
+                <search string="Moteurs">
+                    <field name="name"/>
+                    <field name="motor_model_id"/>
+                    <field name="client_id"/>
+                    <filter string="Moteurs" name="motors_only"
+                            domain="[('motor_model_id', '!=', False)]"/>
+                    <filter string="Active" name="active_motors"
+                            domain="[('dossier_ids.state', 'not in', ('archive', 'refuse'))]"/>
+                    <separator/>
+                    <group>
+                        <filter string="Modèle moteur" name="group_by_model" context="{'group_by': 'motor_model_id'}"/>
+                        <filter string="Client" name="group_by_client" context="{'group_by': 'client_id'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_engine_motor" model="ir.actions.act_window">
+            <field name="name">Moteurs</field>
+            <field name="res_model">stock.lot</field>
+            <field name="view_mode">list,kanban,form</field>
+            <field name="domain">[('motor_model_id', '!=', False)]</field>
+            <field name="context">{'search_default_motors_only': 1}</field>
+            <field name="search_view_id" ref="octavize_check_engine.view_engine_motor_search"/>
+        </record>
+
+        <!-- v19.0.38.170.0 — Traçabilité verdict CQ par pièce.
+             Hérite la form NATIVE stock.lot (view_production_lot_form) : les
+             lots de PIÈCES sériées (culasse, bloc, vilo…) s'ouvrent sur cette
+             form (pas la form moteur custom, réservée aux lots moteur). Au
+             scan/ouverture d'une grosse pièce, on voit son verdict CQ + le
+             pourquoi (mesures, tolérances, override). Groupe visible
+             uniquement quand un snapshot a été figé. -->
+        <record id="view_stock_lot_form_engine_verdict" model="ir.ui.view">
+            <field name="name">stock.lot.form.engine.verdict</field>
+            <field name="model">stock.lot</field>
+            <field name="inherit_id" ref="stock.view_production_lot_form"/>
+            <field name="arch" type="xml">
+                <group name="main_group" position="after">
+                    <field name="engine_verdict_snapshot" invisible="1"/>
+                    <group string="Traçabilité CQ" name="engine_verdict_group"
+                           invisible="not engine_verdict_snapshot">
+                        <field name="repair_state" readonly="1"/>
+                        <field name="engine_verdict_summary" readonly="1"/>
+                        <field name="engine_control_line_id" readonly="1"/>
+                    </group>
+                    <group string="Détail verdict (audit)" name="engine_verdict_raw_group"
+                           invisible="not engine_verdict_snapshot"
+                           groups="stock.group_stock_manager">
+                        <field name="engine_verdict_snapshot" nolabel="1" readonly="1"/>
+                    </group>
+                </group>
+            </field>
+        </record>
+
+        <!-- Le verdict + son résumé sur la form moteur custom aussi (cas où
+             un lot porteur de verdict serait ouvert via la fiche moteur). -->
+        <record id="view_engine_motor_form_verdict" model="ir.ui.view">
+            <field name="name">stock.lot.engine.form.verdict</field>
+            <field name="model">stock.lot</field>
+            <field name="inherit_id" ref="octavize_check_engine.view_engine_motor_form"/>
+            <field name="arch" type="xml">
+                <notebook position="inside">
+                    <page string="Traçabilité CQ" name="engine_verdict_page"
+                          invisible="not engine_verdict_snapshot">
+                        <field name="engine_verdict_snapshot" invisible="1"/>
+                        <group>
+                            <field name="repair_state" readonly="1"/>
+                            <field name="engine_verdict_summary" readonly="1"/>
+                            <field name="engine_control_line_id" readonly="1"/>
+                        </group>
+                        <separator string="Détail verdict (audit)"
+                                   groups="stock.group_stock_manager"/>
+                        <field name="engine_verdict_snapshot" nolabel="1" readonly="1"
+                               groups="stock.group_stock_manager"/>
+                    </page>
+                </notebook>
+            </field>
+        </record>
+    </data>
+</odoo>

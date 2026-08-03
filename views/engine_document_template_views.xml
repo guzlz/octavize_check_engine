@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        v3.25-a (2026-05-15) : refonte UI vers champs Selection cohérents
+        avec la refonte modèle engine.document.template. Le champ
+        `trigger_value` propose dynamiquement les codes engine.dossier.state
+        OU les ids engine.control.type selon trigger_event.
+    -->
+    <data>
+        <record id="view_engine_document_template_tree" model="ir.ui.view">
+            <field name="name">engine.document.template.tree</field>
+            <field name="model">engine.document.template</field>
+            <field name="arch" type="xml">
+                <list string="Modèles de documents">
+                    <field name="name"/>
+                    <field name="trigger_event"/>
+                    <field name="trigger_value"/>
+                    <field name="report_template_id"/>
+                    <field name="auto_generate"/>
+                    <field name="active"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_engine_document_template_form" model="ir.ui.view">
+            <field name="name">engine.document.template.form</field>
+            <field name="model">engine.document.template</field>
+            <field name="arch" type="xml">
+                <form string="Document Template">
+                    <sheet>
+                        <div class="oe_title">
+                            <h1>
+                                <field name="name" placeholder="Nom du document (ex: Fiche de réception moteur)"/>
+                            </h1>
+                        </div>
+                        <group>
+                            <group string="Déclenchement">
+                                <field name="trigger_event" widget="radio"/>
+                                <field name="trigger_value"
+                                       invisible="trigger_event == 'manual_only'"
+                                       required="trigger_event != 'manual_only'"/>
+                                <field name="auto_generate"
+                                       invisible="trigger_event == 'manual_only'"/>
+                            </group>
+                            <group string="Modèle">
+                                <field name="report_template_id"/>
+                                <field name="active"/>
+                                <field name="company_id" groups="base.group_multi_company"/>
+                            </group>
+                        </group>
+                        <group>
+                            <div colspan="2" class="text-muted">
+                                <p>
+                                    <strong>Changement d'état du dossier</strong> : génère le PDF
+                                    lorsque le dossier moteur entre dans l'état choisi (ex: réception
+                                    faite, prêt à livrer).
+                                </p>
+                                <p>
+                                    <strong>Validation d'un contrôle qualité</strong> : génère le
+                                    PDF à la validation d'une session de contrôle qualité du type
+                                    choisi (ex: Démontage / Valorisation, Rectification, CQ Final).
+                                </p>
+                                <p>
+                                    <strong>Manuel uniquement</strong> : pas de génération
+                                    automatique. Le rapport reste imprimable depuis le menu
+                                    « Imprimer » de l'enregistrement cible.
+                                </p>
+                                <p class="text-info">
+                                    Les PDF générés sont rangés automatiquement dans le folder
+                                    Documents du dossier moteur parent (un dossier = un folder unique).
+                                </p>
+                            </div>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_engine_document_template" model="ir.actions.act_window">
+            <field name="name">Modèles de documents</field>
+            <field name="res_model">engine.document.template</field>
+            <field name="view_mode">list,form</field>
+        </record>
+    </data>
+</odoo>

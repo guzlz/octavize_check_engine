@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v19.0.38.22.9 — emplacements moteur sur le TYPE D'OPÉRATION (pattern natif
+     repair). Affiche les emplacements spéciaux du reconditionnement sur le form
+     du PT « Reconditionnement » (Inventaire ▸ Types d'opérations), à la place de
+     l'onglet legacy « Motor Stock Configuration » de la fiche société. -->
+<odoo>
+    <record id="view_picking_type_form_engine_refurbish" model="ir.ui.view">
+        <field name="name">stock.picking.type.form.engine.refurbish</field>
+        <field name="model">stock.picking.type</field>
+        <field name="inherit_id" ref="stock.view_picking_type_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='default_location_dest_id_div']" position="after">
+                <field name="engine_location_scrap_id"
+                       options="{'no_create': True}"
+                       invisible="code != 'refurbish'"/>
+                <field name="engine_location_magasin_id"
+                       options="{'no_create': True}"
+                       invisible="code != 'refurbish'"/>
+                <field name="engine_location_overflow_id"
+                       options="{'no_create': True}"
+                       invisible="code != 'refurbish'"/>
+            </xpath>
+        </field>
+    </record>
+</odoo>

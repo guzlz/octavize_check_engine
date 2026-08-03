@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+
+        <!--
+            Groupes metiers atelier moteur.
+            Hierarchie :
+              group_engine_user
+                |- group_engine_technician
+                |   |- group_engine_magasin_manager   (defini dans engine_magasin_security.xml)
+                |       |- group_engine_manager        (defini dans engine_magasin_security.xml)
+                |- group_engine_commercial
+            Ce fichier est charge AVANT engine_magasin_security.xml.
+        -->
+
+        <record id="group_engine_user" model="res.groups">
+            <field name="name">Engine Workshop / User</field>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <field name="comment">Utilisateur atelier moteur (lecture/ecriture sur dossiers et OF reconditionnement). v19.0.38.17.0 (drop mrp) : implied mrp.group_mrp_routings retiré.</field>
+        </record>
+
+        <record id="group_engine_technician" model="res.groups">
+            <field name="name">Engine Workshop / Technicien</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_user'))]"/>
+            <field name="comment">Technicien atelier : execution des operations sur dossiers, MO et controles qualite.</field>
+        </record>
+
+        <record id="group_engine_commercial" model="res.groups">
+            <field name="name">Engine Workshop / Commerce</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_user'))]"/>
+            <field name="comment">Commercial atelier : suivi devis / SO, relation client, validation prise en charge.</field>
+        </record>
+
+    </data>
+
+    <!-- ================================================================
+         v19.0.38.178 — GROUPES DE RÔLE (visibilité navbar par métier).
+         ================================================================
+         Choix Augustin (Option B « vrai périmètre par métier ») : chaque
+         opérateur ne voit QUE ses onglets navbar. Ces groupes sont FLATS
+         (aucun n'implique un autre) → le périmètre est EXACT (ex. le magasinier
+         ne voit PAS Qualité, contrairement à un masquage basé sur la hiérarchie
+         fonctionnelle). Chaque rôle IMPLIQUE le groupe FONCTIONNEL existant qui
+         porte ses DROITS (ACL) : on ne touche pas aux ACL, les droits suivent.
+         1 utilisateur = 1 (ou plusieurs) groupe(s) de rôle. Les onglets gatés
+         (Commercial / Achats & Stock / Qualité / Réglages) sont restreints à ces
+         groupes ; le reste (Tableau de bord / OF / Catalogue & BOM / Manuel) est
+         visible par tout utilisateur atelier.
+         NON noupdate : on peut faire évoluer le mapping rôle→droits. -->
+    <data>
+        <!-- v19 : res.groups.category_id a DISPARU → la mise en « déroulant » sur
+             la fiche utilisateur passe par res.groups.privilege (lié à une
+             ir.module.category). On crée 2 privilèges = 2 déroulants :
+               1. « Rôle CHECK ENGINE »          → rôle PRINCIPAL (exclusif).
+               2. « Accès supplémentaire (cumul) » → 1 accès SECONDAIRE optionnel
+                  (rares cas de cumul de casquettes).
+             Les rôles restent FLATS (aucun n'implique un autre) → périmètre
+             EXACT ; chacun implique son groupe FONCTIONNEL (ACL inchangées). -->
+        <record id="module_category_engine" model="ir.module.category">
+            <field name="name">CHECK ENGINE</field>
+            <field name="sequence">5</field>
+        </record>
+        <record id="res_groups_privilege_engine_role" model="res.groups.privilege">
+            <field name="name">Rôle CHECK ENGINE</field>
+            <field name="category_id" ref="module_category_engine"/>
+            <field name="sequence">10</field>
+        </record>
+        <record id="res_groups_privilege_engine_addon" model="res.groups.privilege">
+            <field name="name">Accès supplémentaire (cumul)</field>
+            <field name="category_id" ref="module_category_engine"/>
+            <field name="sequence">20</field>
+        </record>
+
+        <!-- ─── Déroulant 1 : rôle PRINCIPAL (6 types réels, v2 retour Augustin :
+             3 sous-rôles atelier ; le CQ N'EST PAS un rôle à part = saisie CQ dans
+             l'espace atelier concerné, droit opérationnel partagé). Le privilège
+             « Rôle CHECK ENGINE » sert de préfixe. FLATS ; chacun implique son
+             groupe FONCTIONNEL (ACL). ─── -->
+        <record id="group_role_atelier_valo" model="res.groups">
+            <field name="name">Atelier valorisation</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_role"/>
+            <field name="sequence">10</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_technician'))]"/>
+            <field name="comment">Démontage / diagnostic / CQ valorisation. Dashboard : espace Diagnostique.</field>
+        </record>
+
+        <record id="group_role_atelier_rectif" model="res.groups">
+            <field name="name">Atelier rectif</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_role"/>
+            <field name="sequence">20</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_technician'))]"/>
+            <field name="comment">Rectification des sous-ensembles. Dashboard : espace Rectification.</field>
+        </record>
+
+        <record id="group_role_atelier_fab" model="res.groups">
+            <field name="name">Atelier Fabrication</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_role"/>
+            <field name="sequence">30</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_technician'))]"/>
+            <field name="comment">Assemblage / fabrication. Dashboard : espace Fabrication.</field>
+        </record>
+
+        <record id="group_role_magasin" model="res.groups">
+            <field name="name">Magasin &amp; achats</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_role"/>
+            <field name="sequence">40</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_magasin_manager'))]"/>
+            <field name="comment">Dashboard : Magasin + Logistique. Navbar : Achats &amp; Stock.</field>
+        </record>
+
+        <record id="group_role_commercial" model="res.groups">
+            <field name="name">Commercial</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_role"/>
+            <field name="sequence">50</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_commercial'))]"/>
+            <field name="comment">Dashboard : Commerce. Navbar : Commercial.</field>
+        </record>
+
+        <record id="group_role_admin" model="res.groups">
+            <field name="name">Responsable de prod / Admin</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_role"/>
+            <field name="sequence">60</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_manager'))]"/>
+            <field name="comment">Voit TOUT (R-Prod, KPI, Planning, tous les onglets dont Réglages).</field>
+            <!-- admin ajouté pour ne JAMAIS le verrouiller (v19 : user_ids). -->
+            <field name="user_ids" eval="[(4, ref('base.user_admin'))]"/>
+        </record>
+
+        <!-- ─── Déroulant 2 : accès SECONDAIRE optionnel (1 cumul, ex. un valo qui
+             fait aussi du rectif). Chaque addon ouvre l'espace dashboard (et l'onglet
+             navbar le cas échéant) correspondant, en plus du rôle principal. ─── -->
+        <record id="group_addon_atelier_valo" model="res.groups">
+            <field name="name">Aussi Atelier valorisation</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_addon"/>
+            <field name="sequence">10</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_technician'))]"/>
+            <field name="comment">Ouvre AUSSI l'espace Diagnostique du dashboard.</field>
+        </record>
+
+        <record id="group_addon_atelier_rectif" model="res.groups">
+            <field name="name">Aussi Atelier rectif</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_addon"/>
+            <field name="sequence">20</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_technician'))]"/>
+            <field name="comment">Ouvre AUSSI l'espace Rectification du dashboard.</field>
+        </record>
+
+        <record id="group_addon_atelier_fab" model="res.groups">
+            <field name="name">Aussi Atelier Fabrication</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_addon"/>
+            <field name="sequence">30</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_technician'))]"/>
+            <field name="comment">Ouvre AUSSI l'espace Fabrication du dashboard.</field>
+        </record>
+
+        <record id="group_addon_commercial" model="res.groups">
+            <field name="name">Aussi Commercial</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_addon"/>
+            <field name="sequence">40</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_commercial'))]"/>
+            <field name="comment">Ouvre AUSSI l'espace Commerce + l'onglet Commercial.</field>
+        </record>
+
+        <record id="group_addon_magasin" model="res.groups">
+            <field name="name">Aussi Magasin &amp; achats</field>
+            <field name="privilege_id" ref="res_groups_privilege_engine_addon"/>
+            <field name="sequence">50</field>
+            <field name="implied_ids" eval="[(4, ref('group_engine_magasin_manager'))]"/>
+            <field name="comment">Ouvre AUSSI les espaces Magasin/Logistique + l'onglet Achats &amp; Stock.</field>
+        </record>
+    </data>
+</odoo>

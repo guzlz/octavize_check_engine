@@ -1,0 +1,129 @@
+[
+ {
+  "model": "engine.control.template.section",
+  "name": "CONTROLE QUALITE",
+  "sequence": 10,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Contrôles GO/NO GO",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Vérification GO/NO GO",
+      "sequence": 10,
+      "input_type": "boolean",
+      "positions_mode": "single",
+      "positions_count_fixed": 1,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Porte AAC",
+        "sequence": 10,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Visserie",
+        "sequence": 20,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Bouchon",
+        "sequence": 30,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Pastilles",
+        "sequence": 40,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Soudure",
+        "sequence": 50,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Sablage",
+        "sequence": 60,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

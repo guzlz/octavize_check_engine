@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <!-- v3.23 (2026-05-13) : fichier vide.
+             Les ~22 RT métier (3 RT Diag V6/V8/Flat-4 + 3 Rectif Bloc + 3
+             Rectif Culasse + 12 Rectif Vilo + 1 CQ Final) sont seedés en
+             v3.23-d (engine_control_templates_v23_data.xml) — voir manifest. -->
+    </data>
+</odoo>

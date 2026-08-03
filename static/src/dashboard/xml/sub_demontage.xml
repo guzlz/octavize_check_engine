@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardDemontage">
+    <div class="grev-dash-sub grev-dash-sub-demontage">
+
+        <!-- v19.0.38.143.0 (Augustin 2026-06-08) — vue simplifiée : plus de
+             filtres/chips, on arrive direct sur les postes ; une seule tuile
+             « opérations en cours » en haut à droite. -->
+        <header class="grev-dash-sub-header">
+            <div class="grev-dash-sub-header-title">
+                <i class="fa fa-wrench" aria-hidden="true"/>
+                <h2>Diagnostique / Métrologie / Réparation/sablage</h2>
+            </div>
+            <p class="grev-dash-sub-header-subtitle text-muted">
+                Atelier amont : démontage moteur, métrologie, sablage et contrôles qualité avant accord client.
+            </p>
+            <div t-if="state.data" class="grev-op-count-tile">
+                <span class="grev-op-count-num" t-esc="(kpis and kpis.wo_en_cours) || 0"/>
+                <span class="grev-op-count-label">opération(s) en cours</span>
+            </div>
+        </header>
+
+        <t t-if="state.loading and !state.data">
+            <div class="grev-dash-loading text-muted py-4 text-center">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"/>
+                <span class="ms-2">Chargement…</span>
+            </div>
+        </t>
+
+        <t t-if="!state.loading and state.error">
+            <div class="alert alert-warning" role="alert">
+                <i class="fa fa-exclamation-triangle me-2" aria-hidden="true"/>
+                <span t-esc="state.error"/>
+            </div>
+        </t>
+
+        <t t-if="state.data">
+            <SectionHeader title="'Postes de travail'"
+                           icon="'fa-th-large'"
+                           subtitle="'Charge actuelle de chaque poste — cliquer sur un ordre de travail pour ouvrir sa fiche'"/>
+
+            <t t-if="!workcenters.length">
+                <EmptyState icon="'fa-coffee'"
+                            title="'Aucune activité en cours'"
+                            message="'Aucun ordre de fabrication en démontage ou en métrologie pour le moment.'"/>
+            </t>
+
+            <div class="grev-workcenter-grid">
+                <t t-foreach="workcenters" t-as="wc" t-key="wc.id">
+                    <article t-attf-class="grev-workcenter-card load-{{ wc.charge_color || 'neutral' }}">
+                        <header class="grev-workcenter-card-header">
+                            <h4 t-esc="wc.name"/>
+                            <span class="grev-workcenter-card-stats">
+                                <span class="badge text-bg-secondary" t-esc="wc.queue_count + ' en file'"/>
+                                <span t-if="wc.in_progress_count" class="badge text-bg-warning" t-esc="wc.in_progress_count + ' en cours'"/>
+                            </span>
+                        </header>
+
+                        <ul class="grev-workcenter-card-wos">
+                            <t t-foreach="wc.workorders || []" t-as="wo" t-key="wo.id">
+                                <li t-attf-class="grev-wo-row state-{{ wo.state }} go-{{ wo.go_status || 'pending' }} flow-{{ wo.flow }}">
+                                    <UnreadDot unread="wo.unread"/>
+                                    <div class="grev-wo-row-info" t-on-click="() => this.openWorkorder(wo)">
+                                        <!-- v19.0.38.173.0 (Augustin 2026-06-09) — forme LISIBLE
+                                             généralisée (cf rectif) : le MOTEUR en hero + une ligne meta
+                                             inline (client + statut + dossier + OF + date). -->
+                                        <div class="grev-rectif-piece">
+                                            <i class="fa fa-cog me-2" aria-hidden="true"/>
+                                            <span t-esc="wo.motor_model_name || wo.dossier_ref || wo.dossier_name || wo.name"/>
+                                        </div>
+                                        <div class="grev-rectif-meta">
+                                            <span t-if="wo.chariot_name or wo.partner_name" class="grev-rectif-client"
+                                                  t-attf-style="background-color: {{ wo.chariot_color || '#888' }};">
+                                                <i class="fa fa-user me-1" aria-hidden="true"/>
+                                                <t t-esc="wo.chariot_name or wo.partner_name"/>
+                                            </span>
+                                            <span t-if="wo.engine_statut_label"
+                                                  t-attf-class="grev-statut-badge tone-{{ wo.engine_statut_tone || 'secondary' }}"
+                                                  t-esc="wo.engine_statut_label"/>
+                                            <span t-if="wo.dossier_ref or wo.dossier_name" class="grev-rectif-ref">
+                                                <i class="fa fa-folder-o me-1" aria-hidden="true"/>
+                                                <t t-esc="wo.dossier_ref or wo.dossier_name"/>
+                                            </span>
+                                            <span t-if="wo.of_name or wo.production_name" class="grev-rectif-ref">
+                                                <i class="fa fa-file-text-o me-1" aria-hidden="true"/>
+                                                <t t-esc="wo.of_name or wo.production_name"/>
+                                            </span>
+                                            <span t-if="wo.date_start_fmt" class="grev-rectif-ref">
+                                                <i class="fa fa-calendar-o me-1" aria-hidden="true"/>
+                                                <t t-esc="wo.date_start_fmt"/>
+                                            </span>
+                                        </div>
+                                        <!-- v19.0.38.196.0 (Inc M) — raison du blocage. -->
+                                        <div t-if="wo.wo_block_reason" class="grev-wo-block-reason"
+                                             style="color:#b35900;font-weight:600;margin-top:4px;font-size:0.9rem;">
+                                            <i class="fa fa-hand-paper-o me-1" aria-hidden="true"/>
+                                            <t t-esc="wo.wo_block_reason"/>
+                                        </div>
+                                    </div>
+                                    <div class="grev-wo-row-actions">
+                                        <t t-if="wo.state === 'ready'">
+                                            <!-- v19.0.38.201.0 (Augustin) — Démarrer masqué si le gate
+                                                 renvoie une raison de blocage (ex. sablage en attente GO
+                                                 client) : le clic ne ferait que lever une UserError. On
+                                                 garde « Ouvrir » + l'alerte wo_block_reason au-dessus. -->
+                                            <ActionPill t-if="!wo.wo_block_reason" label="'Démarrer'" icon="'fa-play'" variant="'success'" size="'sm'"
+                                                        onClick="() => this.startWorkorder(wo)"/>
+                                            <ActionPill label="'Ouvrir l’ordre de fabrication'" icon="'fa-external-link'" variant="'ghost'" size="'sm'"
+                                                        onClick="() => this.openWorkorder(wo)"/>
+                                        </t>
+                                        <!-- v19.0.38.142.0 (Augustin 2026-06-08) — bouton « Terminer »
+                                             RETIRÉ du dashboard. On ne termine JAMAIS une opération
+                                             depuis le dashboard : seul l'OF (bouton « Ouvrir ») permet de
+                                             la terminer à la main (gate CQ/DAG appliqué là-bas). -->
+                                        <t t-if="wo.state === 'progress'">
+                                            <ActionPill label="'Ouvrir l’ordre de fabrication'" icon="'fa-external-link'" variant="'ghost'" size="'sm'"
+                                                        onClick="() => this.openWorkorder(wo)"/>
+                                        </t>
+                                    </div>
+                                </li>
+                            </t>
+                            <t t-if="!(wc.workorders || []).length">
+                                <li class="grev-wo-row-empty text-muted">Aucun ordre de travail actif</li>
+                            </t>
+                        </ul>
+                    </article>
+                </t>
+            </div>
+
+            <t t-if="blocked24h.length">
+                <SectionHeader title="'Bloqués depuis plus de 24h'"
+                               icon="'fa-exclamation-triangle'"
+                               count="blocked24h.length"
+                               tone="'danger'"/>
+                <div class="grev-blocked-list">
+                    <t t-foreach="blocked24h" t-as="wo" t-key="wo.id">
+                        <article t-attf-class="grev-blocked-card flow-{{ wo.flow }}" t-on-click="() => this.openWorkorder(wo)">
+                            <UnreadDot unread="wo.unread"/>
+                            <div class="grev-blocked-card-body">
+                                <strong class="grev-blocked-card-of" t-esc="wo.production_name"/>
+                                <span class="grev-blocked-card-op" t-esc="wo.name"/>
+                                <span class="grev-blocked-card-meta">
+                                    <span t-if="wo.user_name">
+                                        <i class="fa fa-user-o" aria-hidden="true"/>
+                                        <t t-esc="wo.user_name"/>
+                                    </span>
+                                </span>
+                            </div>
+                            <span class="badge text-bg-danger" t-esc="wo.blocked_since"/>
+                        </article>
+                    </t>
+                </div>
+            </t>
+
+            <!-- v3.11.25 (2026-05-09) : Gantt natif Odoo embarqué (drag & drop). -->
+            <SectionHeader title="'Planning Diagnostique'"
+                           icon="'fa-calendar'"
+                           subtitle="'Charge atelier — Gantt natif drag &amp; drop'"/>
+            <div class="grev-planning-gantt-embed">
+                <!-- v3.11.88 (2026-05-09) : t-key stable empêche OWL de
+                     remount le View à chaque re-render parent (qui
+                     déclenchait get_gantt_data + get_views en loop). -->
+                <t t-if="ganttViewProps">
+                    <View t-props="ganttViewProps" t-key="'gantt-demontage-stable'"/>
+                </t>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

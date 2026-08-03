@@ -1,0 +1,197 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <!--
+            Bon de livraison Usinage (Plan 03 §1 — "À CRÉER")
+            Trigger: dossier USINAGE en state='livre' (bouton manuel sur le dossier).
+            Source: engine.dossier.piece (pieces réparées + opérations réalisées).
+            Destinataire: client (joint à l'expédition).
+            Couleur d'accent: vert (#388e3c) — V4 Usinage.
+        -->
+        <record id="engine_usinage_delivery_report_action" model="ir.actions.report">
+            <field name="name">Rectification Delivery Note</field>
+            <field name="model">engine.dossier</field>
+            <field name="report_type">qweb-pdf</field>
+            <field name="report_name">octavize_check_engine.engine_usinage_delivery</field>
+            <field name="print_report_name">'Rectification Delivery - %s' % (object.ref or object.id)</field>
+            <field name="paperformat_id" ref="base.paperformat_euro"/>
+        </record>
+
+        <template id="engine_usinage_delivery">
+            <t t-call="web.html_container">
+                <t t-foreach="docs" t-as="doc">
+                    <t t-call="web.external_layout">
+                        <div class="page" t-att-data-oe-model="doc._name" t-att-data-oe-id="doc.id" style="font-size: 10px;">
+
+                            <t t-set="dd" t-value="dossier_data[doc.id]"/>
+                            <t t-set="repaired_pieces" t-value="dd['repaired_pieces']"/>
+                            <t t-set="returned_pieces" t-value="dd['returned_pieces']"/>
+                            <t t-set="all_pieces" t-value="dd['all_pieces']"/>
+                            <t t-set="motor" t-value="dd['motor']"/>
+
+                            <!-- Header -->
+                            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                                <div>
+                                    <h2 style="color: #388e3c; margin: 0;">USINAGE DELIVERY NOTE</h2>
+                                    <p style="margin: 2px 0; color: #555;">
+                                        Pieces returned to the customer after machining
+                                    </p>
+                                </div>
+                                <div style="text-align: right;">
+                                    <h3 style="color: #333; margin: 0;">
+                                        <t t-esc="doc.ref or doc.name or ''"/>
+                                    </h3>
+                                    <p style="margin: 0; font-size: 9px;">
+                                        <t t-esc="context_timestamp(datetime.datetime.now()).strftime('%d/%m/%Y')"/>
+                                    </p>
+                                </div>
+                            </div>
+
+                            <table style="width:100%; margin-top: 12px; border-collapse: collapse;">
+                                <tr>
+                                    <td style="padding: 4px;">
+                                        <strong>Customer:</strong>
+                                        <t t-esc="doc.partner_id.name if doc.partner_id else ''"/>
+                                    </td>
+                                    <td style="padding: 4px;">
+                                        <strong>Motor S/N:</strong>
+                                        <t t-esc="motor.name if motor else (doc.barcode or '-')"/>
+                                    </td>
+                                    <td style="padding: 4px;">
+                                        <strong>Series:</strong>
+                                        <t t-esc="doc.motor_serie_id.name if doc.motor_serie_id else ''"/>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 4px;">
+                                        <strong>Model:</strong>
+                                        <t t-esc="doc.motor_model_id.display_name if doc.motor_model_id else ''"/>
+                                    </td>
+                                    <td style="padding: 4px;">
+                                        <strong>Sales rep:</strong>
+                                        <t t-esc="doc.user_id.name if doc.user_id else ''"/>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Repaired pieces -->
+                            <h3 style="color: #388e3c; margin-top: 14px; border-bottom: 2px solid #388e3c; padding-bottom: 4px;">
+                                REPAIRED PIECES
+                            </h3>
+                            <t t-if="not repaired_pieces">
+                                <p>No repaired piece on this dossier.</p>
+                            </t>
+                            <t t-if="repaired_pieces">
+                                <table style="width:100%; border-collapse: collapse; margin-top: 4px;">
+                                    <thead>
+                                        <tr style="background: #f0f0f0;">
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left; width: 100px;">Lot / Serial</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left;">Part</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:right; width: 50px;">Qty</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left;">Operations performed</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="repaired_pieces" t-as="piece">
+                                            <tr>
+                                                <td style="border: 1px solid #eee; padding: 4px; font-family: monospace;">
+                                                    <t t-esc="piece.barcode or '-'"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px;">
+                                                    <t t-esc="piece.product_id.display_name"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px; text-align: right;">
+                                                    <t t-esc="piece.qty"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px;">
+                                                    <!-- v19.0.37.33.0 : selected_operation_ids DROPPÉ.
+                                                         Détail des opérations à recâbler sur production_ids
+                                                         (phase 2). Placeholder pour ne pas planter le BL. -->
+                                                    <t t-esc="'-'"/>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </t>
+
+                            <!-- Returned without machining (HS / kept as-is) -->
+                            <t t-if="returned_pieces">
+                                <h3 style="color: #757575; margin-top: 14px; border-bottom: 2px solid #757575; padding-bottom: 4px;">
+                                    PIECES RETURNED WITHOUT MACHINING
+                                </h3>
+                                <table style="width:100%; border-collapse: collapse; margin-top: 4px;">
+                                    <thead>
+                                        <tr style="background: #f0f0f0;">
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left; width: 100px;">Lot / Serial</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left;">Part</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:right; width: 50px;">Qty</th>
+                                            <th style="border: 1px solid #ccc; padding: 4px; text-align:left; width: 110px;">Reason</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <t t-foreach="returned_pieces" t-as="piece">
+                                            <tr>
+                                                <td style="border: 1px solid #eee; padding: 4px; font-family: monospace;">
+                                                    <t t-esc="piece.barcode or '-'"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px;">
+                                                    <t t-esc="piece.product_id.display_name"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px; text-align: right;">
+                                                    <t t-esc="piece.qty"/>
+                                                </td>
+                                                <td style="border: 1px solid #eee; padding: 4px;">
+                                                    <!-- v19.0.37.33.0 : piece.verdict / état 'hs_returned'
+                                                         DROPPÉS (référençaient des champs inexistants). -->
+                                                    <span style="color: #757575;">Returned without machining</span>
+                                                </td>
+                                            </tr>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </t>
+
+                            <!-- Synthesis -->
+                            <table style="width:100%; border-collapse: collapse; margin-top: 14px;">
+                                <tr style="background: #f0f0f0;">
+                                    <td style="border: 1px solid #ccc; padding: 6px; text-align: right;">
+                                        <strong>Total pieces returned</strong>
+                                    </td>
+                                    <td style="border: 1px solid #ccc; padding: 6px; text-align: right; width: 80px;">
+                                        <strong><t t-esc="len(all_pieces)"/></strong>
+                                    </td>
+                                </tr>
+                            </table>
+
+                            <!-- Disclaimer -->
+                            <div style="margin-top: 14px; padding: 8px; background: #e8f5e9; border: 1px solid #388e3c; font-size: 9px;">
+                                <strong>Note:</strong>
+                                The pieces listed above have been processed according to the
+                                operations validated by the customer. Acceptance of this
+                                delivery confirms that the customer has received the pieces in
+                                the expected condition.
+                            </div>
+
+                            <!-- Signatures -->
+                            <div style="margin-top: 22px; border-top: 1px solid #ccc; padding-top: 8px;">
+                                <table style="width: 100%;">
+                                    <tr>
+                                        <td style="vertical-align: top; padding-top: 12px;">
+                                            <strong>Workshop signature:</strong>
+                                        </td>
+                                        <td style="text-align: right; vertical-align: top; padding-top: 12px;">
+                                            <strong>Customer signature ("read and approved"):</strong>
+                                        </td>
+                                    </tr>
+                                </table>
+                            </div>
+
+                        </div>
+                    </t>
+                </t>
+            </t>
+        </template>
+
+    </data>
+</odoo>

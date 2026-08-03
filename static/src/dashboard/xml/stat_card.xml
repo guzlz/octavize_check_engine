@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.StatCard">
+    <div t-attf-class="grev-stat-card signal-{{ signalClass }} {{ props.clickable ? 'is-clickable' : '' }}"
+         t-att-role="props.clickable ? 'button' : null"
+         t-att-tabindex="props.clickable ? '0' : null"
+         t-on-click="onCardClick"
+         t-on-keydown="(ev) => (ev.key === 'Enter' || ev.key === ' ') &amp;&amp; onCardClick()">
+        <div class="grev-stat-card-icon">
+            <i t-attf-class="fa {{ props.icon }}" aria-hidden="true"/>
+        </div>
+        <div class="grev-stat-card-body">
+            <div class="grev-stat-card-value" t-esc="displayValue"/>
+            <div class="grev-stat-card-label" t-esc="props.label"/>
+            <t t-if="props.hint">
+                <div class="grev-stat-card-hint" t-esc="props.hint"/>
+            </t>
+            <t t-if="props.delta">
+                <div t-attf-class="grev-stat-card-delta delta-{{ props.delta.direction || 'flat' }}">
+                    <i t-attf-class="fa {{ props.delta.direction === 'up' ? 'fa-arrow-up' : props.delta.direction === 'down' ? 'fa-arrow-down' : 'fa-minus' }}"
+                       aria-hidden="true"/>
+                    <span t-esc="props.delta.value"/>
+                </div>
+            </t>
+        </div>
+    </div>
+</t>
+
+</templates>

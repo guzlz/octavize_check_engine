@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="barcode_rule_motor" model="barcode.rule">
+            <field name="name">Motor Barcode</field>
+            <field name="type">motor</field>
+            <field name="encoding">any</field>
+            <field name="pattern">EM..........</field>
+            <field name="barcode_nomenclature_id" ref="barcodes.default_barcode_nomenclature"/>
+            <field name="sequence">5</field>
+        </record>
+
+        <!-- Plan 01 Matching §3.4 — barcodes sous-ensembles.
+             v19.0.38.160.0 (Lot 3b drop chariots) — barcode_rule_motor_chariot
+             (CHM-, type motor_chariot) RETIRÉ : plus de chariot logiciel. -->
+        <record id="barcode_rule_motor_bloc" model="barcode.rule">
+            <field name="name">Motor Sub-Assembly: Engine Block (BL)</field>
+            <field name="type">motor_subassembly</field>
+            <field name="encoding">any</field>
+            <field name="pattern">BL..........</field>
+            <field name="barcode_nomenclature_id" ref="barcodes.default_barcode_nomenclature"/>
+            <field name="sequence">10</field>
+        </record>
+
+        <record id="barcode_rule_motor_culasse" model="barcode.rule">
+            <field name="name">Motor Sub-Assembly: Cylinder Head (CU)</field>
+            <field name="type">motor_subassembly</field>
+            <field name="encoding">any</field>
+            <field name="pattern">CU..........</field>
+            <field name="barcode_nomenclature_id" ref="barcodes.default_barcode_nomenclature"/>
+            <field name="sequence">11</field>
+        </record>
+
+        <record id="barcode_rule_motor_vilebrequin" model="barcode.rule">
+            <field name="name">Motor Sub-Assembly: Crankshaft (VL)</field>
+            <field name="type">motor_subassembly</field>
+            <field name="encoding">any</field>
+            <field name="pattern">VL..........</field>
+            <field name="barcode_nomenclature_id" ref="barcodes.default_barcode_nomenclature"/>
+            <field name="sequence">12</field>
+        </record>
+
+        <record id="barcode_rule_motor_ims" model="barcode.rule">
+            <field name="name">Motor Sub-Assembly: IMS / Bearing Case (IM)</field>
+            <field name="type">motor_subassembly</field>
+            <field name="encoding">any</field>
+            <field name="pattern">IM..........</field>
+            <field name="barcode_nomenclature_id" ref="barcodes.default_barcode_nomenclature"/>
+            <field name="sequence">13</field>
+        </record>
+
+        <record id="barcode_rule_motor_piston" model="barcode.rule">
+            <field name="name">Motor Sub-Assembly: Piston (PI)</field>
+            <field name="type">motor_subassembly</field>
+            <field name="encoding">any</field>
+            <field name="pattern">PI..........</field>
+            <field name="barcode_nomenclature_id" ref="barcodes.default_barcode_nomenclature"/>
+            <field name="sequence">14</field>
+        </record>
+
+    </data>
+</odoo>

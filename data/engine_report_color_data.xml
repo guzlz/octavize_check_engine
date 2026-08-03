@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- v19.0.36.6.0 (2026-05-29) Sprint 8 — seed charte couleurs (couleurs
+         chariots figés R5). noupdate pour laisser l'admin ajuster. -->
+    <data noupdate="1">
+        <record id="report_color_matching" model="engine.report.color">
+            <field name="type_OF">MATCHING</field>
+            <field name="name">Matching — Orange</field>
+            <field name="color_hex">#E67E22</field>
+        </record>
+        <record id="report_color_es" model="engine.report.color">
+            <field name="type_OF">ES</field>
+            <field name="name">Échange Standard — Gris</field>
+            <field name="color_hex">#7F8C8D</field>
+        </record>
+        <record id="report_color_usinage" model="engine.report.color">
+            <field name="type_OF">USINAGE</field>
+            <field name="name">Usinage — Vert</field>
+            <field name="color_hex">#27AE60</field>
+        </record>
+        <record id="report_color_garantie" model="engine.report.color">
+            <field name="type_OF">GARANTIE</field>
+            <field name="name">Garantie — Bleu</field>
+            <field name="color_hex">#2980B9</field>
+        </record>
+        <!-- v19.0.38.x — 5e flux : Fabrication magasin (production interne). -->
+        <record id="report_color_magasin_batch" model="engine.report.color">
+            <field name="type_OF">MAGASIN_BATCH</field>
+            <field name="name">Fabrication magasin — Violet</field>
+            <field name="color_hex">#8E44AD</field>
+        </record>
+    </data>
+</odoo>

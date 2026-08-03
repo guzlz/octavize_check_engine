@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+        <record id="view_engine_state_history_list" model="ir.ui.view">
+            <field name="name">engine.state.history.list</field>
+            <field name="model">engine.state.history</field>
+            <field name="arch" type="xml">
+                <list string="Historique état moteur">
+                    <field name="scan_date"/>
+                    <field name="lot_id"/>
+                    <field name="old_state"/>
+                    <field name="new_state"/>
+                    <field name="user_id"/>
+                    <field name="poste_id"/>
+                    <field name="barcode_scanned"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_engine_state_history_search" model="ir.ui.view">
+            <field name="name">engine.state.history.search</field>
+            <field name="model">engine.state.history</field>
+            <field name="arch" type="xml">
+                <search string="Historique état moteur">
+                    <field name="lot_id"/>
+                    <field name="user_id"/>
+                    <field name="poste_id"/>
+                    <group>
+                        <filter string="N° de série moteur" name="motor" domain="[]" context="{'group_by': 'lot_id'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_engine_state_history" model="ir.actions.act_window">
+            <field name="name">Historique état moteur</field>
+            <field name="res_model">engine.state.history</field>
+            <field name="view_mode">list</field>
+            <field name="context">{'search_default_motor': 1}</field>
+        </record>
+    </data>
+</odoo>

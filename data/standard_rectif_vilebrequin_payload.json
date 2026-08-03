@@ -1,0 +1,479 @@
+[
+ {
+  "model": "engine.control.template.section",
+  "name": "CONTROLES INITIAUX",
+  "sequence": 10,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Contrôles visuels + flèche + magnétoscopie",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Contrôles visuels + flèche + magnétoscopie",
+      "sequence": 10,
+      "input_type": "selection",
+      "positions_mode": "single",
+      "positions_count_fixed": 1,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "État visuel",
+        "sequence": 10,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Flèche - Palpeur n°37234",
+        "sequence": 20,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Côtes - Micromètre n°372345",
+        "sequence": 30,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Magnétoscopie - Machine n°34",
+        "sequence": 40,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Rectification",
+        "sequence": 50,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 1,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       }
+      ]
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Vérification OK/NOK (GO/NO GO)",
+      "sequence": 20,
+      "input_type": "boolean",
+      "positions_mode": "single",
+      "positions_count_fixed": 1,
+      "position_label_template": "Pos {n}",
+      "lines": []
+     },
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Commentaire libre",
+      "sequence": 30,
+      "input_type": "text",
+      "positions_mode": "single",
+      "positions_count_fixed": 1,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Code Marquage Maneton (M4 – MC - MD)",
+        "sequence": 10,
+        "input_type": "text",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Code marquage Tourillon (M4 – MC - MD)",
+        "sequence": 20,
+        "input_type": "text",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "model": "engine.control.template.section",
+  "name": "METROLOGIE INITIALE",
+  "sequence": 20,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Tourillons (palier principal)",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Tourillons (palier principal)",
+      "sequence": 10,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 7,
+      "position_label_template": "Tour {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Tourillon Ø",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": "mm",
+        "required_min": 7,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Manetons (palier bielle)",
+    "sequence": 20,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Manetons (palier bielle)",
+      "sequence": 10,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 7,
+      "position_label_template": "Mane {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Maneton Ø",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": "mm",
+        "required_min": 7,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "model": "engine.control.template.section",
+  "name": "METROLOGIE FINALE",
+  "sequence": 30,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Tourillons (post-rectif)",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Tourillons (post-rectif)",
+      "sequence": 10,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 7,
+      "position_label_template": "Tour {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Tourillon Ø (final)",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": "mm",
+        "required_min": 7,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Manetons (post-rectif)",
+    "sequence": 20,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Manetons (post-rectif)",
+      "sequence": 10,
+      "input_type": "measure",
+      "positions_mode": "fixed",
+      "positions_count_fixed": 7,
+      "position_label_template": "Mane {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Maneton Ø (final)",
+        "sequence": 10,
+        "input_type": "measure",
+        "product_id": false,
+        "unit": "mm",
+        "required_min": 7,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": "mm",
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "model": "engine.control.template.section",
+  "name": "CONTROLES FINAUX",
+  "sequence": 40,
+  "parent_id": false,
+  "children": [],
+  "product_groups": [
+   {
+    "model": "engine.control.template.product_group",
+    "name": "Contrôle visuel",
+    "sequence": 10,
+    "product_id": false,
+    "rectif_control_type_id": false,
+    "is_catchall": false,
+    "positions_are_separate_parts": false,
+    "subsections": [
+     {
+      "model": "engine.control.template.subsection",
+      "name": "Vérification OK/NOK (GO/NO GO)",
+      "sequence": 10,
+      "input_type": "boolean",
+      "positions_mode": "single",
+      "positions_count_fixed": 1,
+      "position_label_template": "Pos {n}",
+      "lines": [
+       {
+        "model": "engine.control.template.line",
+        "name": "Contrôle visuel",
+        "sequence": 10,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Flèche - Palpeur n°37234",
+        "sequence": 20,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Côtes - Micromètre n°372345",
+        "sequence": 30,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Magnétoscopie - Machine n°34",
+        "sequence": 40,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Rectification",
+        "sequence": 50,
+        "input_type": "boolean",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Code Marquage Maneton (M4 – MC - MD)",
+        "sequence": 60,
+        "input_type": "text",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       },
+       {
+        "model": "engine.control.template.line",
+        "name": "Code marquage Tourillon (M4 – MC - MD)",
+        "sequence": 70,
+        "input_type": "text",
+        "product_id": false,
+        "unit": false,
+        "required_min": 0,
+        "tolerance_keep_min": 0.0,
+        "tolerance_keep_max": 0.0,
+        "tolerance_repair_min": 0.0,
+        "tolerance_repair_max": 0.0,
+        "tolerance_nominal": 0.0,
+        "tolerance_unit": false,
+        "options": []
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+]

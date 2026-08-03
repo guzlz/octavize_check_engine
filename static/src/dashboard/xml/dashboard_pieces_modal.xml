@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardPiecesModal">
+    <div class="grev-dash-modal-backdrop" t-on-click="(ev) => this.onBackdropClick(ev)">
+        <div class="grev-dash-modal grev-dash-pieces-modal" t-on-click.stop="() => {}">
+            <div class="grev-dash-modal-header">
+                <div class="grev-dash-modal-title">
+                    <i class="fa fa-list" title="" aria-label=""/>
+                    <span>Pièces — <t t-esc="statusLabel"/></span>
+                    <t t-if="props.dossierName">
+                        <small class="grev-dash-modal-sub" t-esc="props.dossierName"/>
+                    </t>
+                </div>
+                <button class="grev-dash-modal-close"
+                        t-on-click="() => this.close()"
+                        title="Fermer"
+                        aria-label="Fermer">
+                    <i class="fa fa-times" title="" aria-label=""/>
+                </button>
+            </div>
+
+            <div class="grev-dash-modal-body">
+                <t t-if="state.loading">
+                    <div class="grev-dash-modal-loading">
+                        <i class="fa fa-spinner fa-spin" title="" aria-label=""/>
+                        <span>Chargement...</span>
+                    </div>
+                </t>
+                <t t-elif="state.error">
+                    <div class="grev-dash-modal-empty">
+                        <span t-esc="state.error"/>
+                    </div>
+                </t>
+                <t t-elif="!state.pieces.length">
+                    <div class="grev-dash-modal-empty">
+                        <i class="fa fa-info-circle" title="" aria-label=""/>
+                        <span>Aucune pièce dans ce statut.</span>
+                    </div>
+                </t>
+                <t t-else="">
+                    <table class="grev-dash-pieces-table">
+                        <thead>
+                            <tr>
+                                <th>Produit</th>
+                                <th>Qté</th>
+                                <th>Fournisseur</th>
+                                <th>Délai</th>
+                                <th class="grev-dash-pieces-action-col">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <t t-foreach="state.pieces" t-as="piece" t-key="piece.product_id + '-' + piece_index">
+                                <tr>
+                                    <td>
+                                        <div class="grev-dash-pieces-product">
+                                            <span t-esc="piece.product_name or '—'"/>
+                                            <t t-if="piece.product_code">
+                                                <small class="grev-dash-pieces-code" t-esc="piece.product_code"/>
+                                            </t>
+                                        </div>
+                                    </td>
+                                    <td t-esc="piece.qty or 0"/>
+                                    <td t-esc="piece.supplier_name or '—'"/>
+                                    <td>
+                                        <t t-if="piece.lead_days">
+                                            <t t-esc="piece.lead_days"/>j
+                                        </t>
+                                        <t t-else="">—</t>
+                                    </td>
+                                    <td class="grev-dash-pieces-action-col">
+                                        <t t-if="props.status === 'to_order'">
+                                            <button class="grev-dash-btn-mini primary"
+                                                    t-on-click="() => this.createRfq(piece)"
+                                                    title="Créer une demande de prix"
+                                                    aria-label="Créer une demande de prix">
+                                                <i class="fa fa-shopping-cart" title="" aria-label=""/>
+                                                <span>Créer demande de prix</span>
+                                            </button>
+                                        </t>
+                                        <t t-else="">
+                                            <span class="text-muted">—</span>
+                                        </t>
+                                    </td>
+                                </tr>
+                            </t>
+                        </tbody>
+                    </table>
+                </t>
+            </div>
+
+            <div class="grev-dash-modal-footer">
+                <button class="grev-dash-btn"
+                        t-on-click="() => this.close()">
+                    Fermer
+                </button>
+            </div>
+        </div>
+    </div>
+</t>
+
+</templates>

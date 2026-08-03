@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!--
+        Phase 4 (14.69) - Planning atelier Enterprise.
+        Vue Gantt drag&drop sur planning.slot filtree par workorder_id != False
+        (slots crees auto par le bridge mrp.workorder).
+        Drag horizontal = changer date_start/date_finished.
+        Drag vertical = changer resource (employe assigne).
+    -->
+
+    <!-- Action Gantt globale.
+         v3.11.62 (2026-05-09) : retiré le default group_by — Gantt natif
+         simple, l'utilisateur filtre/groupe manuellement via la search bar. -->
+    <record id="action_planning_atelier_gantt" model="ir.actions.act_window">
+        <field name="name">Planning atelier</field>
+        <field name="res_model">planning.slot</field>
+        <field name="view_mode">gantt,calendar,list,form</field>
+        <field name="domain">[]</field>
+        <field name="context">{
+            'planning_gantt_active_sidebar': 1,
+            'default_refurbish_operation_id': False,
+        }</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                Aucune operation planifiee
+            </p>
+            <p>
+                Le planning atelier affiche les operations de reconditionnement
+                avec leur creneau planifie. Glissez pour changer date ou ressource.
+            </p>
+        </field>
+    </record>
+
+    <!-- Action Gantt filtree par workcenter (utilise par les sub-dashboards) -->
+    <record id="action_planning_atelier_workcenter" model="ir.actions.act_window">
+        <field name="name">Planning poste de travail</field>
+        <field name="res_model">planning.slot</field>
+        <field name="view_mode">gantt,calendar,list</field>
+        <field name="domain">[('refurbish_operation_id', '!=', False)]</field>
+        <field name="context">{
+            'planning_gantt_active_sidebar': 1,
+        }</field>
+    </record>
+
+    <!-- v19.0.32.0.23 (2026-05-24) — Refonte navbar V3 : menu navbar
+         Planning droppé. Le sub_dashboard "Planning" (10ème onglet du
+         dashboard primary sidebar) embarque directement le Gantt natif
+         + action_planning_atelier_gantt est accessible via boutons des
+         autres sub-dashboards. Aucun doublon navbar. -->
+</odoo>

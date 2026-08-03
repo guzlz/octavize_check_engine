@@ -1,0 +1,288 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+    <t t-name="octavize_check_engine.AddLineDialog">
+        <Dialog title="'Ajouter un contrôle dans : ' + props.sectionName"
+                size="'lg'"
+                bodyClass="'o_engine_add_dialog_body'"
+                contentClass="'o_engine_add_dialog_content'">
+            <div class="o_engine_add_dialog">
+                <div class="row g-3">
+                    <!-- Ligne 1 : Produit BOM (verdict_on_lines uniquement) + Nom contrôle.
+                         v3.24-p : produit BOM masqué pour types rectif/CQ/garantie
+                         (verdict_on_lines=false : les lignes ne sont pas rattachées
+                         à un produit). -->
+                    <div t-if="showProductSelector" class="col-md-6">
+                        <label class="form-label fw-bold">
+                            Produit BOM contrôlé
+                            <i class="fa fa-info-circle ms-1"
+                               title="Choisis le produit BOM ciblé. Si déjà un PG pour ce produit, le contrôle sera ajouté dedans. Vide = contrôle global sans produit."/>
+                        </label>
+                        <div class="position-relative">
+                            <input class="form-control"
+                                   placeholder="(aucun produit)"
+                                   t-att-value="state.showProductDropdown ? state.productSearch : state.product_display"
+                                   t-on-focus="() => this.openProductDropdown()"
+                                   t-on-blur="() => this.closeProductDropdown()"
+                                   t-on-input="(ev) => this.onProductSearch(ev)"/>
+                            <ul t-if="state.showProductDropdown"
+                                class="dropdown-menu show o_engine_dlg_dropdown">
+                                <li>
+                                    <button type="button" class="dropdown-item text-muted fst-italic"
+                                            t-on-mousedown="() => this.pickProduct(null)">
+                                        (aucun produit ciblé)
+                                    </button>
+                                </li>
+                                <li t-foreach="filteredProducts" t-as="p" t-key="p.id">
+                                    <button type="button"
+                                            t-att-class="'dropdown-item ' + (state.product_id === p.id ? 'active' : '')"
+                                            t-on-mousedown="() => this.pickProduct(p)">
+                                        <t t-esc="p.display_name"/>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div t-att-class="showProductSelector ? 'col-md-6' : 'col-12'">
+                        <label class="form-label fw-bold">
+                            Nom du contrôle
+                            <span class="text-danger">*</span>
+                        </label>
+                        <input class="form-control"
+                               placeholder="Ex: État général, Étanchéité, Hauteur..."
+                               t-att-value="state.name"
+                               t-on-input="(ev) => this.onNameInput(ev)"/>
+                    </div>
+
+                    <!-- Ligne 2 : Type de saisie + Op rectif.
+                         v3.24-p : Op rectif masquée si !verdict_on_lines. -->
+                    <div t-att-class="showRectifControlTypeSelector ? 'col-md-6' : 'col-12'">
+                        <label class="form-label fw-bold">Type de saisie</label>
+                        <select class="form-select"
+                                t-on-change="(ev) => this.onInputTypeChange(ev)">
+                            <option t-foreach="Object.keys(INPUT_TYPE_LABELS)" t-as="key" t-key="key"
+                                    t-att-value="key"
+                                    t-att-selected="state.input_type === key">
+                                <t t-esc="INPUT_TYPE_LABELS[key]"/>
+                            </option>
+                        </select>
+                    </div>
+                    <div t-if="showRectifControlTypeSelector" class="col-md-6">
+                        <label class="form-label fw-bold">
+                            Op rectif facturable
+                            <i class="fa fa-info-circle ms-1"
+                               title="Si verdict=repair/replace : SO line ajoutée au devis."/>
+                        </label>
+                        <div class="position-relative">
+                            <input class="form-control"
+                                   placeholder="(aucune)"
+                                   t-att-value="state.showCtDropdown ? state.ctSearch : state.rectif_ct_display"
+                                   t-on-focus="() => this.openCtDropdown()"
+                                   t-on-blur="() => this.closeCtDropdown()"
+                                   t-on-input="(ev) => this.onCtSearch(ev)"/>
+                            <ul t-if="state.showCtDropdown"
+                                class="dropdown-menu show o_engine_dlg_dropdown">
+                                <li>
+                                    <button type="button" class="dropdown-item text-muted fst-italic"
+                                            t-on-mousedown="() => this.pickCt(null)">
+                                        (aucune op)
+                                    </button>
+                                </li>
+                                <li t-foreach="filteredControlTypes" t-as="op" t-key="op.id">
+                                    <button type="button"
+                                            t-att-class="'dropdown-item ' + (state.rectif_control_type_id === op.id ? 'active' : '')"
+                                            t-on-mousedown="() => this.pickCt(op)">
+                                        <t t-esc="op.name"/>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Ligne 2bis (v3.24-t 2026-05-15) : input "Min positions
+                         requises" Integer. Remplace l'ancien toggle Boolean
+                         Requis. 0 = ligne optionnelle, N>0 = au moins N
+                         positions à saisir pour finaliser la session.
+                         La sub étant créée en mode 'single' à l'ajout simple,
+                         on propose juste un input number 0..1 par défaut.
+                         L'admin ajuste plus précisément depuis la grille
+                         template (cellule Actions) une fois la ligne créée
+                         et reliée à une subsection multi-positions. -->
+                    <div class="col-12">
+                        <label class="d-inline-flex align-items-center gap-2 mb-0"
+                               title="Nombre minimum de positions à saisir pour que la ligne soit considérée complète. 0 = optionnelle. Pour les sous-tableaux multi-positions, ajuste cette valeur dans la grille admin après création."
+                               style="cursor: pointer;">
+                            <span class="fw-bold">Min positions requises</span>
+                            <input type="number" min="0"
+                                   class="form-control form-control-sm"
+                                   style="width: 70px;"
+                                   t-att-value="state.required_min"
+                                   t-on-change="(ev) => this.onRequiredMinChange(ev)"/>
+                            <span class="text-muted small">
+                                (0 = optionnelle, 1+ = au moins N saisies pour finaliser)
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- Ligne 3 : Tolérances (uniquement si measure) -->
+                    <div t-if="state.input_type === 'measure'" class="col-12">
+                        <hr/>
+                        <div class="text-muted small mb-2">
+                            Tolérances de la mesure (laisser vide si pas de tolérance auto)
+                        </div>
+                        <!-- v3.24-w (2026-05-15) : sur les types rectif/CQ
+                             (verdict_on_lines=false), drop Réparer min/max
+                             (pas de verdict 3 niveaux). Restent : Cote min,
+                             Cote max, Unité. -->
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <label class="form-label small">
+                                    <t t-if="props.verdictOnLines">Garder min</t>
+                                    <t t-else="">Cote min</t>
+                                </label>
+                                <input type="number" step="0.01" class="form-control form-control-sm"
+                                       t-att-value="state.tolerance_keep_min"
+                                       t-on-input="(ev) => this.onTolMinKeep(ev)"/>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label small">
+                                    <t t-if="props.verdictOnLines">Garder max</t>
+                                    <t t-else="">Cote max</t>
+                                </label>
+                                <input type="number" step="0.01" class="form-control form-control-sm"
+                                       t-att-value="state.tolerance_keep_max"
+                                       t-on-input="(ev) => this.onTolMaxKeep(ev)"/>
+                            </div>
+                            <div t-if="props.verdictOnLines" class="col-md-2">
+                                <label class="form-label small">Réparer min</label>
+                                <input type="number" step="0.01" class="form-control form-control-sm"
+                                       t-att-value="state.tolerance_repair_min"
+                                       t-on-input="(ev) => this.onTolMinRepair(ev)"/>
+                            </div>
+                            <div t-if="props.verdictOnLines" class="col-md-2"
+                                 >
+                                <label class="form-label small">Réparer max</label>
+                                <input type="number" step="0.01" class="form-control form-control-sm"
+                                       t-att-value="state.tolerance_repair_max"
+                                       t-on-input="(ev) => this.onTolMaxRepair(ev)"/>
+                            </div>
+                            <div t-att-class="props.verdictOnLines ? 'col-md-2' : 'col-md-3'">
+                                <label class="form-label small">Unité</label>
+                                <input class="form-control form-control-sm"
+                                       placeholder="mm"
+                                       t-att-value="state.tolerance_unit"
+                                       t-on-input="(ev) => this.onTolUnit(ev)"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-secondary" t-on-click="() => this.onCancelClick()">
+                    Annuler
+                </button>
+                <button class="btn btn-primary" t-on-click="() => this.onConfirmClick()">
+                    <i class="fa fa-plus me-1"/>Ajouter le contrôle
+                </button>
+            </t>
+        </Dialog>
+    </t>
+
+    <t t-name="octavize_check_engine.AddMultiposDialog">
+        <Dialog title="'Ajouter un bloc multi-positions dans : ' + props.sectionName"
+                size="'md'"
+                bodyClass="'o_engine_add_dialog_body'"
+                contentClass="'o_engine_add_dialog_content'">
+            <div class="o_engine_add_dialog">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold">Nom du bloc <span class="text-danger">*</span></label>
+                        <input class="form-control"
+                               placeholder="Métrologie Cylindres / Tourillons / ..."
+                               t-att-value="state.name"
+                               t-on-input="(ev) => this.onNameInput(ev)"/>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">
+                            Nombre de positions
+                            <i class="fa fa-info-circle ms-1" title="Ex: 6 (cylindres), 7 (tourillons vilo), 8 (cylindres V8)"/>
+                        </label>
+                        <input type="number" min="1" max="20" class="form-control"
+                               t-att-value="state.positions_count"
+                               t-on-input="(ev) => this.onPositionsInput(ev)"/>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">
+                            Label position
+                            <i class="fa fa-info-circle ms-1" title="{n} sera remplacé par le numéro 1..N"/>
+                        </label>
+                        <input class="form-control"
+                               placeholder="Cyl {n} / Tour {n} / Pos {n}"
+                               t-att-value="state.position_label_template"
+                               t-on-input="(ev) => this.onLabelInput(ev)"/>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Produit BOM (optionnel)</label>
+                        <div class="position-relative">
+                            <input class="form-control"
+                                   placeholder="(aucun produit)"
+                                   t-att-value="state.showProductDropdown ? state.productSearch : state.product_display"
+                                   t-on-focus="() => this.openProductDropdown()"
+                                   t-on-blur="() => this.closeProductDropdown()"
+                                   t-on-input="(ev) => this.onProductSearch(ev)"/>
+                            <ul t-if="state.showProductDropdown"
+                                class="dropdown-menu show o_engine_dlg_dropdown">
+                                <li>
+                                    <button type="button" class="dropdown-item text-muted fst-italic"
+                                            t-on-mousedown="() => this.pickProduct(null)">
+                                        (aucun)
+                                    </button>
+                                </li>
+                                <li t-foreach="filteredProducts" t-as="p" t-key="p.id">
+                                    <button type="button"
+                                            t-att-class="'dropdown-item ' + (state.product_id === p.id ? 'active' : '')"
+                                            t-on-mousedown="() => this.pickProduct(p)">
+                                        <t t-esc="p.display_name"/>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-bold">Op rectif (optionnel)</label>
+                        <div class="position-relative">
+                            <input class="form-control"
+                                   placeholder="(aucune)"
+                                   t-att-value="state.showCtDropdown ? state.ctSearch : state.rectif_ct_display"
+                                   t-on-focus="() => this.openCtDropdown()"
+                                   t-on-blur="() => this.closeCtDropdown()"
+                                   t-on-input="(ev) => this.onCtSearch(ev)"/>
+                            <ul t-if="state.showCtDropdown"
+                                class="dropdown-menu show o_engine_dlg_dropdown">
+                                <li>
+                                    <button type="button" class="dropdown-item text-muted fst-italic"
+                                            t-on-mousedown="() => this.pickCt(null)">
+                                        (aucune)
+                                    </button>
+                                </li>
+                                <li t-foreach="filteredControlTypes" t-as="op" t-key="op.id">
+                                    <button type="button"
+                                            t-att-class="'dropdown-item ' + (state.rectif_control_type_id === op.id ? 'active' : '')"
+                                            t-on-mousedown="() => this.pickCt(op)">
+                                        <t t-esc="op.name"/>
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <t t-set-slot="footer">
+                <button class="btn btn-secondary" t-on-click="() => this.onCancelClick()">Annuler</button>
+                <button class="btn btn-primary" t-on-click="() => this.onConfirmClick()">
+                    <i class="fa fa-plus me-1"/>Créer le bloc
+                </button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

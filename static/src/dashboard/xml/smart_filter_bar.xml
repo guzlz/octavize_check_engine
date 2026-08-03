@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.SmartFilterBar">
+    <div class="grev-filter-bar">
+        <t t-if="props.searchValue !== undefined">
+            <div class="grev-filter-bar-search">
+                <i class="fa fa-search" aria-hidden="true"/>
+                <input type="search"
+                       t-att-placeholder="props.searchPlaceholder"
+                       t-att-value="props.searchValue"
+                       t-on-input="onSearchChange"/>
+            </div>
+        </t>
+
+        <t t-if="props.chips and props.chips.length > 0">
+            <div class="grev-filter-bar-chips" role="tablist">
+                <t t-foreach="props.chips" t-as="chip" t-key="chip.id">
+                    <button type="button"
+                            t-attf-class="grev-filter-chip {{ props.activeChip === chip.id ? 'active' : '' }}"
+                            t-att-aria-selected="props.activeChip === chip.id ? 'true' : 'false'"
+                            t-on-click="() => this.onChipClick(chip.id)">
+                        <t t-if="chip.icon">
+                            <i t-attf-class="fa {{ chip.icon }}" aria-hidden="true"/>
+                        </t>
+                        <span t-esc="chip.label"/>
+                        <t t-if="chip.count !== undefined and chip.count !== null">
+                            <span class="grev-filter-chip-count" t-esc="chip.count"/>
+                        </t>
+                        <span t-if="chip.unread"
+                              class="grev-notif-badge grev-notif-badge-chip"
+                              title="Contenu non lu"
+                              t-esc="chip.unreadCount || 1"/>
+                    </button>
+                </t>
+            </div>
+        </t>
+
+        <!-- v3.11.8 (2026-05-08) : section "Période" retirée sur TOUTES les vues
+             (retour client). Le filtrage temporel se fait via les SLA dossier
+             (delai_status / business_priority) et les buckets état métier. -->
+
+
+        <div class="grev-filter-bar-tail">
+            <t t-if="props.resultCount !== undefined and props.resultCount !== null">
+                <span class="grev-filter-bar-count">
+                    <strong t-esc="props.resultCount"/>
+                    <span class="text-muted">résultats</span>
+                </span>
+            </t>
+            <t t-if="hasActiveFilters and props.onReset">
+                <button type="button"
+                        class="btn btn-sm btn-link grev-filter-bar-reset"
+                        t-on-click="onResetClick">
+                    <i class="fa fa-times-circle" aria-hidden="true"/>
+                    Réinitialiser
+                </button>
+            </t>
+        </div>
+    </div>
+</t>
+
+</templates>

@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v19.0.38.81.0 — Référentiel MARQUE moteur (engine.brand) + exposition du
+     rôle catalogue sur la catégorie produit. -->
+<odoo>
+
+    <!-- ============================ MARQUES ============================ -->
+    <record id="view_engine_brand_list" model="ir.ui.view">
+        <field name="name">engine.brand.list</field>
+        <field name="model">engine.brand</field>
+        <field name="arch" type="xml">
+            <list string="Marques moteur" editable="bottom">
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_engine_brand_form" model="ir.ui.view">
+        <field name="name">engine.brand.form</field>
+        <field name="model">engine.brand</field>
+        <field name="arch" type="xml">
+            <form string="Marque moteur">
+                <sheet>
+                    <widget name="web_ribbon" title="Archivée"
+                            bg_color="text-bg-danger" invisible="active"/>
+                    <group>
+                        <field name="name"/>
+                        <field name="sequence"/>
+                        <field name="active" invisible="1"/>
+                    </group>
+                    <div class="text-muted">
+                        Marque du moteur / de la pièce (Porsche, Maserati, Jaguar…).
+                        Utilisée par le champ « Marque moteur » des fiches produit
+                        pour filtrer et regrouper le catalogue. À ne pas confondre
+                        avec le fournisseur.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_engine_brand" model="ir.actions.act_window">
+        <field name="name">Marques moteur</field>
+        <field name="res_model">engine.brand</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Créez une marque.</p>
+            <p>Porsche, Maserati, Jaguar… Renseignée ensuite sur les fiches produit
+               (champ « Marque moteur »). Ajouter une marque ne demande aucun
+               développement.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_engine_config_brands"
+              name="Marques moteur"
+              parent="menu_engine_config_catalogue"
+              action="action_engine_brand"
+              sequence="15"/>
+
+    <!-- ===== Rôle catalogue sur le formulaire CATÉGORIE produit ===== -->
+    <!-- Permet à l'admin de poser le rôle (Moteur / Boîte / Sous-ensemble /
+         Consommable / Kit) quand il crée la catégorie racine d'une nouvelle
+         activité ou marque → ses produits remontent dans le bon catalogue. -->
+    <record id="view_product_category_engine_role_form" model="ir.ui.view">
+        <field name="name">product.category.engine.role.form</field>
+        <field name="model">product.category</field>
+        <field name="inherit_id" ref="product.product_category_form_view"/>
+        <field name="arch" type="xml">
+            <field name="parent_id" position="after">
+                <field name="engine_role"/>
+                <field name="effective_engine_role" readonly="1"
+                       invisible="not effective_engine_role or engine_role"/>
+            </field>
+        </field>
+    </record>
+
+</odoo>

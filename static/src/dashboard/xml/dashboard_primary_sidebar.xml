@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardPrimarySidebar">
+    <nav class="grev-dash-primary-sidebar" aria-label="Navigation principale tableaux de bord">
+        <button type="button"
+                class="grev-dash-primary-brand"
+                t-on-click="() => this.onBrandClick()"
+                t-on-keydown="(ev) => this.onBrandKeyDown(ev)"
+                title="Paramètres dashboard"
+                aria-label="Ouvrir les paramètres du dashboard">
+            <i class="fa fa-cogs" aria-hidden="true"/>
+            <span class="grev-dash-primary-brand-label">CHECK</span>
+        </button>
+        <t t-foreach="items" t-as="item" t-key="item.id">
+            <div class="grev-dash-primary-item-wrap">
+            <button
+                type="button"
+                t-attf-class="grev-dash-primary-item accent-{{ item.accent }} {{ props.activeSubDashboard === item.id ? 'active' : '' }}"
+                t-att-aria-current="props.activeSubDashboard === item.id ? 'page' : null"
+                t-att-aria-label="item.label"
+                t-att-title="item.label"
+                t-on-click="() => this.onItemClick(item.id)"
+                t-on-keydown="(ev) => this.onItemKeyDown(ev, item.id)">
+                <i t-attf-class="fa {{ item.icon }}" aria-hidden="true"/>
+                <span t-if="notificationOf(item.id).unread"
+                      class="grev-notif-badge grev-notif-badge-primary"
+                      t-att-title="notificationOf(item.id).count + ' sous-onglet(s) non lu(s)'"
+                      t-esc="notificationOf(item.id).count"/>
+                <span class="grev-dash-primary-label" t-esc="item.label"/>
+            </button>
+            </div>
+        </t>
+
+        <!-- Augustin 2026-05-03 (S2bis) : bouton refresh en bas de la sidebar -->
+        <button
+            type="button"
+            class="grev-dash-primary-refresh"
+            t-on-click="() => this.onRefresh()"
+            t-att-disabled="state.refreshing"
+            t-att-title="lastRefreshLabel ? ('Dernière MAJ ' + lastRefreshLabel) : 'Rafraîchir le dashboard'"
+            aria-label="Rafraîchir le dashboard">
+            <i t-attf-class="fa fa-refresh {{ state.refreshing ? 'fa-spin' : '' }}" aria-hidden="true"/>
+            <span class="grev-dash-primary-refresh-label">
+                <t t-if="lastRefreshLabel"><t t-esc="lastRefreshLabel"/></t>
+                <t t-else="">MAJ</t>
+            </span>
+        </button>
+    </nav>
+</t>
+
+</templates>

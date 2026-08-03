@@ -1,0 +1,97 @@
+.oct_bom_structure_tree {
+    width: 100%;
+    overflow: visible;
+
+    .oct_bom_header {
+        font-size: 0.875rem;
+        background-color: var(--o-color-100);
+        height: 32px;
+        line-height: 32px;
+        padding-top: 0;
+        padding-bottom: 0;
+        position: relative;
+        overflow: visible;
+
+        // Header cells with text truncation
+        .oct_header_cell {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        // Optional columns dropdown (matches Odoo list view style)
+        .o_optional_columns_dropdown {
+            position: relative;
+
+            .dropdown-menu {
+                min-width: 150px;
+                position: absolute;
+                right: 0;
+                left: auto;
+                transform: none;
+                z-index: 1050;
+
+                .dropdown-item {
+                    cursor: pointer;
+                    user-select: none;
+                    font-weight: normal;
+
+                    input[type="checkbox"] {
+                        pointer-events: none;
+                    }
+                }
+            }
+        }
+    }
+
+    .oct_bom_row {
+        font-size: 0.875rem;
+        height: 32px;
+        min-height: 32px;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+
+        &:hover {
+            background-color: var(--o-color-50);
+        }
+
+        // Highlight rows that contain nested BOMs (have children)
+        &.oct_has_children {
+            background-color: light-dark(#f8f9fa, #303340);
+            font-weight: 500;
+        }
+
+        .fa-caret-right,
+        .fa-caret-down {
+            color: var(--o-color-600);
+            cursor: pointer;
+
+            &:hover {
+                color: var(--o-color-800);
+            }
+        }
+    }
+
+    // Use same truncation mechanism as Odoo list view (list_renderer.scss)
+    // Applied to all cells with oct_cell class
+    .oct_cell {
+        --fieldWidget-display: block;
+
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        white-space: nowrap !important;
+
+        // Ensure nested links also truncate
+        a {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+}
+
+// Ensure the field wrapper takes full width
+.o_field_widget.o_field_oct_bom_structure_tree {
+    width: 100%;
+}

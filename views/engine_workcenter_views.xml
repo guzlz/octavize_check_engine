@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- v19.0.38.1.0 (INC-2) — Vues poste de travail custom engine.workcenter
+     (reproduit mrp.workcenter : costing machine+employé, calendrier, capacité,
+     suivi temps, OEE ; zéro dépendance mrp). -->
+<odoo>
+    <data>
+
+        <record id="view_engine_workcenter_list" model="ir.ui.view">
+            <field name="name">engine.workcenter.list</field>
+            <field name="model">engine.workcenter</field>
+            <field name="arch" type="xml">
+                <list string="Postes de travail">
+                    <field name="sequence" widget="handle"/>
+                    <field name="name"/>
+                    <field name="code"/>
+                    <field name="operation_type" optional="show"/>
+                    <field name="location_id" optional="show"/>
+                    <field name="tag_ids" widget="many2many_tags" optional="show"/>
+                    <field name="working_state" widget="badge"
+                           decoration-success="working_state == 'normal'"
+                           decoration-warning="working_state == 'done'"
+                           decoration-danger="working_state == 'blocked'"/>
+                    <field name="cost_mode" optional="show"/>
+                    <field name="costs_hour" optional="show"/>
+                    <field name="employee_costs_hour" optional="hide"/>
+                    <field name="oee" optional="hide"/>
+                    <field name="operation_count" optional="show"/>
+                    <field name="currency_id" column_invisible="1"/>
+                    <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_engine_workcenter_form" model="ir.ui.view">
+            <field name="name">engine.workcenter.form</field>
+            <field name="model">engine.workcenter</field>
+            <field name="arch" type="xml">
+                <form string="Poste de travail">
+                    <header>
+                        <button name="unblock" string="Débloquer" type="object"
+                                invisible="working_state != 'blocked'"/>
+                        <field name="working_state" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_operations" type="object"
+                                    class="oe_stat_button" icon="fa-tasks">
+                                <field name="operation_count" widget="statinfo"
+                                       string="Opérations"/>
+                            </button>
+                        </div>
+                        <div class="oe_title">
+                            <h1><field name="name" placeholder="ex. Rectification moteur"/></h1>
+                        </div>
+                        <group>
+                            <group string="Identité">
+                                <field name="code"/>
+                                <field name="operation_type"/>
+                                <field name="location_id"
+                                       options="{'no_create': True}"/>
+                                <field name="tag_ids" widget="many2many_tags"
+                                       options="{'color_field': 'color'}"/>
+                                <field name="resource_calendar_id"/>
+                                <field name="time_efficiency"/>
+                            </group>
+                            <group string="Coût">
+                                <field name="cost_mode"/>
+                                <field name="costs_hour"
+                                       invisible="cost_mode == 'employee'"/>
+                                <field name="employee_costs_hour"
+                                       invisible="cost_mode == 'machine'"/>
+                                <field name="time_start"/>
+                                <field name="time_stop"/>
+                                <field name="default_capacity"/>
+                                <field name="oee_target"/>
+                                <field name="currency_id" invisible="1"/>
+                            </group>
+                        </group>
+                        <group string="Flux desservis par ce poste (routing)">
+                            <div class="text-muted" colspan="2">
+                                Le routing d'un OF n'instancie une opération de ce
+                                poste que pour les flux cochés. Hérité par toutes
+                                les nomenclatures qui utilisent ce poste.
+                                Ex. : démontage non coché pour la Fabrication
+                                magasin ; rectification &amp; fabrication non
+                                cochées pour l'Échange standard (le dossier ES
+                                s'arrête au sablage).
+                            </div>
+                            <field name="serves_matching"/>
+                            <field name="serves_es"/>
+                            <field name="serves_garantie"/>
+                            <field name="serves_usinage"/>
+                            <field name="serves_magasin_batch"/>
+                        </group>
+                        <notebook>
+                            <page string="Équipe &amp; capacité" name="team">
+                                <field name="employee_ids" widget="many2many_tags"/>
+                                <separator string="Capacités par produit"/>
+                                <field name="capacity_ids">
+                                    <list editable="bottom">
+                                        <field name="product_id"/>
+                                        <field name="capacity"/>
+                                        <field name="time_start"/>
+                                        <field name="time_stop"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Suivi du temps" name="time_logs">
+                                <field name="time_ids" readonly="1">
+                                    <list string="Relevés de temps">
+                                        <field name="operation_id"/>
+                                        <field name="employee_id"/>
+                                        <field name="date_start"/>
+                                        <field name="date_end"/>
+                                        <field name="duration"/>
+                                        <field name="is_blocking"/>
+                                        <field name="cost"/>
+                                        <field name="currency_id" column_invisible="1"/>
+                                    </list>
+                                </field>
+                            </page>
+                            <page string="Description" name="note">
+                                <field name="note"/>
+                            </page>
+                        </notebook>
+                    </sheet>
+                    <chatter/>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_engine_workcenter_search" model="ir.ui.view">
+            <field name="name">engine.workcenter.search</field>
+            <field name="model">engine.workcenter</field>
+            <field name="arch" type="xml">
+                <search string="Postes de travail">
+                    <field name="name"/>
+                    <field name="code"/>
+                    <field name="tag_ids"/>
+                    <filter name="available" string="Disponibles"
+                            domain="[('working_state','=','normal')]"/>
+                    <filter name="blocked" string="Bloqués"
+                            domain="[('working_state','=','blocked')]"/>
+                    <group>
+                        <filter name="group_cost_mode" string="Mode de coût"
+                                context="{'group_by':'cost_mode'}"/>
+                    </group>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_engine_workcenter" model="ir.actions.act_window">
+            <field name="name">Postes de travail</field>
+            <field name="res_model">engine.workcenter</field>
+            <field name="view_mode">list,form</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    Créez un poste de travail atelier.
+                </p>
+                <p>
+                    Postes custom du reconditionnement (démontage, sablage,
+                    rectification, assemblage…) : tarif horaire machine et/ou
+                    employé, calendrier de travail, capacité, suivi du temps.
+                    Indépendants du module Fabrication.
+                </p>
+            </field>
+        </record>
+
+        <!-- v19.0.38.18.0 — menu top-level « Postes de travail » RETIRÉ (doublon).
+             Réorganisation par besoin métier : les postes (config) vivent sous
+             Réglages > Atelier & process > « Postes de travail »
+             (menu_engine_atelier_workcenters, même action_engine_workcenter). -->
+
+    </data>
+</odoo>

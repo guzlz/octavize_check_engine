@@ -1,0 +1,18 @@
+/* v19.0.31.0.31 — placeholder vide.
+   Le sprint v29 utilisait des classes CSS pour fixer la largeur des
+   colonnes booleans, mais Odoo 19 ne propage pas la `class` du <field>
+   au <th> du header — résultat tronqué. On utilise désormais l'attribute
+   `width="Xpx"` natif sur les <field>, géré par column_width_hook.js.
+   Le fichier est conservé vide pour ne pas casser le bundle assets
+   (le glob `**/*` du manifest le référence implicitement). */
+
+/* v19.0.38.128.0 — widget arbre Composants (engine_component_tree) en PLEINE
+   largeur : le wrapper de champ formulaire impose sinon une max-width qui laisse
+   un grand vide à droite. */
+.o_engine_component_tree {
+    width: 100%;
+}
+.o_field_widget:has(> .o_engine_component_tree) {
+    width: 100%;
+    max-width: 100%;
+}

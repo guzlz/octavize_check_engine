@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- v19.0.38.229.0 (Augustin) — FICHE D'IDENTIFICATION CHARIOT, ultra-épurée et
+         lisible à distance dans l'atelier. UNIQUEMENT : type de process (très gros,
+         couleur du flux = charte source unique) + nom du client + variante de modèle
+         moteur + n° de série, et le code-barre (réf OF) qui rend le chariot scannable.
+         PAS de nomenclature (ce n'est pas un bon de préparation).
+         v19.0.38.234.0 — corps extrait en sous-template `engine_of_fiche_body` pour
+         être réutilisé dans le PDF condensé de réception (fiche moteur + fiche OF). -->
+    <template id="engine_of_fiche_body">
+        <t t-set="dossier" t-value="order.dossier_id"/>
+        <t t-set="flux_code" t-value="(dossier.type_OF if dossier else (order.workflow_type or '').upper()) or ''"/>
+        <t t-set="flux_color" t-value="order.env['engine.report.color']._hex_for_type(flux_code, order.company_id)"/>
+        <t t-set="flux_label" t-value="dict(order.env['engine.dossier']._fields['type_OF'].selection).get(flux_code, (flux_code or '').replace('_', ' '))"/>
+        <t t-set="client" t-value="(dossier.partner_id.name if dossier and dossier.partner_id else (order.owner_id.name if order.owner_id else '—'))"/>
+        <t t-set="vin" t-value="order.lot_id.name if order.lot_id else '—'"/>
+        <!-- v19.0.38.252.0 — refonte : code-barre via WIDGET QWeb (PNG en data-URI,
+             toujours rendu — l'URL /report/barcode n'était pas résolue par
+             wkhtmltopdf → cadre vide) ; labels foncés #374151 (lisibilité garage,
+             jamais de gris clair) ; cadre identité + n° dossier ; valeurs énormes
+             lisibles à distance. -->
+        <div class="page" style="font-family: Arial, Helvetica, sans-serif; padding:4mm 6mm; color:#1a1a1a;">
+
+            <!-- TYPE DE PROCESS — très gros, couleur du flux (charte source unique) -->
+            <div t-attf-style="background:{{ flux_color }}; color:#ffffff; border-radius:8px; padding:20px 24px 24px; text-align:center; margin-bottom:24px;">
+                <div style="font-size:14px; letter-spacing:6px; font-weight:700;">PROCESS</div>
+                <div style="font-size:64px; font-weight:900; line-height:1.05; text-transform:uppercase; letter-spacing:2px;"><t t-out="flux_label"/></div>
+            </div>
+
+            <!-- IDENTITÉ — cadre, une ligne par information -->
+            <table style="width:100%; border-collapse:collapse; margin-bottom:24px;">
+                <tr style="border-bottom:2px solid #e5e7eb;">
+                    <td style="width:34%; padding:14px 8px; font-size:15px; letter-spacing:2px; color:#374151; font-weight:700; vertical-align:middle;">CLIENT</td>
+                    <td style="padding:14px 8px; font-size:42px; font-weight:900; line-height:1.05;"><t t-out="client"/></td>
+                </tr>
+                <tr style="border-bottom:2px solid #e5e7eb;">
+                    <td style="padding:14px 8px; font-size:15px; letter-spacing:2px; color:#374151; font-weight:700; vertical-align:middle;">MODÈLE MOTEUR</td>
+                    <td style="padding:14px 8px; font-size:32px; font-weight:800; line-height:1.1;"><t t-out="order.refurbished_product_id.display_name or '—'"/></td>
+                </tr>
+                <tr style="border-bottom:2px solid #e5e7eb;">
+                    <td style="padding:14px 8px; font-size:15px; letter-spacing:2px; color:#374151; font-weight:700; vertical-align:middle;">N° DE SÉRIE</td>
+                    <td style="padding:14px 8px; font-size:36px; font-weight:800; font-family:'Courier New', monospace; line-height:1.05;"><t t-out="vin"/></td>
+                </tr>
+                <tr t-if="dossier">
+                    <td style="padding:14px 8px; font-size:15px; letter-spacing:2px; color:#374151; font-weight:700; vertical-align:middle;">DOSSIER</td>
+                    <td style="padding:14px 8px; font-size:26px; font-weight:800; font-family:'Courier New', monospace; line-height:1.05;"><t t-out="dossier.ref or dossier.display_name or '—'"/></td>
+                </tr>
+            </table>
+
+            <!-- CODE-BARRE (réf OF) — identité scannable du chariot -->
+            <div style="text-align:center; border:2px solid #1a1a1a; border-radius:8px; padding:16px 12px 12px;">
+                <span t-out="order.name or ''"
+                      t-options="{'widget': 'barcode', 'symbology': 'Code128', 'width': 600, 'height': 120, 'img_style': 'width:85%; height:24mm;'}"/>
+                <div style="font-size:24px; font-weight:900; font-family:'Courier New', monospace; margin-top:6px; letter-spacing:2px;"><t t-out="order.name or ''"/></div>
+            </div>
+        </div>
+    </template>
+
+    <!-- v19.0.38.252.0 (Augustin) — la fiche passe sous web.external_layout
+         (en-tête société + pied de page standard) : chaîne de rendu des
+         rapports propres (CQ, factures) — règle les accents en mojibake du
+         rendu « nu » sous html_container seul. -->
+    <template id="engine_of_fiche_report_template">
+        <t t-call="web.html_container">
+            <t t-foreach="docs" t-as="order">
+                <t t-set="o" t-value="order"/>
+                <t t-set="company" t-value="order.company_id or env.company"/>
+                <t t-call="web.external_layout">
+                    <t t-call="octavize_check_engine.engine_of_fiche_body"/>
+                </t>
+            </t>
+        </t>
+    </template>
+
+    <record id="action_report_engine_of_fiche" model="ir.actions.report">
+        <field name="name">Fiche OF (chariot)</field>
+        <field name="model">engine.refurbish.order</field>
+        <field name="report_type">qweb-pdf</field>
+        <field name="report_name">octavize_check_engine.engine_of_fiche_report_template</field>
+        <field name="report_file">octavize_check_engine.engine_of_fiche_report_template</field>
+        <field name="binding_model_id" ref="model_engine_refurbish_order"/>
+        <field name="binding_type">report</field>
+        <field name="paperformat_id" ref="base.paperformat_euro"/>
+    </record>
+
+</odoo>

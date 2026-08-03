@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardAlerts">
+    <div class="grev-dash-alerts" t-att-class="{ 'd-none': !visibleAlerts.length }">
+        <div class="grev-dash-alerts-title">
+            <i class="fa fa-bell" title="" aria-label=""/>
+            <span>Alertes critiques</span>
+        </div>
+        <t t-foreach="visibleAlerts" t-as="alert" t-key="alert.id">
+            <div t-attf-class="grev-dash-alert severity-{{ alert.severity }}"
+                 t-on-click="() => this.select(alert)">
+                <i t-attf-class="fa {{ alert.icon }}" title="" aria-label=""/>
+                <span class="grev-dash-alert-label" t-esc="alert.label"/>
+                <span class="grev-dash-alert-count" t-esc="alert.count"/>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

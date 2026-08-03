@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- Vue kanban dédiée pour les rapports atelier (smart button
+         "Documents" du dossier moteur). Permet d'éviter la kanban Documents
+         Enterprise native qui inclut un folder navigator/sidebar et
+         redirige vers le workspace par défaut au lieu d'afficher le
+         folder du dossier moteur. -->
+    <record id="view_engine_dossier_documents_kanban" model="ir.ui.view">
+        <field name="name">engine.dossier.documents.kanban</field>
+        <field name="model">documents.document</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <kanban create="false" edit="false" sample="0">
+                <field name="id"/>
+                <field name="name"/>
+                <field name="mimetype"/>
+                <field name="create_date"/>
+                <field name="thumbnail"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex flex-column h-100" style="border:1px solid #ddd; padding:8px;">
+                            <button name="action_open_in_documents"
+                                    type="object"
+                                    class="btn p-0 border-0 bg-transparent w-100"
+                                    title="Cliquer pour ouvrir le PDF">
+                                <div class="d-flex justify-content-center align-items-center"
+                                     style="height:160px; background:#f5f5f5; overflow:hidden; cursor:pointer;">
+                                    <!-- v19.0.30.0.15 : utilise /web/image (URL native Odoo)
+                                         plutôt que data:base64 inlined — évite les erreurs
+                                         ERR_INVALID_URL si la valeur base64 est tronquée. -->
+                                    <t t-if="record.thumbnail.raw_value">
+                                        <img t-att-src="'/web/image/documents.document/' + record.id.raw_value + '/thumbnail'"
+                                             style="max-width:100%; max-height:100%;"/>
+                                    </t>
+                                    <t t-else="">
+                                        <i class="fa fa-file-pdf-o fa-4x text-muted"/>
+                                    </t>
+                                </div>
+                            </button>
+                            <div class="mt-2">
+                                <strong><field name="name"/></strong>
+                                <div class="text-muted small">
+                                    <field name="create_date"/>
+                                </div>
+                            </div>
+                            <div class="mt-2 d-flex gap-1">
+                                <button name="action_open_attachment"
+                                        type="object"
+                                        class="btn btn-sm btn-primary flex-grow-1"
+                                        title="Télécharger le PDF">
+                                    <i class="fa fa-download me-1"/> Télécharger
+                                </button>
+                                <button name="action_send_email"
+                                        type="object"
+                                        class="btn btn-sm btn-outline-primary"
+                                        title="Envoyer au client par mail">
+                                    <i class="fa fa-envelope-o me-1"/> Envoyer
+                                </button>
+                            </div>
+                        </div>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <!-- Form view "Aperçu rapport" : la form view native de
+         documents.document est la vue de création d'URL (pas adaptée
+         pour visualiser un PDF existant). On en crée donc une dédiée
+         qui embarque le widget pdf_viewer pour afficher le PDF dans
+         une modale Odoo. -->
+    <record id="view_engine_dossier_documents_preview_form" model="ir.ui.view">
+        <field name="name">engine.dossier.documents.preview.form</field>
+        <field name="model">documents.document</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Aperçu" create="false" edit="false">
+                <field name="raw" widget="pdf_viewer" filename="name"
+                       readonly="1" nolabel="1"/>
+                <footer>
+                    <button name="action_open_attachment" type="object"
+                            string="Télécharger" class="btn-primary"
+                            icon="fa-download"/>
+                    <button name="action_send_email" type="object"
+                            string="Envoyer au client" class="btn-secondary"
+                            icon="fa-envelope-o"/>
+                    <button string="Fermer" class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_engine_dossier_documents_list" model="ir.ui.view">
+        <field name="name">engine.dossier.documents.list</field>
+        <field name="model">documents.document</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <list create="false" edit="false">
+                <field name="name"/>
+                <field name="create_date" string="Créé le"/>
+                <field name="mimetype" string="Type"/>
+                <button name="action_open_attachment" type="object"
+                        icon="fa-download" string="Télécharger"
+                        title="Télécharger le PDF"/>
+                <button name="action_send_email" type="object"
+                        icon="fa-envelope-o" string="Envoyer"
+                        title="Envoyer au client par mail"/>
+            </list>
+        </field>
+    </record>
+
+</odoo>

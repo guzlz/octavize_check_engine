@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="octavize_check_engine.DashboardSidebar">
+    <aside t-attf-class="grev-dash-sidebar mode-{{ mode }}">
+        <!-- v19.0.38.36.1 (retour Augustin 2026-06-05) — recherche locale
+             sidebar RE-AJOUTÉE (avait été retirée en v36.53.0). Filtre la liste
+             Modèles moteur / Pays directement dans le panneau ; la logique JS
+             (onSearchInput / filteredItems / filteredCountries) était restée. -->
+        <t t-if="items.length or countries.length">
+            <div class="grev-dash-sidebar-search">
+                <i class="fa fa-search grev-dash-sidebar-search-icon" aria-hidden="true"/>
+                <input type="text" class="grev-dash-sidebar-search-input"
+                       placeholder="Filtrer la liste…"
+                       t-att-value="state.searchQuery"
+                       t-on-input="onSearchInput"/>
+                <button t-if="state.searchQuery" type="button"
+                        class="grev-dash-sidebar-search-clear"
+                        t-on-click="onSearchClear" title="Effacer">
+                    <i class="fa fa-times" aria-hidden="true"/>
+                </button>
+            </div>
+        </t>
+
+        <t t-if="mode === 'country'">
+            <div class="grev-dash-sidebar-title">Pays client</div>
+            <div class="grev-dash-sidebar-list">
+                <t t-foreach="filteredItems" t-as="item" t-key="item.id">
+                    <button t-attf-class="grev-dash-sidebar-item {{ this.isActive(item) ? 'active' : '' }}"
+                            t-on-click="() => this.toggle(item)">
+                        <i class="fa fa-flag-o" title="" aria-label=""/>
+                        <span class="grev-dash-sidebar-item-name" t-esc="item.name"/>
+                        <span class="grev-dash-sidebar-item-count" t-esc="item.count"/>
+                    </button>
+                </t>
+                <t t-if="!filteredItems.length and items.length">
+                    <div class="grev-dash-sidebar-empty">Aucun résultat</div>
+                </t>
+                <t t-if="!items.length">
+                    <div class="grev-dash-sidebar-empty">Aucun pays</div>
+                </t>
+            </div>
+
+            <!-- v3.11.12 : bloc Couverture remonté hors du t-if mode='country' (en bas du fichier). -->
+        </t>
+
+        <!-- v3.11.11 (2026-05-09) : bloc Pays REMONTÉ en tête (retour client) — apparaît
+             AVANT les modèles moteur/ES. Affiché uniquement si countries dispo
+             (modes motors / motors_simple — Matching et ES). -->
+        <t t-if="(mode === 'motors' or mode === 'motors_simple') and countries.length">
+            <div class="grev-dash-sidebar-title">Pays client</div>
+            <div class="grev-dash-sidebar-list">
+                <t t-foreach="filteredCountries" t-as="country" t-key="country.id">
+                    <button t-attf-class="grev-dash-sidebar-item {{ this.isCountryActive(country) ? 'active' : '' }}"
+                            t-on-click="() => this.toggleCountry(country)">
+                        <i class="fa fa-flag-o" aria-hidden="true"/>
+                        <span class="grev-dash-sidebar-item-name" t-esc="country.name"/>
+                        <span t-if="country.count" class="grev-dash-sidebar-item-count" t-esc="country.count"/>
+                    </button>
+                </t>
+                <t t-if="!filteredCountries.length and countries.length">
+                    <div class="grev-dash-sidebar-empty">Aucun résultat</div>
+                </t>
+            </div>
+        </t>
+
+        <t t-if="mode === 'motors'">
+            <div class="grev-dash-sidebar-title">Moteurs ES</div>
+            <div class="grev-dash-sidebar-list">
+                <t t-foreach="filteredItems" t-as="item" t-key="item.id">
+                    <button t-attf-class="grev-dash-sidebar-item motor {{ this.isActive(item) ? 'active' : '' }}"
+                            t-on-click="() => this.toggle(item)">
+                        <span t-attf-class="grev-dash-motor-dot {{ this.motorColorClass(item) }}"/>
+                        <div class="grev-dash-motor-text">
+                            <div class="grev-dash-motor-name">
+                                <span t-esc="item.name"/>
+                                <t t-if="item.is_bestseller">
+                                    <i class="fa fa-star grev-dash-motor-bestseller" title="Best-seller" aria-label="Best-seller"/>
+                                </t>
+                            </div>
+                            <div class="grev-dash-motor-stock">
+                                <t t-esc="item.qty_available"/>
+                                <span class="grev-dash-motor-stock-sep"> / </span>
+                                <t t-esc="item.stock_min"/>
+                                <span class="grev-dash-motor-stock-sep">-</span>
+                                <t t-esc="item.stock_max"/>
+                            </div>
+                        </div>
+                    </button>
+                </t>
+                <t t-if="!filteredItems.length and items.length">
+                    <div class="grev-dash-sidebar-empty">Aucun résultat</div>
+                </t>
+                <t t-if="!items.length">
+                    <div class="grev-dash-sidebar-empty">Aucun moteur ES</div>
+                </t>
+            </div>
+        </t>
+
+        <!-- v3.11.8 (2026-05-08) : sidebar Matching = liste de modèles moteur
+             SANS niveau de stock affiché. Filtre = motor_template_id. -->
+        <t t-if="mode === 'motors_simple'">
+            <div class="grev-dash-sidebar-title">Modèles moteur</div>
+            <div class="grev-dash-sidebar-list">
+                <t t-foreach="filteredItems" t-as="item" t-key="item.id">
+                    <button t-attf-class="grev-dash-sidebar-item {{ this.isActive(item) ? 'active' : '' }}"
+                            t-on-click="() => this.toggle(item)">
+                        <i class="fa fa-cog grev-dash-sidebar-item-icon" aria-hidden="true"/>
+                        <span class="grev-dash-sidebar-item-name" t-esc="item.name"/>
+                        <span t-if="item.count" class="grev-dash-sidebar-item-count" t-esc="item.count"/>
+                    </button>
+                </t>
+                <t t-if="!filteredItems.length and items.length">
+                    <div class="grev-dash-sidebar-empty">Aucun résultat</div>
+                </t>
+                <t t-if="!items.length">
+                    <div class="grev-dash-sidebar-empty">Aucun modèle moteur</div>
+                </t>
+            </div>
+        </t>
+
+        <!-- v3.11.12 (2026-05-09) : bloc Couverture (Garantie uniquement) — sorti
+             du t-if mode==='country' pour rester visible en mode motors_simple. -->
+        <t t-if="props.tab === 'garantie'">
+            <div class="grev-dash-sidebar-title">Couverture</div>
+            <div class="grev-dash-sidebar-list">
+                <t t-foreach="coverageOptions" t-as="opt" t-key="opt.id">
+                    <button t-attf-class="grev-dash-sidebar-item {{ this.isCoverageActive(opt) ? 'active' : '' }}"
+                            t-on-click="() => this.toggleCoverage(opt)">
+                        <i class="fa fa-shield" title="" aria-label=""/>
+                        <span class="grev-dash-sidebar-item-name" t-esc="opt.label"/>
+                    </button>
+                </t>
+            </div>
+        </t>
+
+    </aside>
+</t>
+
+</templates>

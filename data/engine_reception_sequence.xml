@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="1">
+        <record id="seq_engine_reception_dossier" model="ir.sequence">
+            <field name="name">Motor Reception Dossier</field>
+            <field name="code">engine.reception.dossier</field>
+            <field name="prefix">DR-%(year)s-</field>
+            <field name="padding">4</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <record id="seq_engine_motor" model="ir.sequence">
+            <field name="name">Motor</field>
+            <field name="code">engine.motor</field>
+            <field name="prefix">ENG-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        <!-- v3.11.18 : séquence drop, lot.name = VIN saisi user.
+             On n'utilise plus de barcode interne Flat. L'identifiant
+             unique du moteur est le VIN constructeur (= stock.lot.name).
+        <record id="seq_engine_motor_barcode" model="ir.sequence">
+            <field name="name">Motor Barcode</field>
+            <field name="code">engine.motor.barcode</field>
+            <field name="prefix">EM</field>
+            <field name="padding">10</field>
+            <field name="company_id" eval="False"/>
+        </record>
+        -->
+
+    </data>
+</odoo>
+

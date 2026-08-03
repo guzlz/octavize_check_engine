@@ -1,0 +1,36 @@
+// v2.15 — Style du panneau "Stock pret a livrer" dans la SearchPanel
+// du kanban engine.dossier.
+
+.o_motor_stock_panel {
+    .o_motor_stock_panel_list {
+        // scrollbar discrete (Webkit)
+        &::-webkit-scrollbar {
+            width: 6px;
+        }
+        &::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        &::-webkit-scrollbar-thumb {
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 3px;
+        }
+        &::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 0, 0, 0.3);
+        }
+    }
+
+    .o_motor_stock_panel_row {
+        transition: background-color 0.12s ease-in-out;
+        cursor: default;
+        line-height: 1.3;
+
+        &:hover {
+            background-color: rgba(0, 0, 0, 0.04);
+        }
+    }
+
+    // Aligne l'icone search avec le champ texte sans bordure interne.
+    .input-group-text {
+        padding-right: 0.4rem;
+    }
+}
