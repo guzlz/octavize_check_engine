@@ -5,6 +5,26 @@ de moteurs (marque Porsche) : devis → réception → démontage/diagnostic
 → contrôle qualité → sablage → rectification → fabrication/assemblage
 → contrôle final → livraison → garantie.
 
+## Pourquoi ce module
+
+Le reconditionnement moteur est un métier de fabrication à l'unité,
+avec traçabilité pièce par pièce, contrôle qualité à chaque étape et
+plusieurs flux distincts (échange standard, réparation classique,
+usinage de pièces isolées, intervention sous garantie) — un besoin que
+ni le module Fabrication (`mrp`) ni le module Réparation (`repair`)
+d'Odoo ne couvrent nativement pour ce niveau de granularité et de
+suivi métier. Ce module remplace entièrement ces deux modules
+génériques par un système de gestion d'atelier sur mesure : suivi de
+dossier client de bout en bout, gammes de contrôle qualité
+paramétrables, planning atelier, scan code-barres pour la traçabilité
+des pièces, et génération automatique de certificats de garantie.
+
+Cas d'usage : atelier de reconditionnement/remanufacturing moteur (ou
+tout atelier de réparation complexe à l'unité avec exigences de
+traçabilité et de contrôle qualité forte) qui a besoin d'un ERP taillé
+pour son métier plutôt que d'un module Fabrication générique détourné
+de son usage.
+
 ## Aperçu
 
 _Captures d'écran à venir._
